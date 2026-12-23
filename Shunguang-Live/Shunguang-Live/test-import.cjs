@@ -1,0 +1,10 @@
+const assert=require('node:assert/strict'),d=require('./documents'),b=require('./bank'),g=require('./grading');
+const data=(buf)=>'data:application/octet-stream;base64,'+buf.toString('base64');
+let x=b.preview('template.xlsx',data(d.template()));assert.equal(x.length,1);assert.deepEqual(x[0].errors,[]);assert.equal(x[0].question.correct,1);
+let csv='subject,question_type,question_content,option_a,option_b,correct_answer\nTiếng Anh,choice,"Hello, world",Yes,No,A\nToán,short,2+2,,,,4';
+let c=b.preview('questions.csv',data(Buffer.from(csv)));assert.equal(c.length,2);assert.equal(c[0].question.text,'Hello, world');assert(c[1].errors.length);
+let word=d.zip({'word/document.xml':'<w:document><w:body><w:p><w:r><w:t>Câu 1. 2+2?</w:t></w:r></w:p><w:p><w:r><w:t>A. 3</w:t></w:r></w:p><w:p><w:r><w:t>B. 4</w:t></w:r></w:p><w:p><w:r><w:t>Đáp án: B</w:t></w:r></w:p></w:body></w:document>'});
+let w=b.preview('test.docx',data(word));assert.equal(w[0].question.correct,1);assert.deepEqual(w[0].errors,[]);
+assert.throws(()=>b.preview('bad.xlsx',data(Buffer.from('bad'))));assert.throws(()=>b.preview('scan.png',data(Buffer.from('x'))));
+assert.equal(g.score([{text:'a',type:'choice',options:['a','b'],correct:1,points:3},{text:'b',type:'short',accepted:['2'],points:1}],[1,'0']),7.5);
+console.log('PASS: Excel, CSV, Word, lỗi định dạng, dữ liệu thiếu và điểm có trọng số. PDF/ảnh chưa trích xuất.');

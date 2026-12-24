@@ -3,15 +3,17 @@ function setup() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   if (!ss) throw new Error('Mở Apps Script từ Google Sheets rồi chạy setup.');
   PropertiesService.getScriptProperties().setProperty('SPREADSHEET_ID', ss.getId());
-  ['Exams','Bank','Rooms','Results'].forEach(function(name) {
+  ['Exams','Bank','Rooms','Results','Candidates'].forEach(function(name) {
     var sh = ss.getSheetByName(name) || ss.insertSheet(name);
     if (sh.getLastRow() === 0) sh.appendRow(['id','part','json_chunk']);
   });
+  installRoomCleanup();
 }
 function sheet_(name) {
   var id = PropertiesService.getScriptProperties().getProperty('SPREADSHEET_ID');
   if (!id) throw new Error('Chưa chạy setup trong Apps Script.');
   var sh = SpreadsheetApp.openById(id).getSheetByName(name);
+  if (!sh && name==='Candidates') { sh=SpreadsheetApp.openById(id).insertSheet(name); sh.appendRow(['id','part','json_chunk']); }
   if (!sh) throw new Error('Thiếu trang tính ' + name);
   return sh;
 }
@@ -56,7 +58,7 @@ function roomView_(r) {
     players:Object.keys(r.players).map(function(k){return {name:r.players[k].name,progress:r.players[k].progress};}),
     questions:r.questions.map(function(q){return {type:q.type||'choice',text:q.text,options:q.options,statements:q.statements && q.statements.map(function(s){return {text:s.text};})};}),file:r.file||null};
 }
-function dispatch_(path, method, b) {
+function dispatchBase_(path, method, b) {
   b = b || {};
   if (path === 'results' && method === 'POST') {
     if (!b.id || !b.name || !b.title) throw Error('Thiếu kết quả');
@@ -117,7 +119,7 @@ function dispatch_(path, method, b) {
     if(!r)throw Error('Không tìm thấy phòng');
     if(b.action==='join'){
       if(r.started)throw Error('Phòng đã bắt đầu');
-      var token=Utilities.getUuid();r.players[token]={name:String(b.name||'Bạn học').slice(0,40),progress:0};r.updated=now;write_('Rooms',rooms,'code');return {token:token,room:roomView_(r)};
+      var token=Utilities.getUuid();r.players[token]={name:String(b.name||'Bạn học').slice(0,40),progress:0};r.everJoined=true;r.updated=now;write_('Rooms',rooms,'code');return {token:token,room:roomView_(r)};
     }
     if(!r.players[b.token])throw Error('Bạn chưa tham gia phòng');
     if(b.action==='poll')return {room:roomView_(r)};
@@ -141,3 +143,94 @@ function dispatch_(path, method, b) {
   throw Error('Không tìm thấy thao tác');
 }
 
+
+// Run setup after publishing to create the candidate sheet and cleanup trigger.
+function installRoomCleanup() {
+  ScriptApp.getProjectTriggers().filter(function(t){return t.getHandlerFunction()==='cleanupWaitingRooms';})
+    .forEach(function(t){ScriptApp.deleteTrigger(t);});
+  ScriptApp.newTrigger('cleanupWaitingRooms').timeBased().everyMinutes(1).create();
+}
+function pruneRooms_(rooms, now) {
+  return rooms.filter(function(r){
+    var count=Object.keys(r.players||{}).length;
+    if(!r.started && !r.everJoined && count<=1 && now-(r.created||r.updated)>=300000) return false;
+    return now-r.updated<3600000;
+  });
+}
+function cleanupWaitingRooms() {
+  var lock=LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var rooms=read_('Rooms'), kept=pruneRooms_(rooms,Date.now());
+    if(kept.length!==rooms.length) write_('Rooms',kept,'code');
+  } finally { lock.releaseLock(); }
+}
+function candidateKey_(s) {
+  return String(s||'').normalize('NFKC').trim().replace(/\s+/g,' ').toLocaleLowerCase('vi');
+}
+function candidateName_(s) {
+  var n=String(s||'').normalize('NFKC').trim().replace(/\s+/g,' ');
+  if(!n || n.length>40) throw Error('Tên cần từ 1 đến 40 ký tự.');
+  return n;
+}
+function dispatch_(path,method,b) {
+  b=b||{};
+  if(path==='candidates' && method==='GET') return read_('Candidates');
+  if(path==='candidates/register' && method==='POST') {
+    var list=read_('Candidates'), n=candidateName_(b.name);
+    var person=list.find(function(p){return p.id===b.id;});
+    if(list.some(function(p){return candidateKey_(p.name)===candidateKey_(n) && p!==person;}))
+      throw Error('Tên này đã được đăng ký. Vui lòng chọn tên khác.');
+    if(person) {
+      if(person.name!==n) {
+        person.previous=person.previous||[];
+        person.previous.push({name:person.name,time:new Date().toISOString()});
+        person.name=n;
+      }
+    } else {
+      person={id:Utilities.getUuid(),name:n,previous:[],registered:new Date().toISOString()};
+      list.push(person);
+      var oldResults=read_('Results'), changed=false;
+      oldResults.forEach(function(r){if(!r.candidateId && candidateKey_(r.name)===candidateKey_(n)){r.candidateId=person.id;changed=true;}});
+      if(changed) write_('Results',oldResults,'id');
+    }
+    write_('Candidates',list,'id');return person;
+  }
+  if(path==='results/all' && method==='GET') return read_('Results');
+  if(path==='results' && method==='POST' && b.candidateId) {
+    var person=read_('Candidates').find(function(p){return p.id===b.candidateId;});
+    if(!person) throw Error('Không tìm thấy hồ sơ thí sinh.');
+    b.name=person.name;
+  }
+  if(path==='results/list' && method==='POST' && b.candidateId) {
+    return read_('Results').filter(function(r){return r.candidateId===b.candidateId;});
+  }
+  if(path==='rooms' || path.indexOf('rooms/')===0) {
+    var rooms=read_('Rooms'), kept=pruneRooms_(rooms,Date.now());
+    if(kept.length!==rooms.length) write_('Rooms',kept,'code');
+    if(path.indexOf('rooms/')===0 && (b.action==='edit'||b.action==='delete')) {
+      var code=path.split('/')[1], r=kept.find(function(x){return x.code===code;});
+      if(!r) throw Error('Không tìm thấy phòng');
+      if(r.owner!==b.token) throw Error('Chỉ chủ phòng có thể quản lý phòng.');
+      if(b.action==='delete') {
+        write_('Rooms',kept.filter(function(x){return x.code!==code;}),'code');
+        return {closed:true};
+      }
+      if(r.started) throw Error('Không thể sửa phòng đã bắt đầu.');
+      var title=String(b.title||'').trim();
+      if(!title || title.length>120) throw Error('Tên phòng cần từ 1 đến 120 ký tự.');
+      r.title=title;
+      if(b.mode==='shared'||b.mode==='discussion') r.mode=b.mode;
+      r.updated=Date.now();write_('Rooms',kept,'code');
+      return {room:roomView_(r)};
+    }
+    var result=dispatchBase_(path,method,b);
+    if(path==='rooms' && method==='POST') {
+      var saved=read_('Rooms');
+      var created=saved.find(function(x){return x.code===result.room.code;});
+      if(created) {created.created=Date.now();write_('Rooms',saved,'code');}
+    }
+    return result;
+  }
+  return dispatchBase_(path,method,b);
+}

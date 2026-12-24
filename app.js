@@ -15,9 +15,9 @@ const examples=[
 samples.forEach((s,i)=>s.questions.push({...examples[i][0],type:'truefalse'},{...examples[i][1],type:'short'}));
 const app=document.querySelector('#app'), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let name=localStorage.getItem('sg-name')||'', history=JSON.parse(localStorage.getItem('sg-history')||'[]'), page='home', subject='', mode='', exams=[], quiz=null, room=null, roomToken='', poll=null, error='', draftFile=null, roomResult=null, streamController=null;
-async function api(url,data){let r=await fetch('/api/'+url,data===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});let j=await r.json();if(!r.ok)throw Error(j.error||'Có lỗi xảy ra');return j}
-async function load(){try{exams=await api('exams');error=''}catch(e){error='Không kết nối được máy chủ. Hãy mở trang qua máy chủ Node.js.'}if(name&&!room&&!quiz){try{let v=JSON.parse(sessionStorage.getItem('sg-active-quiz')||'null');if(v&&v.name===name&&!v.code&&v.exam){quiz={exam:v.exam,index:v.index,answers:v.answers};page='quiz'}}catch{}}render()}
-function go(p){if(quiz&&!confirm('Dừng bài đang giải?'))return;if(room&&p!=='room'){leaveRoom(p);return}quiz=null;sessionStorage.removeItem('sg-active-quiz');page=p;error='';render();window.scrollTo(0,0)}
+async function api(url,data){return sheetsCall(url,data===undefined?"GET":"POST",data)}
+async function load(){try{exams=await api('exams');error=''}catch(e){error='Không kết nối được Google Apps Script. Kiểm tra sheets-config.js và bản triển khai.'}if(name&&!room&&!quiz){try{let v=JSON.parse(sessionStorage.getItem('sg-active-quiz')||'null');if(v&&v.name===name&&!v.code&&v.exam){quiz={exam:v.exam,index:v.index,answers:v.answers,resultId:v.resultId};page='quiz'}}catch{}}render()}
+function go(p){if(quiz&&!confirm('Dừng bài đang giải?'))return;if(room&&p!=='room'){leaveRoom(p);return}quiz=null;sessionStorage.removeItem('sg-active-quiz');page=p;error='';render();if(p==='history')loadResults();window.scrollTo(0,0)}
 function button(t,fn,cls=''){return '<button class="'+cls+'" onclick="'+fn+'">'+t+'</button>'}
 function render(){
 if(quiz)saveQuiz();
@@ -50,7 +50,7 @@ function answer(i){quiz.answers[quiz.index]=i;saveQuiz()}
 async function prev(){if(quiz.index<=0)return;if(room?.mode==='shared'){await navigateRoom(quiz.index-1);return}quiz.index--;render()}
 async function next(){let a=quiz.answers[quiz.index],q=quiz.exam.questions[quiz.index];if(a===undefined||(q.type==='short'&&!String(a).trim())||(q.type==='truefalse'&&(!Array.isArray(a)||q.statements.some((_,i)=>typeof a[i]!=='boolean')))){alert('Hãy trả lời đầy đủ câu hỏi.');return}if(room&&room.mode==='shared'){try{let r=await api('rooms/'+room.code,{action:'propose',token:roomToken,index:quiz.index,answer:a});room=r.room;drawConsensus();if(room.shared[quiz.index]===undefined)return;if(quiz.index+1<quiz.exam.questions.length){await navigateRoom(quiz.index+1);return}await finish();return}catch(e){alert(e.message);return}}
 if(quiz.index+1<quiz.exam.questions.length){quiz.index++;progress();render()}else finish()}
-async function finish(){let qs=quiz.exam.questions, score=StudyGrading.score(qs,quiz.answers),review=StudyGrading.review(qs,quiz.answers);if(room){try{let r=await api('rooms/'+room.code,{action:'finish',token:roomToken,answers:quiz.answers});score=r.score;review=r.review}catch(e){alert(e.message);return}}history.push({name,title:quiz.exam.title,subject:quiz.exam.subject,score:score??'—',review,date:new Date().toLocaleString('vi-VN')});localStorage.setItem('sg-history',JSON.stringify(history));quiz=null;sessionStorage.removeItem('sg-active-quiz');if(room){roomResult=score;page='room';render()}else{page='history';render()}}
+async function finish(){let qs=quiz.exam.questions, score=StudyGrading.score(qs,quiz.answers),review=StudyGrading.review(qs,quiz.answers);if(room){try{let r=await api('rooms/'+room.code,{action:'finish',token:roomToken,answers:quiz.answers});score=r.score;review=r.review}catch(e){alert(e.message);return}}let result={id:quiz.resultId||(quiz.resultId=crypto.randomUUID()),name,title:quiz.exam.title,subject:quiz.exam.subject,score:score??'—',review,date:new Date().toLocaleString('vi-VN')};saveQuiz();try{await api('results',result)}catch(e){alert('Chưa lưu được kết quả: '+e.message);return}history.push(result);localStorage.setItem('sg-history',JSON.stringify(history));quiz=null;sessionStorage.removeItem('sg-active-quiz');if(room){roomResult=score;page='room';render()}else{page='history';render()}}
 function fileLink(f){return '<p><a download="'+esc(f.name)+'" href="'+esc(f.data)+'">Tải tệp: '+esc(f.name)+'</a></p>'}
 async function upload(e){e.preventDefault();try{let f=e.target, file=f.elements.namedItem('file').files[0], questions=f.elements.namedItem('questions').value.trim()?JSON.parse(f.elements.namedItem('questions').value):[];if(file&&file.size>8*1024*1024)throw Error('Tệp vượt 8 MB');if(file&&file.name.toLowerCase().endsWith('.json'))questions=JSON.parse(await file.text());let manual=[...document.querySelectorAll('.edit-question')].map(readQuestion).filter(Boolean);questions.push(...manual);if(!Array.isArray(questions)||questions.some(q=>!StudyGrading.validate(q)))throw Error('Câu hỏi JSON chưa đúng định dạng');let attachment=file?{name:file.name,data:await readFile(file)}:null;if(!questions.length&&!attachment)throw Error('Hãy thêm tệp hoặc câu hỏi');await api('exams',{title:f.elements.namedItem('title').value,subject:f.elements.namedItem('subject').value,questions,file:attachment});await load();page='subjects';error='';render()}catch(err){error=err.message;let p=document.createElement('p');p.className='error';p.textContent=error;e.target.append(p)}}
 function readFile(f){return new Promise((resolve,reject)=>{let r=new FileReader;r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(f)})}
@@ -69,28 +69,14 @@ function applyRoom(nextRoom){
   }else{let el=document.querySelector('#players');if(el)el.innerHTML=playersHtml()}
  }
 }
-async function syncRoom(){if(!room)return;try{let r=await api('rooms/'+room.code,{action:'poll',token:roomToken});applyRoom(r.room)}catch(e){connectionText('Đang chờ kết nối…')}}
+async function syncRoom(){if(!room)return;try{let r=await api('rooms/'+room.code,{action:'poll',token:roomToken});applyRoom(r.room)}catch(e){connectionText('Đang chờ kết nối…');return false}return true}
 function connectionText(t){let el=document.querySelector('#connection');if(el)el.textContent=t}
-function stopStream(){if(streamController){streamController.abort();streamController=null}}
+function stopStream(){clearInterval(sheetsPoll);sheetsPoll=null}
 function startStream(){
- stopStream();if(!room)return;let controller=new AbortController();streamController=controller;
- (async()=>{
-  while(room&&!controller.signal.aborted){
-   try{
-    let res=await fetch('/api/rooms/'+room.code,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'stream',token:roomToken}),signal:controller.signal});
-    if(!res.ok){let j=await res.json();if(j.error==='Không tìm thấy phòng'){stopStream();sessionStorage.removeItem('sg-room');room=null;quiz=null;page='subjects';error=j.error;render();return}throw Error('Kết nối gián đoạn')}
-    connectionText('Đã kết nối');let reader=res.body.getReader(),decoder=new TextDecoder(),buffer='';
-    while(!controller.signal.aborted){
-     let {done,value}=await reader.read();if(done)break;buffer+=decoder.decode(value,{stream:true});let pos;
-     while((pos=buffer.indexOf('\n\n'))>=0){let msg=buffer.slice(0,pos);buffer=buffer.slice(pos+2);let data=msg.match(/^data: (.*)$/m)?.[1];
-      if(msg.startsWith('event: closed')){stopStream();sessionStorage.removeItem('sg-room');room=null;quiz=null;page='subjects';error='Phòng đã đóng';render();return}
-      if(data&&msg.startsWith('event: room')){applyRoom(JSON.parse(data));connectionText('Đã kết nối')}
-     }
-    }
-   }catch(e){if(controller.signal.aborted)return}
-   if(!controller.signal.aborted){connectionText('Mất kết nối, đang thử lại…');await new Promise(r=>setTimeout(r,1500))}
-  }
- })()
+ stopStream();if(!room)return;
+ connectionText('Đang đồng bộ Google Sheets…');
+ syncRoom().then(ok=>connectionText(ok?'Đã đồng bộ':'Đang chờ kết nối…'));
+ sheetsPoll=setInterval(()=>syncRoom().then(ok=>connectionText(ok?'Đã đồng bộ':'Đang chờ kết nối…')),20000);
 }
 async function roomAction(action){try{let r=await api('rooms/'+room.code,{action,token:roomToken});room=r.room;await syncRoom()}catch(e){alert(e.message)}}
 function progress(){if(room)api('rooms/'+room.code,{action:'progress',token:roomToken,progress:quiz.index}).catch(()=>{})}
@@ -147,7 +133,7 @@ function drawConsensus(){
  el.textContent=agreed?'Nhóm đã đồng thuận đáp án. Bấm Tiếp / Nộp để tiếp tục.':'Đã đề xuất '+votes+' / '+room.players.length+' người. Bấm Tiếp / Nộp để gửi đề xuất của bạn.';
 }
 
-function saveQuiz(){if(!quiz)return;sessionStorage.setItem('sg-active-quiz',JSON.stringify({code:room?.code||null,exam:room?null:quiz.exam,index:quiz.index,answers:quiz.answers,name}))}
+function saveQuiz(){if(!quiz)return;sessionStorage.setItem('sg-active-quiz',JSON.stringify({code:room?.code||null,exam:room?null:quiz.exam,index:quiz.index,answers:quiz.answers,resultId:quiz.resultId,name}))}
 
 function reviewHtml(rows){
  if(!rows?.length)return '';
@@ -160,3 +146,11 @@ function reviewHtml(rows){
 async function navigateRoom(index){
  if(!room)return;try{let r=await api('rooms/'+room.code,{action:'navigate',token:roomToken,index});applyRoom(r.room)}catch(e){alert(e.message)}
 }
+
+
+async function loadResults(){
+ try{let rows=await api('results/list',{name});history=rows;localStorage.setItem('sg-history',JSON.stringify(rows));if(page==='history')render()}
+ catch(e){if(page==='history'){error='Không tải được lịch sử trên Sheets.';render()}}
+}
+
+

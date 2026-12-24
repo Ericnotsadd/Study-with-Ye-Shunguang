@@ -1,5 +1,0 @@
-const {spawn}=require('child_process');
-const p=spawn(process.execPath,[__dirname+'/server.js'],{env:{...process.env,PORT:'3199'},stdio:['ignore','pipe','pipe']});
-p.stderr.pipe(process.stderr);
-p.stdout.once('data',async()=>{try{let api=async(path,data)=>{let r=await fetch('http://127.0.0.1:3199/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});let j=await r.json();if(!r.ok)throw Error(j.error);return j};let a=await api('rooms',{name:'A',exam:{title:'Test',subject:'Tiếng Anh',questions:[{text:'Q',options:['A','B'],correct:1}]}});let b=await api('rooms/'+a.room.code,{action:'join',name:'B'});await api('rooms/'+a.room.code,{action:'start',token:a.token});let c=await api('rooms/'+a.room.code,{action:'poll',token:b.token});let d=await api('rooms/'+a.room.code,{action:'finish',token:b.token,answers:[1]});if(c.room.players.length!==2||!c.room.started||d.score!==10)throw Error('FAIL');await api('rooms/'+a.room.code,{action:'leave',token:a.token});console.log('PASS: create, join, start, sync, score, leave')}catch(e){console.error(e);process.exitCode=1}finally{p.kill()}});
-setTimeout(()=>p.kill(),10000).unref();

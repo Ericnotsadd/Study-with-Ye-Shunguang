@@ -119,7 +119,16 @@ function dispatchBase_(path, method, b) {
     if(!r)throw Error('Không tìm thấy phòng');
     if(b.action==='join'){
       if(r.started)throw Error('Phòng đã bắt đầu');
-      var token=Utilities.getUuid();r.players[token]={name:String(b.name||'Bạn học').slice(0,40),progress:0};r.everJoined=true;r.updated=now;write_('Rooms',rooms,'code');return {token:token,room:roomView_(r)};
+      var playerName=candidateName_(b.name);
+      var existing=Object.keys(r.players).find(function(k){return candidateKey_(r.players[k].name)===candidateKey_(playerName);});
+      if(existing){
+        if(b.requestId && r.players[existing].joinRequestId===b.requestId)
+          return {token:existing,room:roomView_(r)};
+        throw Error('Tên này đã có trong phòng.');
+      }
+      var token=Utilities.getUuid();
+      r.players[token]={name:playerName,progress:0,joinRequestId:String(b.requestId||'')};
+      r.everJoined=true;r.updated=now;write_('Rooms',rooms,'code');return {token:token,room:roomView_(r)};
     }
     if(!r.players[b.token])throw Error('Bạn chưa tham gia phòng');
     if(b.action==='poll')return {room:roomView_(r)};

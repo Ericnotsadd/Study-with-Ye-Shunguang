@@ -71,7 +71,22 @@ function fileLink(f){return '<p><a download="'+esc(f.name)+'" href="'+esc(f.data
 async function upload(e){e.preventDefault();try{let f=e.target, file=f.elements.namedItem('file').files[0], questions=f.elements.namedItem('questions').value.trim()?JSON.parse(f.elements.namedItem('questions').value):[];if(file&&file.size>8*1024*1024)throw Error('Tệp vượt 8 MB');if(file&&file.name.toLowerCase().endsWith('.json'))questions=JSON.parse(await file.text());let manual=[...document.querySelectorAll('.edit-question')].map(readQuestion).filter(Boolean);questions.push(...manual);if(!Array.isArray(questions)||questions.some(q=>!StudyGrading.validate(q)))throw Error('Câu hỏi JSON chưa đúng định dạng');let attachment=file?{name:file.name,data:await readFile(file)}:null;if(!questions.length&&!attachment)throw Error('Hãy thêm tệp hoặc câu hỏi');await api('exams',{title:f.elements.namedItem('title').value,subject:f.elements.namedItem('subject').value,questions,file:attachment});await load();page='subjects';error='';render()}catch(err){error=err.message;let p=document.createElement('p');p.className='error';p.textContent=error;e.target.append(p)}}
 function readFile(f){return new Promise((resolve,reject)=>{let r=new FileReader;r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(f)})}
 async function createRoom(exam){let mode=confirm('Chọn OK để giải đề chung theo đồng thuận, hoặc Hủy để thảo luận với đáp án cá nhân.')?'shared':'discussion';try{let r=await api('rooms',{name,exam,mode});enter(r)}catch(e){alert(e.message)}}
-async function join(code){try{enter(await api('rooms/'+encodeURIComponent(code),{action:'join',name}))}catch(e){alert(e.message)}}
+var joiningRoom=false;
+async function join(code){
+  code=String(code||'').trim().toUpperCase();
+  if(!code||joiningRoom||room)return;
+  joiningRoom=true;
+  var buttons=Array.from(document.querySelectorAll('#join button, #rooms button'));
+  buttons.forEach(function(b){b.disabled=true;});
+  var key='sg-join-request-'+code;
+  var requestId=sessionStorage.getItem(key)||crypto.randomUUID();
+  sessionStorage.setItem(key,requestId);
+  try {
+    enter(await api('rooms/'+encodeURIComponent(code),{action:'join',name,requestId}));
+    sessionStorage.removeItem(key);
+  } catch(e){alert(e.message);}
+  finally{joiningRoom=false;buttons.forEach(function(b){b.disabled=false;});}
+}
 function enter(r){room=r.room;roomToken=r.token;sessionStorage.setItem('sg-room',JSON.stringify({code:room.code,token:roomToken}));page='room';render();startStream()}
 function playersHtml(){return '<p>Người tham gia</p>'+room.players.map(p=>'<div>'+esc(p.name)+' · '+p.progress+'/'+room.questions.length+'</div>').join('')}
 function applyRoom(nextRoom){

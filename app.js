@@ -24,15 +24,15 @@ async function load(){
  catch(e){if(location.protocol==='file:'&&window.DEMO_TEXT)exams=[parseExam(window.DEMO_TEXT,'Deonthi.txt')];else{root.innerHTML='<main class="main card">Không tải được danh sách đề. Kiểm tra exams.json và tên tệp đề.</main>';return;}}
  render();
 }
-function login(){root.innerHTML='<main class="login"><div class="login-card"><form class="login-form"><div class="brand"><span class="mark">✦</span>Shunguang Study</div><div class="kicker">Chào mừng bạn</div><h1>Bắt đầu học</h1><p class="muted">Nhập tên để mở không gian ôn luyện.</p><label>Tên của bạn<input name="name" required maxlength="40" autocomplete="nickname"></label><button class="primary">Vào không gian học →</button><small>Tên và lịch sử được lưu trên trình duyệt này.</small></form><div class="art"><div><div class="kicker">Study space</div><h2>Không gian ôn luyện</h2><p>Chọn đề, luyện tập và theo dõi kết quả.</p></div></div></div></main>';root.querySelector('form').onsubmit=e=>{e.preventDefault();let n=e.target.elements.namedItem('name').value.trim();if(!n)return;user=n;localStorage.setItem('sg-name',n);page='home';render();};}
+function login(){root.innerHTML='<main class="login"><div class="login-card"><form class="login-form"><div class="brand"><span class="mark">✦</span>Shunguang Study</div><small>Eric yêu Ye Shunguang!</small><div class="kicker">Chào mừng bạn</div><h1>Bắt đầu học</h1><p class="muted">Nhập tên để mở không gian ôn luyện.</p><label>Tên của bạn<input name="name" required maxlength="40" autocomplete="nickname"></label><button class="primary">Vào không gian học →</button><small>Tên và lịch sử lưu trên trình duyệt này. Người dùng chung thiết bị có thể xem.</small></form><div class="art"><div><div class="kicker">Study space</div><h2>Không gian ôn luyện</h2><p>Chọn đề, luyện tập và theo dõi kết quả.</p></div></div></div></main>';root.querySelector('form').onsubmit=e=>{e.preventDefault();let n=e.target.elements.namedItem('name').value.trim();if(!n)return;user=n;localStorage.setItem('sg-name',n);page='home';render();};}
 function records(){try{return JSON.parse(localStorage.getItem(historyKey())||'[]')}catch{return []}}
 function render(){
  if(!user){login();return;}
  if(page==='quiz'&&active){quizView();return;}
  let body='';
- if(page==='home')body='<section class="hero"><div class="kicker">Không gian học tập</div><h1>Xin chào, '+esc(user)+'</h1><p>Chọn một đề có sẵn và bắt đầu buổi ôn luyện của bạn.</p></section><section class="section"><h2>Thư viện đề</h2><div class="grid">'+exams.map((e,i)=>'<article class="card"><span class="tag">'+esc(e.subject)+'</span><span class="tag">'+e.qs.length+' câu</span><h3>'+esc(e.title)+'</h3><p class="muted">'+e.minutes+' phút thi</p><div class="actions"><button class="primary" onclick="selectMode('+i+')">Chọn chế độ →</button></div></article>').join('')+'</div></section>';
+ if(page==='home')body='<section class="hero"><div class="kicker">Không gian học tập</div><h1>Xin chào, '+esc(user)+'</h1><p>Eric yêu Ye Shunguang! Lịch sử và kết quả được lưu trên trình duyệt của bạn. Người dùng chung thiết bị có thể xem dữ liệu này.</p></section><section class="section"><h2>Thư viện đề</h2><div class="grid">'+exams.map((e,i)=>'<article class="card"><span class="tag">'+esc(e.subject)+'</span><span class="tag">'+e.qs.length+' câu</span><h3>'+esc(e.title)+'</h3><p class="muted">'+e.minutes+' phút thi</p><div class="actions"><button class="primary" onclick="selectMode('+i+')">Chọn chế độ →</button></div></article>').join('')+'</div></section>';
  if(page==='history')body='<div class="kicker">Hồ sơ học tập</div><h1>Lịch sử</h1><section class="section">'+(records().slice().reverse().map(r=>'<article class="card"><span class="tag">'+esc(r.mode)+'</span><h3>'+esc(r.title)+'</h3><p>'+esc(r.score)+' / 10 · '+esc(r.date)+'</p><small>'+esc(r.note)+'</small></article>').join('')||'<div class="card">Chưa có bài hoàn thành.</div>')+'</section>';
- if(page==='mode'){let e=exams[activeIndex];body='<div class="kicker">'+esc(e.subject)+'</div><h1>'+esc(e.title)+'</h1><section class="section grid"><article class="card"><span class="tag">Tự do</span><h2>Luyện tập</h2><p>Không giới hạn thời gian, không dùng camera.</p><button class="primary" onclick="start(\'practice\')">Bắt đầu luyện tập</button></article><article class="card"><span class="tag">Tính giờ</span><h2>Thi thật</h2><p>'+e.minutes+' phút. Camera xem trước trên máy và ghi nhận rời tab, thoát toàn màn hình.</p><button class="primary" onclick="start(\'exam\')">Bắt đầu thi</button></article></section>';}
+ if(page==='mode'){let e=exams[activeIndex];body='<div class="kicker">'+esc(e.subject)+'</div><h1>'+esc(e.title)+'</h1><section class="section grid"><article class="card"><span class="tag">Tự do</span><h2>Luyện tập</h2><p>Không giới hạn thời gian, không dùng camera.</p><button class="primary" onclick="start(\'practice\')">Bắt đầu luyện tập</button></article><article class="card"><span class="tag">Tính giờ</span><h2>Thi thật</h2><p>'+e.minutes+' phút. Ghi nhận khi rời tab hoặc thoát toàn màn hình. Không dùng camera.</p><button class="primary" onclick="start(\'exam\')">Bắt đầu thi</button></article></section>';}
  root.innerHTML='<div class="shell"><aside class="side"><div class="brand"><span class="mark">✦</span>Shunguang</div><button class="'+(page==='home'?'active':'')+'" onclick="go(\'home\')">Thư viện đề</button><button class="'+(page==='history'?'active':'')+'" onclick="go(\'history\')">Lịch sử</button><small>'+esc(user)+'</small><button onclick="logout()">Đổi tên</button></aside><main class="main">'+body+'</main></div>';
 }
 let activeIndex=0;
@@ -41,28 +41,44 @@ function logout(){let n=prompt('Nhập tên mới',user);if(n&&n.trim()){user=n.
 function selectMode(i){activeIndex=i;page='mode';render()}
 async function start(mode){
  if(mode==='exam'){
-  if(!confirm('Thi thật dùng camera xem trước trên thiết bị và ghi nhận rời tab hoặc thoát toàn màn hình. Không ghi hình hay gửi hình lên máy chủ. Bạn đồng ý bắt đầu?'))return;
-  try{stream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});}catch{alert('Không mở được camera. Hãy kiểm tra quyền camera và dùng HTTPS hoặc localhost.');return;}
-  try{await document.documentElement.requestFullscreen();}catch{stream.getTracks().forEach(t=>t.stop());stream=null;alert('Không mở được toàn màn hình.');return;}
+  if(!confirm('Thi thật có tính giờ và ghi nhận khi rời tab hoặc thoát toàn màn hình trên thiết bị này. Bắt đầu?'))return;
+  try{await document.documentElement.requestFullscreen();}catch{alert('Trình duyệt không mở được toàn màn hình.');return;}
  }
  let e=exams[activeIndex];events=[];active={exam:e,mode,index:0,answers:[],end:mode==='exam'?Date.now()+e.minutes*60000:null};page='quiz';render();
  if(active.end)timer=setInterval(tick,500);
 }
 function tick(){if(!active||!active.end)return;let left=Math.max(0,Math.ceil((active.end-Date.now())/1000));let el=document.querySelector('#clock');if(el)el.textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');if(!left)finish();}
-document.addEventListener('visibilitychange',()=>{if(active?.mode==='exam'&&document.hidden)events.push('Rời tab');});
-window.addEventListener('blur',()=>{if(active?.mode==='exam')events.push('Mất tiêu điểm');});
-document.addEventListener('fullscreenchange',()=>{if(active?.mode==='exam'&&!document.fullscreenElement)events.push('Thoát toàn màn hình');});
+function recordDeparture(reason){
+ if(active?.mode!=='exam')return;
+ events.push({reason,time:new Date().toISOString()});
+ if(!document.hidden)showDepartureWarning();
+}
+function showDepartureWarning(){
+ if(active?.mode!=='exam'||!events.length)return;
+ let box=document.querySelector('#departure-warning');
+ if(!box){box=document.createElement('div');box.id='departure-warning';box.className='departure-warning';box.setAttribute('role','alert');document.body.append(box);}
+ box.innerHTML='<strong>Đã ghi nhận rời màn hình thi</strong><p>Số sự kiện: '+events.length+'. Việc này chỉ được lưu trên thiết bị.</p><button class="primary" onclick="this.parentElement.remove()">Tiếp tục</button>';
+}
+let wasHidden=false;
+document.addEventListener('visibilitychange',()=>{
+ if(active?.mode!=='exam')return;
+ if(document.hidden){wasHidden=true;recordDeparture('Rời tab');}
+ else if(wasHidden){wasHidden=false;showDepartureWarning();}
+});
+document.addEventListener('fullscreenchange',()=>{
+ if(active?.mode==='exam'&&!document.fullscreenElement&&!document.hidden)recordDeparture('Thoát toàn màn hình');
+});
 function quizView(){
  let a=active,q=a.exam.qs[a.index],v=a.answers[a.index];
  let fields=q.type==='[MC]'?q.options.map((o,i)=>'<label class="option"><input type="radio" name="ans" '+(v===i?'checked':'')+' onchange="setAnswer('+i+')"> '+String.fromCharCode(65+i)+'. '+esc(o)+'</label>').join(''):q.type==='[TF]'?q.statements.map((s,i)=>'<div class="statement"><p>'+esc(s.text)+'</p>'+[true,false].map(b=>'<label class="option"><input type="radio" name="tf'+i+'" '+(v?.[i]===b?'checked':'')+' onchange="setTF('+i+','+b+')"> '+(b?'Đúng':'Sai')+'</label>').join('')+'</div>').join(''):'<label>Câu trả lời<input value="'+esc(v??'')+'" oninput="setAnswer(this.value)" placeholder="Nhập đáp án"></label>';
- root.innerHTML='<main class="main quiz"><div class="kicker">'+esc(a.exam.subject)+' · '+(a.mode==='exam'?'Thi thật':'Luyện tập')+'</div><h2>'+esc(a.exam.title)+'</h2>'+(a.mode==='exam'?'<div class="monitor"><span class="timer" id="clock"></span><video id="cam" autoplay muted playsinline></video></div>':'')+'<div class="bar"><i style="width:'+((a.index+1)/a.exam.qs.length*100)+'%"></i></div><article class="card"><div class="kicker">Câu '+(a.index+1)+' / '+a.exam.qs.length+'</div><h2>'+esc(q.text)+'</h2>'+fields+'<div class="actions"><button onclick="move(-1)" '+(!a.index?'disabled':'')+'>← Trước</button><button class="primary" onclick="'+(a.index===a.exam.qs.length-1?'submitQuiz()':'move(1)')+'">'+(a.index===a.exam.qs.length-1?'Nộp bài':'Tiếp →')+'</button></div></article><div class="pillnav">'+a.exam.qs.map((_,i)=>'<button class="'+(i===a.index?'current':'')+'" onclick="jump('+i+')">'+(i+1)+(a.answers[i]!==undefined?' ✓':'')+'</button>').join('')+'</div><button onclick="abandon()">Dừng bài</button></main>';
+ root.innerHTML='<main class="main quiz"><div class="kicker">'+esc(a.exam.subject)+' · '+(a.mode==='exam'?'Thi thật':'Luyện tập')+'</div><h2>'+esc(a.exam.title)+'</h2>'+(a.mode==='exam'?'<div class="monitor"><span class="timer" id="clock"></span><small>Ghi nhận rời màn hình thi</small></div>':'')+'<div class="bar"><i style="width:'+((a.index+1)/a.exam.qs.length*100)+'%"></i></div><article class="card"><div class="kicker">Câu '+(a.index+1)+' / '+a.exam.qs.length+'</div><h2>'+esc(q.text)+'</h2>'+fields+'<div class="actions"><button onclick="move(-1)" '+(!a.index?'disabled':'')+'>← Trước</button><button class="primary" onclick="'+(a.index===a.exam.qs.length-1?'submitQuiz()':'move(1)')+'">'+(a.index===a.exam.qs.length-1?'Nộp bài':'Tiếp →')+'</button></div></article><div class="pillnav">'+a.exam.qs.map((_,i)=>'<button class="'+(i===a.index?'current':'')+'" onclick="jump('+i+')">'+(i+1)+(a.answers[i]!==undefined?' ✓':'')+'</button>').join('')+'</div><button onclick="abandon()">Dừng bài</button></main>';
  if(stream){let video=document.querySelector('#cam');video.srcObject=stream;video.play().catch(()=>{});}tick();
 }
 function setAnswer(v){active.answers[active.index]=v}
 function setTF(i,b){let v=active.answers[active.index]||[];v[i]=b;setAnswer(v)}
 function jump(i){if(i>=0&&i<active.exam.qs.length){active.index=i;render()}}
 function move(d){jump(active.index+d)}
-function stop(){clearInterval(timer);timer=null;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});}
+function stop(){document.querySelector('#departure-warning')?.remove();wasHidden=false;clearInterval(timer);timer=null;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});}
 function abandon(){if(!confirm('Dừng bài đang làm?'))return;active=null;stop();page='home';render();}
 function submitQuiz(){if(confirm('Nộp bài và xem kết quả?'))finish()}
 function norm(s){return String(s??'').trim().toLocaleLowerCase('vi').replace(/\s+/g,' ').replace(',', '.')}

@@ -44,29 +44,53 @@ function go(p){page=p;render();if(p==='history'||p==='stats')onlineHistory(p==='
 function logout(){let n=prompt('Nhập tên mới',user);if(n&&n.trim()){user=n.trim().slice(0,40);localStorage.setItem('sg-name',user);page='home';render();}}
 function selectMode(i){activeIndex=i;page='mode';render()}
 async function start(mode){
- if(mode==='exam'&&!confirm('Thi thật có đồng hồ đếm ngược, hết giờ bài sẽ tự nộp. Bắt đầu?'))return;
+ if(mode==='exam'&&!confirm('Thi thật có đồng hồ đếm ngược, hết giờ bài sẽ tự nộp. Rời tab hoặc thoát toàn màn hình sẽ bị ghi nhận. Bắt đầu?'))return;
+ events=[];wasHidden=false;
+ if(mode==='exam')enterFullscreen();
  let e=exams[activeIndex];active={exam:e,mode,index:0,answers:[],end:mode==='exam'?Date.now()+e.minutes*60000:null};page='quiz';render();
  if(active.end)timer=setInterval(tick,500);
 }
+/* Giám sát thi thật: ghi nhận rời tab và thoát toàn màn hình */
+let events=[], wasHidden=false;
+function enterFullscreen(){const el=document.documentElement;if(el.requestFullscreen&&!document.fullscreenElement)el.requestFullscreen().catch(()=>{});}
+function recordDeparture(reason){
+ if(active?.mode!=='exam')return;
+ events.push({reason,time:new Date().toISOString()});
+ if(!document.hidden)showDepartureWarning();
+}
+function showDepartureWarning(){
+ if(active?.mode!=='exam'||!events.length)return;
+ let box=document.querySelector('#departure-warning');
+ if(!box){box=document.createElement('div');box.id='departure-warning';box.className='departure-warning';box.setAttribute('role','alert');document.body.append(box);}
+ box.innerHTML='<strong>Đã ghi nhận rời màn hình thi</strong><p>Số lần: '+events.length+' (gần nhất: '+esc(events[events.length-1].reason)+'). Chỉ lưu trên thiết bị này.</p><button class="primary" onclick="this.parentElement.remove();enterFullscreen()">Tiếp tục thi</button>';
+}
+document.addEventListener('visibilitychange',()=>{
+ if(active?.mode!=='exam')return;
+ if(document.hidden){wasHidden=true;recordDeparture('Rời tab');}
+ else if(wasHidden){wasHidden=false;showDepartureWarning();}
+});
+document.addEventListener('fullscreenchange',()=>{
+ if(active?.mode==='exam'&&!document.fullscreenElement&&!document.hidden)recordDeparture('Thoát toàn màn hình');
+});
 function tick(){if(!active||!active.end)return;let left=Math.max(0,Math.ceil((active.end-Date.now())/1000));let el=document.querySelector('#clock');if(el)el.textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');if(!left)finish();}
 function quizView(){
  let a=active,q=a.exam.qs[a.index],v=a.answers[a.index];
  let fields=q.type==='[MC]'?q.options.map((o,i)=>'<label class="option"><input type="radio" name="ans" '+(v===i?'checked':'')+' onchange="setAnswer('+i+')"> '+String.fromCharCode(65+i)+'. '+esc(o)+'</label>').join(''):q.type==='[TF]'?q.statements.map((s,i)=>'<div class="statement"><p>'+esc(s.text)+'</p>'+[true,false].map(b=>'<label class="option"><input type="radio" name="tf'+i+'" '+(v?.[i]===b?'checked':'')+' onchange="setTF('+i+','+b+')"> '+(b?'Đúng':'Sai')+'</label>').join('')+'</div>').join(''):'<label>Câu trả lời<input value="'+esc(v??'')+'" oninput="setAnswer(this.value)" placeholder="Nhập đáp án"></label>';
- root.innerHTML='<main class="main quiz"><div class="kicker">'+esc(a.exam.subject)+' · '+(a.mode==='exam'?'Thi thật':'Luyện tập')+'</div><h2>'+esc(a.exam.title)+'</h2>'+(a.mode==='exam'?'<div class="monitor"><span class="timer" id="clock"></span></div>':'')+'<div class="bar"><i style="width:'+((a.index+1)/a.exam.qs.length*100)+'%"></i></div><article class="card"><div class="kicker">Câu '+(a.index+1)+' / '+a.exam.qs.length+'</div><h2>'+esc(q.text)+'</h2>'+fields+'<div class="actions"><button onclick="move(-1)" '+(!a.index?'disabled':'')+'>← Trước</button><button class="primary" onclick="'+(a.index===a.exam.qs.length-1?'submitQuiz()':'move(1)')+'">'+(a.index===a.exam.qs.length-1?'Nộp bài':'Tiếp →')+'</button></div></article><div class="pillnav">'+a.exam.qs.map((_,i)=>'<button class="'+(i===a.index?'current':'')+'" onclick="jump('+i+')">'+(i+1)+(a.answers[i]!==undefined?' ✓':'')+'</button>').join('')+'</div><button onclick="abandon()">Dừng bài</button></main>';
+ root.innerHTML='<main class="main quiz"><div class="kicker">'+esc(a.exam.subject)+' · '+(a.mode==='exam'?'Thi thật':'Luyện tập')+'</div><h2>'+esc(a.exam.title)+'</h2>'+(a.mode==='exam'?'<div class="monitor"><span class="timer" id="clock"></span><small>Đang giám sát rời màn hình thi</small></div>':'')+'<div class="bar"><i style="width:'+((a.index+1)/a.exam.qs.length*100)+'%"></i></div><article class="card"><div class="kicker">Câu '+(a.index+1)+' / '+a.exam.qs.length+'</div><h2>'+esc(q.text)+'</h2>'+fields+'<div class="actions"><button onclick="move(-1)" '+(!a.index?'disabled':'')+'>← Trước</button><button class="primary" onclick="'+(a.index===a.exam.qs.length-1?'submitQuiz()':'move(1)')+'">'+(a.index===a.exam.qs.length-1?'Nộp bài':'Tiếp →')+'</button></div></article><div class="pillnav">'+a.exam.qs.map((_,i)=>'<button class="'+(i===a.index?'current':'')+'" onclick="jump('+i+')">'+(i+1)+(a.answers[i]!==undefined?' ✓':'')+'</button>').join('')+'</div><button onclick="abandon()">Dừng bài</button></main>';
  tick();
 }
 function setAnswer(v){active.answers[active.index]=v}
 function setTF(i,b){let v=active.answers[active.index]||[];v[i]=b;setAnswer(v)}
 function jump(i){if(i>=0&&i<active.exam.qs.length){active.index=i;render()}}
 function move(d){jump(active.index+d)}
-function stop(){clearInterval(timer);timer=null;}
+function stop(){clearInterval(timer);timer=null;wasHidden=false;document.querySelector('#departure-warning')?.remove();if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});}
 function abandon(){if(!confirm('Dừng bài đang làm?'))return;active=null;stop();page='home';render();}
 function submitQuiz(){if(confirm('Nộp bài và xem kết quả?'))finish()}
 function norm(s){return String(s??'').trim().toLocaleLowerCase('vi').replace(/\s+/g,' ').replace(',', '.')}
 function credit(q,v){if(q.type==='[MC]')return v===q.correct?1:0;if(q.type==='[TF]')return q.statements.filter((s,i)=>v?.[i]===s.correct).length/q.statements.length;return q.answer.split('|').some(x=>norm(x)===norm(v))?1:0}
 function finish(){
  if(!active)return;let a=active;active=null;stop();let credits=a.exam.qs.map((q,i)=>credit(q,a.answers[i]));let score=(10*credits.reduce((x,y)=>x+y,0)/credits.length).toFixed(2);
- let rows=records();rows.push({title:a.exam.title,mode:a.mode==='exam'?'Thi thật':'Luyện tập',score,date:new Date().toLocaleString('vi-VN')});localStorage.setItem(historyKey(),JSON.stringify(rows));
+ let rows=records();rows.push({title:a.exam.title,mode:a.mode==='exam'?'Thi thật':'Luyện tập',score,date:new Date().toLocaleString('vi-VN'),...(a.mode==='exam'?{note:'Sự kiện giám sát: '+events.length}:{})});localStorage.setItem(historyKey(),JSON.stringify(rows));
  root.innerHTML='<main class="main quiz"><div class="kicker">Kết quả</div><h1>'+score+' / 10</h1><p>'+esc(a.exam.title)+'</p><div class="actions"><button class="primary" onclick="go(\'home\')">Về thư viện</button></div><section class="section card">'+a.exam.qs.map((q,i)=>'<div class="review"><strong>Câu '+(i+1)+' · '+Math.round(credits[i]*100)+'%</strong><p>'+esc(q.text)+'</p><small>Đáp án '+esc(q.type==='[TF]'?q.statements.map(s=>s.correct?'Đ':'S').join(', '):q.answer)+'</small><p>'+esc(q.explain)+'</p></div>').join('')+'</section></main>';
   let record={id:crypto.randomUUID(),name:user,title:a.exam.title,subject:a.exam.subject,mode:a.mode==='exam'?'Thi thật':'Luyện tập',score:Number(score),date:new Date().toISOString()};
  let status=document.createElement('p');status.className='muted';status.textContent='Đang lưu trực tuyến…';root.querySelector('main').append(status);

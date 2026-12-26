@@ -1,6 +1,0 @@
-# Local files
-test-*.cjs
-tests/
-.env
-*.sqlite
-backups/

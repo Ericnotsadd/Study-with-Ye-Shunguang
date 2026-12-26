@@ -166,7 +166,7 @@ async function queueResult(r) {
 const fmtDate = d => { const x = new Date(d); return isNaN(x) ? String(d) : x.toLocaleString('vi-VN'); };
 function resultCards(rows) {
   return rows.slice().reverse().map(r =>
-    '<article class="card"><span class="tag">' + esc(r.mode) + '</span><h3>' + esc(r.title) + '</h3><p>' + esc(r.name) + ' · ' + esc(r.subject) + ' · ' + esc(r.score) + '/10</p><small>' + esc(fmtDate(r.date)) + '</small></article>'
+    '<article class="card"><span class="tag">' + esc(r.mode) + '</span><h3>' + esc(r.title) + '</h3><p>' + showName(r.name) + ' · ' + esc(r.subject) + ' · ' + esc(r.score) + '/10</p><small>' + esc(fmtDate(r.date)) + '</small></article>'
   ).join('') || '<div class="card">Chưa có kết quả.</div>';
 }
 
@@ -211,7 +211,7 @@ async function whoPanel() {
         if (String(r.date) > p.last) p.last = String(r.date);
       });
       const names = Object.keys(people).sort((a, b) => a.localeCompare(b, 'vi'));
-      const lines = names.map(n => '<div class="review"><strong>' + esc(n) + '</strong> · làm ' + people[n].n + ' lần · điểm cao nhất ' + people[n].best.toFixed(1) + ' · gần nhất ' + esc(fmtDate(people[n].last)) + '</div>').join('');
+      const lines = names.map(n => '<div class="review"><strong>' + showName(n) + '</strong> · làm ' + people[n].n + ' lần · điểm cao nhất ' + people[n].best.toFixed(1) + ' · gần nhất ' + esc(fmtDate(people[n].last)) + '</div>').join('');
       return '<section class="section"><div class="card"><span class="tag">' + esc(list[0].subject) + '</span><h3>' + esc(title) + '</h3><p class="muted">' + list.length + ' lượt làm · ' + names.length + ' học viên</p>' + lines + '</div></section>';
     }).join('');
   } catch (e) {
@@ -239,11 +239,11 @@ function drawStudents() {
   if (!ysNames.length) { el.innerHTML = '<div class="card">Chưa có học viên nào làm bài.</div>'; return; }
   if (!ysSelected || !by[ysSelected]) ysSelected = ysNames[0];
   const list = ysNames.map((n, i) =>
-    '<button class="' + (n === ysSelected ? 'active' : '') + '" style="display:block;width:100%;text-align:left;margin-bottom:6px" onclick="pickStudent(' + i + ')">' + esc(n) + ' <small>(' + by[n].length + ')</small></button>').join('');
+    '<button class="' + (n === ysSelected ? 'active' : '') + '" style="display:block;width:100%;text-align:left;margin-bottom:6px" onclick="pickStudent(' + i + ')">' + showName(n) + ' <small>(' + by[n].length + ')</small></button>').join('');
   const rows = by[ysSelected].slice().sort((a, b) => String(b.date).localeCompare(String(a.date)));
   const avg = (rows.reduce((s, r) => s + Number(r.score), 0) / rows.length).toFixed(2);
   const cards = rows.map(r =>
     '<article class="card"><span class="tag">' + esc(r.mode) + '</span><h3>' + esc(r.title) + '</h3><p>' + esc(r.score) + '/10</p><small>' + esc(fmtDate(r.date)) + '</small></article>').join('');
-  el.innerHTML = '<div style="display:grid;grid-template-columns:minmax(200px,260px) 1fr;gap:16px;align-items:start"><div class="card">' + list + '</div><div><h2>' + esc(ysSelected) + '</h2><p class="muted">' + rows.length + ' bài · điểm trung bình ' + avg + '</p><section class="section grid">' + cards + '</section></div></div>';
+  el.innerHTML = '<div style="display:grid;grid-template-columns:minmax(200px,260px) 1fr;gap:16px;align-items:start"><div class="card">' + list + '</div><div><h2>' + showName(ysSelected) + '</h2><p class="muted">' + rows.length + ' bài · điểm trung bình ' + avg + '</p><section class="section grid">' + cards + '</section></div></div>';
 }
 function pickStudent(i) { ysSelected = ysNames[i]; drawStudents(); }

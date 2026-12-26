@@ -1,6 +1,8 @@
 const root=document.querySelector('#app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let user=localStorage.getItem('sg-name')||'', exams=[], page=user?'home':'login', active=null, timer=null;
+/* chú thích hiển thị cho tài khoản quản trị, không đổi tên được lưu */
+const showName=n=>esc(n)+(n===CONFIG.ADMIN?' (Admin - Er!cN0tSadd)':'');
 const historyKey=()=> 'sg-results-'+user.toLocaleLowerCase('vi');
 function parseExam(text,file){
  const blocks=text.replace(/^\uFEFF/,'').replace(/\r/g,'').trim().split(/\n\s*\n/);
@@ -30,14 +32,14 @@ function render(){
  if(!user){login();return;}
  if(page==='quiz'&&active){quizView();return;}
  let body='';
- if(page==='home')body='<section class="hero"><div class="kicker">YSG Exam Arena</div><h1>Welcome, '+esc(user)+'</h1><p>Good luck! Eric\'s wife will help you if you need help.\n For the best and smoothest practice experience, we recommend using a desktop or laptop!</p></section><section class="section"><h2>Thư viện đề</h2><div class="grid">'+exams.map((e,i)=>'<article class="card"><span class="tag">'+esc(e.subject)+'</span><span class="tag">'+e.qs.length+' câu</span><h3>'+esc(e.title)+'</h3><p class="muted">'+e.minutes+' phút thi</p><div class="actions"><button class="primary" onclick="selectMode('+i+')">Chọn chế độ →</button></div></article>').join('')+'</div></section>';
+ if(page==='home')body='<section class="hero"><div class="kicker">YSG Exam Arena</div><h1>Welcome, '+showName(user)+'</h1><p>Good luck! Eric\'s wife will help you if you need help.\n For the best and smoothest practice experience, we recommend using a desktop or laptop!</p></section><section class="section"><h2>Thư viện đề</h2><div class="grid">'+exams.map((e,i)=>'<article class="card"><span class="tag">'+esc(e.subject)+'</span><span class="tag">'+e.qs.length+' câu</span><h3>'+esc(e.title)+'</h3><p class="muted">'+e.minutes+' phút thi</p><div class="actions"><button class="primary" onclick="selectMode('+i+')">Chọn chế độ →</button></div></article>').join('')+'</div></section>';
  if(page==='history'||page==='stats'){
   body='<div class="kicker">Kết quả đã lưu trực tuyến</div><h1>'+(page==='stats'?'Thống kê lớp':'Lịch sử bài làm')+'</h1><section class="section" id="online-results"></section>';
  }
  if(page==='mode'){let e=exams[activeIndex];body='<div class="kicker">'+esc(e.subject)+'</div><h1>'+esc(e.title)+'</h1><section class="section grid"><article class="card"><span class="tag">Tự do</span><h2>Luyện tập</h2><p>Làm tự do, không giới hạn thời gian. Bài làm vẫn được lưu vào lịch sử.</p><button class="primary" onclick="start(\'practice\')">Bắt đầu luyện tập</button></article><article class="card"><span class="tag">Tính giờ</span><h2>Thi thật</h2><p>'+e.minutes+' phút, có đồng hồ đếm ngược. Bài sẽ tự nộp khi hết giờ.</p><p class="error">Trước khi thi, nên tắt Brave Shields hoặc trình chặn quảng cáo cho trang này để web hoạt động ổn định.</p><button class="primary" onclick="start(\'exam\')">Bắt đầu thi</button></article></section>';}
  if(page==='who')body='<div class="kicker">Cả lớp</div><h1>Ai đã làm bài</h1><section class="section" id="online-results"></section>';
  if(page==='students')body='<div class="kicker">Cả lớp</div><h1>Xem bài làm của ai</h1><section class="section" id="online-results"></section>';
- root.innerHTML='<div class="shell"><aside class="side"><div class="brand"><span class="mark">✦</span>Shunguang</div><button class="'+(page==='home'?'active':'')+'" onclick="go(\'home\')">Thư viện đề</button><button class="'+(page==='history'?'active':'')+'" onclick="go(\'history\')">Lịch sử bài làm</button><button onclick="go(&quot;stats&quot;)">Thống kê lớp</button>'+(YS_ADMIN?'<button class="'+(page==='who'?'active':'')+'" onclick="go(\'who\')">Ai đã làm bài</button><button class="'+(page==='students'?'active':'')+'" onclick="go(\'students\')">Xem bài làm của ai</button>':'')+'<small>'+esc(user)+'</small><button onclick="logout()">Đổi tên</button></aside><main class="main">'+body+'</main></div>';
+ root.innerHTML='<div class="shell"><aside class="side"><div class="brand"><span class="mark">✦</span>Shunguang</div><button class="'+(page==='home'?'active':'')+'" onclick="go(\'home\')">Thư viện đề</button><button class="'+(page==='history'?'active':'')+'" onclick="go(\'history\')">Lịch sử bài làm</button><button onclick="go(&quot;stats&quot;)">Thống kê lớp</button>'+(YS_ADMIN?'<button class="'+(page==='who'?'active':'')+'" onclick="go(\'who\')">Ai đã làm bài</button><button class="'+(page==='students'?'active':'')+'" onclick="go(\'students\')">Xem bài làm của ai</button>':'')+'<small>'+showName(user)+'</small><button onclick="logout()">Đổi tên</button></aside><main class="main">'+body+'</main></div>';
 }
 let activeIndex=0;
 function go(p){page=p;render();if(p==='history'||p==='stats')onlineHistory(p==='stats');}

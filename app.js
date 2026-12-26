@@ -92,9 +92,18 @@ function setAnswer(v){active.answers[active.index]=v}
 function setTF(i,b){let v=active.answers[active.index]||[];v[i]=b;setAnswer(v)}
 function jump(i){if(i>=0&&i<active.exam.qs.length){active.index=i;render()}}
 function move(d){jump(active.index+d)}
-function stop(){clearInterval(timer);timer=null;wasHidden=false;document.querySelector('#departure-warning')?.remove();if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});}
-function abandon(){if(!confirm('Dừng bài đang làm?')){lastDeparture=Date.now();return;}active=null;stop();page='home';render();}
-function submitQuiz(){if(confirm('Nộp bài và xem kết quả?'))finish();else lastDeparture=Date.now()}
+function stop(){clearInterval(timer);timer=null;wasHidden=false;document.querySelector('#departure-warning')?.remove();document.querySelector('#ask-box')?.remove();if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});}
+/* hộp xác nhận trong trang: confirm() của trình duyệt làm thoát toàn màn hình */
+function askConfirm(message,onYes){
+ document.querySelector('#ask-box')?.remove();
+ let box=document.createElement('div');box.id='ask-box';box.className='ask-box';box.setAttribute('role','dialog');
+ box.innerHTML='<div class="card"><h3>'+esc(message)+'</h3><div class="actions"><button type="button">Hủy</button><button type="button" class="primary">Đồng ý</button></div></div>';
+ let [no,yes]=box.querySelectorAll('button');
+ no.onclick=()=>box.remove();yes.onclick=()=>{box.remove();if(active)onYes();};
+ document.body.append(box);no.focus();
+}
+function abandon(){askConfirm('Dừng bài đang làm?',()=>{active=null;stop();page='home';render();});}
+function submitQuiz(){askConfirm('Nộp bài và xem kết quả?',finish)}
 function norm(s){return String(s??'').trim().toLocaleLowerCase('vi').replace(/\s+/g,' ').replace(',', '.')}
 function credit(q,v){if(q.type==='[MC]')return v===q.correct?1:0;if(q.type==='[TF]')return q.statements.filter((s,i)=>v?.[i]===s.correct).length/q.statements.length;return q.answer.split('|').some(x=>norm(x)===norm(v))?1:0}
 function finish(){

@@ -34,7 +34,7 @@ function render(){
  if(page==='history'||page==='stats'){
   body='<div class="kicker">Kết quả đã lưu trực tuyến</div><h1>'+(page==='stats'?'Thống kê lớp':'Lịch sử bài làm')+'</h1><section class="section" id="online-results"></section>';
  }
- if(page==='mode'){let e=exams[activeIndex];body='<div class="kicker">'+esc(e.subject)+'</div><h1>'+esc(e.title)+'</h1><section class="section grid"><article class="card"><span class="tag">Tự do</span><h2>Luyện tập</h2><p>Làm tự do, không giới hạn thời gian. Bài làm vẫn được lưu vào lịch sử.</p><button class="primary" onclick="start(\'practice\')">Bắt đầu luyện tập</button></article><article class="card"><span class="tag">Tính giờ</span><h2>Thi thật</h2><p>'+e.minutes+' phút, có đồng hồ đếm ngược. Bài sẽ tự nộp khi hết giờ.</p><button class="primary" onclick="start(\'exam\')">Bắt đầu thi</button></article></section>';}
+ if(page==='mode'){let e=exams[activeIndex];body='<div class="kicker">'+esc(e.subject)+'</div><h1>'+esc(e.title)+'</h1><section class="section grid"><article class="card"><span class="tag">Tự do</span><h2>Luyện tập</h2><p>Làm tự do, không giới hạn thời gian. Bài làm vẫn được lưu vào lịch sử.</p><button class="primary" onclick="start(\'practice\')">Bắt đầu luyện tập</button></article><article class="card"><span class="tag">Tính giờ</span><h2>Thi thật</h2><p>'+e.minutes+' phút, có đồng hồ đếm ngược. Bài sẽ tự nộp khi hết giờ.</p><p class="error">Trước khi thi, nên tắt Brave Shields hoặc trình chặn quảng cáo cho trang này để web hoạt động ổn định.</p><button class="primary" onclick="start(\'exam\')">Bắt đầu thi</button></article></section>';}
  if(page==='who')body='<div class="kicker">Cả lớp</div><h1>Ai đã làm bài</h1><section class="section" id="online-results"></section>';
  if(page==='students')body='<div class="kicker">Cả lớp</div><h1>Xem bài làm của ai</h1><section class="section" id="online-results"></section>';
  root.innerHTML='<div class="shell"><aside class="side"><div class="brand"><span class="mark">✦</span>Shunguang</div><button class="'+(page==='home'?'active':'')+'" onclick="go(\'home\')">Thư viện đề</button><button class="'+(page==='history'?'active':'')+'" onclick="go(\'history\')">Lịch sử bài làm</button><button onclick="go(&quot;stats&quot;)">Thống kê lớp</button>'+(YS_ADMIN?'<button class="'+(page==='who'?'active':'')+'" onclick="go(\'who\')">Ai đã làm bài</button><button class="'+(page==='students'?'active':'')+'" onclick="go(\'students\')">Xem bài làm của ai</button>':'')+'<small>'+esc(user)+'</small><button onclick="logout()">Đổi tên</button></aside><main class="main">'+body+'</main></div>';
@@ -44,7 +44,7 @@ function go(p){page=p;render();if(p==='history'||p==='stats')onlineHistory(p==='
 function logout(){let n=prompt('Nhập tên mới',user);if(n&&n.trim()){user=n.trim().slice(0,40);localStorage.setItem('sg-name',user);page='home';render();}}
 function selectMode(i){activeIndex=i;page='mode';render()}
 async function start(mode){
- if(mode==='exam'&&!confirm('Thi thật có đồng hồ đếm ngược, hết giờ bài sẽ tự nộp. Rời tab hoặc thoát toàn màn hình đến lần thứ 2 thì bài thi bị hủy. Bắt đầu?'))return;
+ if(mode==='exam'&&!confirm('Thi thật có đồng hồ đếm ngược, hết giờ bài sẽ tự nộp. Rời tab hoặc thoát toàn màn hình đến lần thứ 2, hoặc không bấm Tiếp tục thi trong 5 giây, thì bài thi bị hủy.\n\nNên tắt Brave Shields hoặc trình chặn quảng cáo cho trang này để web hoạt động ổn định. Bắt đầu?'))return;
  events=[];wasHidden=false;lastDeparture=0;
  if(mode==='exam')enterFullscreen();
  let e=exams[activeIndex];active={exam:e,mode,index:0,answers:[],end:mode==='exam'?Date.now()+e.minutes*60000:null};page='quiz';render();
@@ -52,7 +52,17 @@ async function start(mode){
 }
 /* Giám sát thi thật: ghi nhận rời tab và thoát toàn màn hình */
 let events=[], wasHidden=false, lastDeparture=0;
-const MAX_DEPARTURES=2;
+const MAX_DEPARTURES=2, RETURN_SECONDS=5;
+let returnBy=0, returnTimer=null;
+function secondsLeft(){return Math.max(0,Math.ceil((returnBy-Date.now())/1000));}
+function checkReturn(){
+ if(!returnBy)return false;
+ if(Date.now()>=returnBy){cancelExam('Bạn đã không quay lại bài thi trong '+RETURN_SECONDS+' giây.');return true;}
+ let el=document.querySelector('#return-count');if(el)el.textContent=secondsLeft();
+ return false;
+}
+function clearReturn(){clearInterval(returnTimer);returnTimer=null;returnBy=0;root.inert=false;document.querySelector('#departure-warning')?.remove();}
+function resumeExam(){if(checkReturn())return;clearReturn();lastDeparture=0;enterFullscreen();}
 function enterFullscreen(){const el=document.documentElement;if(el.requestFullscreen&&!document.fullscreenElement)el.requestFullscreen().catch(()=>{});}
 function recordDeparture(reason){
  if(active?.mode!=='exam')return;
@@ -60,23 +70,27 @@ function recordDeparture(reason){
  if(Date.now()-lastDeparture<1500)return;
  lastDeparture=Date.now();
  events.push({reason,time:new Date().toISOString()});
- if(events.length>=MAX_DEPARTURES){cancelExam();return;}
- if(!document.hidden)showDepartureWarning();
+ if(events.length>=MAX_DEPARTURES){cancelExam('Bạn đã rời màn hình thi '+events.length+' lần.');return;}
+ /* khóa toàn bộ bài thi, bắt đầu đếm ngược */
+ document.querySelector('#ask-box')?.remove();
+ root.inert=true;
+ if(!returnBy){returnBy=Date.now()+RETURN_SECONDS*1000;returnTimer=setInterval(checkReturn,250);}
+ showDepartureWarning();
 }
-function cancelExam(){
+function cancelExam(why){
  let a=active;active=null;stop();page='home';
- root.innerHTML='<main class="main quiz"><div class="kicker">Thi thật</div><h1>Bài thi đã bị hủy</h1><p>'+esc(a.exam.title)+'</p><p class="error">Bạn đã rời màn hình thi '+events.length+' lần. Bài này không được chấm điểm và không được lưu.</p><div class="actions"><button class="primary" onclick="go(\'home\')">Về thư viện</button></div></main>';
+ root.innerHTML='<main class="main quiz"><div class="kicker">Thi thật</div><h1>Bài thi đã bị hủy</h1><p>'+esc(a.exam.title)+'</p><p class="error">'+esc(why)+' Bài này không được chấm điểm và không được lưu.</p><div class="actions"><button class="primary" onclick="go(\'home\')">Về thư viện</button></div></main>';
 }
 function showDepartureWarning(){
  if(active?.mode!=='exam'||!events.length)return;
  let box=document.querySelector('#departure-warning');
- if(!box){box=document.createElement('div');box.id='departure-warning';box.className='departure-warning';box.setAttribute('role','alert');document.body.append(box);}
- box.innerHTML='<strong>Đã ghi nhận rời màn hình thi</strong><p>Số lần: '+events.length+' (gần nhất: '+esc(events[events.length-1].reason)+'). Vi phạm thêm 1 lần nữa, bài thi sẽ bị hủy.</p><button class="primary" onclick="this.parentElement.remove();enterFullscreen()">Tiếp tục thi</button>';
+ if(!box){box=document.createElement('div');box.id='departure-warning';box.className='departure-lock';box.setAttribute('role','alert');document.body.append(box);}
+ box.innerHTML='<div class="departure-warning"><strong>Đã ghi nhận rời màn hình thi</strong><p>Bấm Tiếp tục thi trong <b id="return-count">'+secondsLeft()+'</b> giây, nếu không bài thi sẽ bị hủy. Vi phạm thêm 1 lần nữa cũng bị hủy.</p><button class="primary" onclick="resumeExam()">Tiếp tục thi</button></div>';
 }
 document.addEventListener('visibilitychange',()=>{
  if(active?.mode!=='exam')return;
  if(document.hidden){wasHidden=true;recordDeparture('Rời tab');}
- else if(wasHidden){wasHidden=false;showDepartureWarning();}
+ else if(wasHidden){wasHidden=false;checkReturn();}
 });
 document.addEventListener('fullscreenchange',()=>{
  if(active?.mode==='exam'&&!document.fullscreenElement&&!document.hidden)recordDeparture('Thoát toàn màn hình');
@@ -92,7 +106,7 @@ function setAnswer(v){active.answers[active.index]=v}
 function setTF(i,b){let v=active.answers[active.index]||[];v[i]=b;setAnswer(v)}
 function jump(i){if(i>=0&&i<active.exam.qs.length){active.index=i;render()}}
 function move(d){jump(active.index+d)}
-function stop(){clearInterval(timer);timer=null;wasHidden=false;document.querySelector('#departure-warning')?.remove();document.querySelector('#ask-box')?.remove();if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});}
+function stop(){clearInterval(timer);timer=null;wasHidden=false;clearReturn();document.querySelector('#ask-box')?.remove();if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});}
 /* hộp xác nhận trong trang: confirm() của trình duyệt làm thoát toàn màn hình */
 function askConfirm(message,onYes){
  document.querySelector('#ask-box')?.remove();

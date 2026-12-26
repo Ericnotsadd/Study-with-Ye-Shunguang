@@ -4,3 +4,5 @@
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(rgba(250,243,232,.78),rgba(238,224,217,.78)),url('assets/background-main.png') center/cover no-repeat}
 .ask-box{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:20px;background:#30283288}
 .ask-box .card{width:min(380px,100%)}
+.departure-lock{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:20px;background:#302832cc}
+.departure-lock .departure-warning{position:static}

@@ -24,19 +24,21 @@ async function load(){
  catch(e){if(location.protocol==='file:'&&window.DEMO_TEXT)exams=[parseExam(window.DEMO_TEXT,'Deonthi.txt')];else{root.innerHTML='<main class="main card">Không tải được danh sách đề. Kiểm tra exams.json và tên tệp đề.</main>';return;}}
  render();
 }
-function login(){root.innerHTML='<main class="login"><div class="login-card"><form class="login-form"><div class="brand"><span class="mark">✦</span>Shunguang Study</div><small>Eric yêu Ye Shunguang!</small><div class="kicker">Chào mừng bạn</div><h1>Bắt đầu học</h1><p class="muted">Nhập tên để mở không gian ôn luyện.</p><label>Tên của bạn<input name="name" required maxlength="40" autocomplete="nickname"></label><button class="primary">Vào không gian học →</button><small>Tên và lịch sử lưu trên trình duyệt này. Người dùng chung thiết bị có thể xem.</small></form><div class="art"><div><div class="kicker">Study space</div><h2>Không gian ôn luyện</h2><p>Chọn đề, luyện tập và theo dõi kết quả.</p></div></div></div></main>';root.querySelector('form').onsubmit=e=>{e.preventDefault();let n=e.target.elements.namedItem('name').value.trim();if(!n)return;user=n;localStorage.setItem('sg-name',n);page='home';render();};}
+function login(){root.innerHTML='<main class="login"><div class="login-card"><form class="login-form"><div class="brand"><span class="mark">✦</span>Shunguang Study</div><small>Eric yêu Ye Shunguang!</small><div class="kicker">Chào mừng bạn</div><h1>Bắt đầu học</h1><p class="muted">Nhập tên để mở không gian ôn luyện.</p><label>Tên của bạn<input name="name" required maxlength="40" autocomplete="nickname"></label><button class="primary">Vào không gian học →</button><small>Kết quả được lưu trực tuyến để tổng hợp thống kê lớp.</small></form><div class="art"><div><div class="kicker">Study space</div><h2>Không gian ôn luyện</h2><p>Chọn đề, luyện tập và theo dõi kết quả.</p></div></div></div></main>';root.querySelector('form').onsubmit=e=>{e.preventDefault();let n=e.target.elements.namedItem('name').value.trim();if(!n)return;user=n;localStorage.setItem('sg-name',n);page='home';render();};}
 function records(){try{return JSON.parse(localStorage.getItem(historyKey())||'[]')}catch{return []}}
 function render(){
  if(!user){login();return;}
  if(page==='quiz'&&active){quizView();return;}
  let body='';
- if(page==='home')body='<section class="hero"><div class="kicker">Không gian học tập</div><h1>Xin chào, '+esc(user)+'</h1><p>Eric yêu Ye Shunguang! Lịch sử và kết quả được lưu trên trình duyệt của bạn. Người dùng chung thiết bị có thể xem dữ liệu này.</p></section><section class="section"><h2>Thư viện đề</h2><div class="grid">'+exams.map((e,i)=>'<article class="card"><span class="tag">'+esc(e.subject)+'</span><span class="tag">'+e.qs.length+' câu</span><h3>'+esc(e.title)+'</h3><p class="muted">'+e.minutes+' phút thi</p><div class="actions"><button class="primary" onclick="selectMode('+i+')">Chọn chế độ →</button></div></article>').join('')+'</div></section>';
- if(page==='history')body='<div class="kicker">Hồ sơ học tập</div><h1>Lịch sử</h1><section class="section">'+(records().slice().reverse().map(r=>'<article class="card"><span class="tag">'+esc(r.mode)+'</span><h3>'+esc(r.title)+'</h3><p>'+esc(r.score)+' / 10 · '+esc(r.date)+'</p><small>'+esc(r.note)+'</small></article>').join('')||'<div class="card">Chưa có bài hoàn thành.</div>')+'</section>';
+ if(page==='home')body='<section class="hero"><div class="kicker">Không gian học tập</div><h1>Xin chào, '+esc(user)+'</h1><p>Eric yêu Ye Shunguang! Kết quả được gửi đến Google Sheets để tổng hợp thống kê lớp.</p></section><section class="section"><h2>Thư viện đề</h2><div class="grid">'+exams.map((e,i)=>'<article class="card"><span class="tag">'+esc(e.subject)+'</span><span class="tag">'+e.qs.length+' câu</span><h3>'+esc(e.title)+'</h3><p class="muted">'+e.minutes+' phút thi</p><div class="actions"><button class="primary" onclick="selectMode('+i+')">Chọn chế độ →</button></div></article>').join('')+'</div></section>';
+ if(page==='history'||page==='stats'){
+  body='<div class="kicker">Hồ sơ học tập trực tuyến</div><h1>'+(page==='stats'?'Thống kê lớp':'Lịch sử của bạn')+'</h1><section class="section" id="online-results"></section>';
+ }
  if(page==='mode'){let e=exams[activeIndex];body='<div class="kicker">'+esc(e.subject)+'</div><h1>'+esc(e.title)+'</h1><section class="section grid"><article class="card"><span class="tag">Tự do</span><h2>Luyện tập</h2><p>Không giới hạn thời gian, không dùng camera.</p><button class="primary" onclick="start(\'practice\')">Bắt đầu luyện tập</button></article><article class="card"><span class="tag">Tính giờ</span><h2>Thi thật</h2><p>'+e.minutes+' phút. Ghi nhận khi rời tab hoặc thoát toàn màn hình. Không dùng camera.</p><button class="primary" onclick="start(\'exam\')">Bắt đầu thi</button></article></section>';}
- root.innerHTML='<div class="shell"><aside class="side"><div class="brand"><span class="mark">✦</span>Shunguang</div><button class="'+(page==='home'?'active':'')+'" onclick="go(\'home\')">Thư viện đề</button><button class="'+(page==='history'?'active':'')+'" onclick="go(\'history\')">Lịch sử</button><small>'+esc(user)+'</small><button onclick="logout()">Đổi tên</button></aside><main class="main">'+body+'</main></div>';
+ root.innerHTML='<div class="shell"><aside class="side"><div class="brand"><span class="mark">✦</span>Shunguang</div><button class="'+(page==='home'?'active':'')+'" onclick="go(\'home\')">Thư viện đề</button><button class="'+(page==='history'?'active':'')+'" onclick="go(\'history\')">Lịch sử</button><button onclick="go(&quot;stats&quot;)">Thống kê lớp</button><small>'+esc(user)+'</small><button onclick="logout()">Đổi tên</button></aside><main class="main">'+body+'</main></div>';
 }
 let activeIndex=0;
-function go(p){page=p;render()}
+function go(p){page=p;render();if(p==='history'||p==='stats')onlineHistory(p==='stats');}
 function logout(){let n=prompt('Nhập tên mới',user);if(n&&n.trim()){user=n.trim().slice(0,40);localStorage.setItem('sg-name',user);page='home';render();}}
 function selectMode(i){activeIndex=i;page='mode';render()}
 async function start(mode){
@@ -87,6 +89,12 @@ function finish(){
  if(!active)return;let a=active;active=null;stop();let credits=a.exam.qs.map((q,i)=>credit(q,a.answers[i]));let score=(10*credits.reduce((x,y)=>x+y,0)/credits.length).toFixed(2);
  let rows=records();rows.push({title:a.exam.title,mode:a.mode==='exam'?'Thi thật':'Luyện tập',score,date:new Date().toLocaleString('vi-VN'),note:'Sự kiện giám sát: '+events.length});localStorage.setItem(historyKey(),JSON.stringify(rows));
  root.innerHTML='<main class="main quiz"><div class="kicker">Kết quả</div><h1>'+score+' / 10</h1><p>'+esc(a.exam.title)+'</p><div class="actions"><button class="primary" onclick="go(\'home\')">Về thư viện</button></div><section class="section card">'+a.exam.qs.map((q,i)=>'<div class="review"><strong>Câu '+(i+1)+' · '+Math.round(credits[i]*100)+'%</strong><p>'+esc(q.text)+'</p><small>Đáp án '+esc(q.type==='[TF]'?q.statements.map(s=>s.correct?'Đ':'S').join(', '):q.answer)+'</small><p>'+esc(q.explain)+'</p></div>').join('')+'</section></main>';
+  let record={id:crypto.randomUUID(),name:user,title:a.exam.title,subject:a.exam.subject,mode:a.mode==='exam'?'Thi thật':'Luyện tập',score:Number(score),date:new Date().toISOString(),events:events.length};
+ let status=document.createElement('p');status.className='muted';status.textContent='Đang lưu trực tuyến…';root.querySelector('main').append(status);
+ queueResult(record).then(()=>{status.textContent='Đã lưu kết quả trực tuyến.';}).catch(()=>{
+   status.textContent='Chưa đồng bộ được. Kết quả đang chờ trên thiết bị. ';
+   let retry=document.createElement('button');retry.textContent='Thử lại';retry.onclick=()=>syncPending().then(()=>{status.textContent='Đã lưu kết quả trực tuyến.';}).catch(()=>{});status.append(retry);
+ });
  page='home';
 }
 load();

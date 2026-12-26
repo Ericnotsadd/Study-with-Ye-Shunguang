@@ -1,6 +1,9 @@
-# Shunguang Study
-Đưa toàn bộ thư mục lên GitHub Pages. Không cần Google Apps Script.
-Thêm đề bằng cách sao chép Deonthi.txt và khai báo tên tệp trong exams.json.
-[MC] dùng ANSWER: A. [TF] đánh dấu từng mệnh đề bằng | Đ hoặc | S. [SHORT] dùng ANSWER: đáp án, có thể ngăn đáp án tương đương bằng |.
-Luyện tập không tính giờ. Thi thật có đồng hồ và ghi nhận khi rời tab hoặc thoát toàn màn hình. Không yêu cầu camera.
-Trình duyệt chỉ quan sát được một số sự kiện của trang. Dữ liệu lưu trên trình duyệt và người dùng chung thiết bị có thể xem. Không có giám sát tập trung.
+# Shunguang Online
+1. Tạo Google Sheets, mở Extensions → Apps Script.
+2. Dán apps-script/Code.gs, lưu và chạy setup.
+3. Deploy ứng dụng web theo quy trình Google của bạn. Sao chép URL /exec vào sheets-config.js, thay URL cũ.
+4. Đưa toàn bộ thư mục lên GitHub Pages.
+5. Thêm file TXT và khai báo trong exams.json như mẫu.
+
+Kết quả được lưu vào trang StudyResults. Lịch sử lọc theo tên nhập. Thống kê lớp hiển thị kết quả chung cho người sử dụng website. Tên nhập không xác minh danh tính. Khi mất kết nối, kết quả chờ đồng bộ trên trình duyệt và được thử lại khi mở lịch sử.
+Thi thật có đồng hồ và ghi nhận sự kiện rời tab hoặc thoát toàn màn hình. Không dùng camera. Trình duyệt không quan sát được mọi hành động bên ngoài.

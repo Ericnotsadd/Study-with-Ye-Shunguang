@@ -1,17 +1,17 @@
-/* Vận hành: học viên đăng nhập theo danh sách (nếu có), quản trị đăng nhập bằng Firebase Authentication,
-   kết quả lưu trên Firestore (bộ ye_shunguang_results). File này nạp SAU app.js nên ghi đè login/logout/go/render. */
+/* Vận hành:
+   - Học viên nhập tên trong danh sách. Mỗi trình duyệt có một tài khoản ẩn danh để lưu bài làm, nên học viên xem được bài làm trên thiết bị đó.
+   - Quản trị đăng nhập bằng email và mật khẩu (Firebase Authentication). Quyền quản trị lấy từ tài khoản Firebase, không lấy từ bộ nhớ trình duyệt.
+   - Quy tắc Firestore quyết định ai đọc được gì. File này chỉ điều khiển giao diện. */
 const PENDING_KEY = 'ys-pending';
 const YS_COLLECTION = 'ye_shunguang_results';
+const ADMIN_PAGES = ['stats', 'who', 'students'];
 let ysDb = null;
-let YS_ADMIN = localStorage.getItem('ys-admin') === '1';
+let YS_ADMIN = true; // mọi người đều xem được các mục xem bài làm (chỉ đọc)
+let ysAuthReady = null;
+let ysRows = [], ysSelected = null, ysNames = [];
 
-/* Ẩn "Thống kê lớp" với học viên: chỉ thêm quy tắc CSS, không đổi giao diện gốc */
-const ysStyle = document.createElement('style');
-ysStyle.textContent = 'body:not(.sg-admin) [onclick*="stats"]{display:none!important}';
-document.head.append(ysStyle);
 
 const nrm = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/\s+/g, ' ').trim();
-const isAdminName = v => nrm(v) === nrm(CONFIG.ADMIN);
 function rosterMatch(input) {
   if (!STUDENTS.length) return input.trim() || null;
   const words = [...new Set(nrm(input).split(' ').filter(Boolean))];
@@ -26,7 +26,7 @@ function rosterMatch(input) {
   return best;
 }
 
-/* Firebase */
+/* Firebase và tài khoản */
 function fbDb() {
   if (ysDb) return ysDb;
   if (typeof firebase === 'undefined' || !CONFIG.firebase) return null;
@@ -35,67 +35,78 @@ function fbDb() {
   return ysDb;
 }
 function fbAuth() { return fbDb() ? firebase.auth() : null; }
+const uidNow = () => { const a = fbAuth(); return a && a.currentUser ? a.currentUser.uid : ''; };
 
-/* Đăng nhập: học viên theo danh sách; quản trị nhập thêm mật khẩu (hiện khi nhập đúng tên quản trị) */
+function ysInitAuth() {
+  if (ysAuthReady) return ysAuthReady;
+  const auth = fbAuth();
+  if (!auth) return (ysAuthReady = Promise.resolve());
+  ysAuthReady = new Promise(resolve => {
+    let first = true;
+    auth.onAuthStateChanged(async u => {
+      if (!u) { try { await auth.signInAnonymously(); } catch (e) {} return; }
+      document.body.classList.add('sg-admin');
+      if (first) { first = false; resolve(); }
+      if (user) render();
+    });
+  });
+  return ysAuthReady;
+}
+ysInitAuth();
+
+/* Đăng nhập: chỉ theo danh sách học viên */
 const _login0 = login;
 login = function () {
   _login0();
   const f = root.querySelector('form');
   if (!f) return;
   const submit0 = f.onsubmit;
-  const nameBox = f.elements.namedItem('name');
-  nameBox.closest('label').insertAdjacentHTML('afterend',
-    '<label id="ysPwl" hidden>Mật khẩu quản trị<input type="password" name="pw" autocomplete="current-password"></label><p class="error" id="ysErr" hidden></p>');
-  const pwl = document.querySelector('#ysPwl'), errEl = document.querySelector('#ysErr');
-  const err = m => { errEl.textContent = m; errEl.hidden = !m; };
-  nameBox.addEventListener('input', () => { pwl.hidden = !isAdminName(nameBox.value); });
-  f.onsubmit = async e => {
+  f.insertAdjacentHTML('beforeend', '<p class="error" id="ysErr" hidden></p>');
+  f.onsubmit = e => {
     e.preventDefault();
-    err('');
-    const typed = nameBox.value.trim();
-    if (isAdminName(typed)) {
-      const auth = fbAuth();
-      if (!auth || !CONFIG.ADMIN_EMAIL) { err('Chưa cấu hình Firebase hoặc email quản trị.'); return; }
-      try { await auth.signInWithEmailAndPassword(CONFIG.ADMIN_EMAIL, f.elements.namedItem('pw').value); }
-      catch (x) { err('Sai mật khẩu quản trị.'); return; }
-      YS_ADMIN = true; localStorage.setItem('ys-admin', '1');
-      nameBox.value = CONFIG.ADMIN;
-      submit0(e);
-      return;
-    }
-    const st = rosterMatch(typed);
-    if (!st) { err('Tên này không có trong danh sách học viên. Hãy nhập lại họ tên.'); return; }
-    YS_ADMIN = false; localStorage.removeItem('ys-admin');
-    nameBox.value = st;
+    const box = f.elements.namedItem('name');
+    const st = rosterMatch(box.value);
+    const er = document.querySelector('#ysErr');
+    if (!st) { er.textContent = 'Tên này không có trong danh sách học viên. Hãy nhập lại họ tên.'; er.hidden = false; return; }
+    box.value = st;
     submit0(e);
   };
 };
 
-/* Đăng xuất: xóa quyền quản trị và đăng xuất Firebase */
+/* Đăng xuất */
 logout = function () {
-  try { localStorage.removeItem('sg-name'); localStorage.removeItem('ys-admin'); } catch (e) {}
-  YS_ADMIN = false; user = ''; page = 'login';
-  const auth = fbAuth();
-  if (auth) auth.signOut().catch(() => {}).finally(() => render());
-  else render();
+  try { localStorage.removeItem('sg-name'); } catch (e) {}
+  user = ''; page = 'login';
+  render();
 };
 
-/* Học viên không vào được "Thống kê lớp" và "Ai đã làm bài" */
+/* Chặn trang quản trị với học viên */
 const _go0 = go;
 go = function (p) {
-  if ((p === 'stats' || p === 'who') && !YS_ADMIN) p = 'history';
+  if (ADMIN_PAGES.includes(p) && !YS_ADMIN) p = 'history';
   _go0(p);
   if (p === 'who') whoPanel();
+  if (p === 'students') studentsPanel();
 };
 
-/* Gắn lớp cho body để phân quyền giao diện */
 const _render0 = render;
 render = function () { _render0(); document.body.classList.toggle('sg-admin', YS_ADMIN); };
+
+/* Đọc dữ liệu: học viên chỉ lấy bài của thiết bị mình; quản trị lấy tất cả */
+async function fetchRows(all) {
+  await ysInitAuth();
+  const db = fbDb();
+  if (!db) throw Error('Chưa kết nối Firebase.');
+  let q = db.collection(YS_COLLECTION);
+  if (!all || !YS_ADMIN) q = q.where('uid', '==', uidNow());
+  return (await q.get()).docs.map(d => d.data());
+}
 
 /* Gửi kết quả: lưu tạm trên máy, đẩy lên Firestore; lỗi thì giữ lại để thử lại */
 const pendingList = () => { try { return JSON.parse(localStorage.getItem(PENDING_KEY) || '[]'); } catch (e) { return []; } };
 const setPending = a => { try { localStorage.setItem(PENDING_KEY, JSON.stringify(a)); } catch (e) {} };
 async function syncPending() {
+  await ysInitAuth();
   const db = fbDb();
   if (!db) throw Error('Chưa kết nối Firebase.');
   const left = [];
@@ -107,28 +118,28 @@ async function syncPending() {
   if (left.length) throw Error('Còn kết quả chưa gửi.');
 }
 async function queueResult(r) {
+  await ysInitAuth();
+  r.uid = uidNow();
   setPending(pendingList().concat(r));
   await syncPending();
 }
 
-/* Thống kê: học viên xem bài của mình; quản trị xem cả lớp */
+/* Hiển thị */
 const fmtDate = d => { const x = new Date(d); return isNaN(x) ? String(d) : x.toLocaleString('vi-VN'); };
 function resultCards(rows) {
   return rows.slice().reverse().map(r =>
-    '<article class="card"><span class="tag">' + esc(r.mode) + '</span><h3>' + esc(r.title) + '</h3><p>' + esc(r.name) + ' · ' + esc(r.subject) + ' · ' + esc(r.score) + '/10</p><small>' + esc(fmtDate(r.date)) + ' · Sự kiện giám sát: ' + esc(r.events) + '</small></article>'
+    '<article class="card"><span class="tag">' + esc(r.mode) + '</span><h3>' + esc(r.title) + '</h3><p>' + esc(r.name) + ' · ' + esc(r.subject) + ' · ' + esc(r.score) + '/10</p><small>' + esc(fmtDate(r.date)) + '</small></article>'
   ).join('') || '<div class="card">Chưa có kết quả.</div>';
 }
+
+/* Lịch sử của tôi (học viên) hoặc thống kê lớp (quản trị) */
 async function onlineHistory(all = false) {
   const el = document.querySelector('#online-results');
   if (!el) return;
   el.textContent = 'Đang tải kết quả…';
   try {
     await syncPending().catch(() => {});
-    const db = fbDb();
-    if (!db) throw Error('Chưa kết nối Firebase nên chưa tải được kết quả.');
-    let q = db.collection(YS_COLLECTION);
-    if (!all || !YS_ADMIN) q = q.where('name', '==', user);
-    const rows = (await q.get()).docs.map(d => d.data());
+    const rows = await fetchRows(all);
     if (!el.isConnected) return;
     rows.sort((a, b) => String(a.date).localeCompare(String(b.date)));
     if (all && YS_ADMIN) {
@@ -141,15 +152,13 @@ async function onlineHistory(all = false) {
   }
 }
 
-/* Ai đã làm bài (chỉ quản trị): gom theo từng đề, mỗi học viên có số lần làm, điểm cao nhất và lần gần nhất */
+/* Ai đã làm bài (quản trị): gom theo từng đề */
 async function whoPanel() {
   const el = document.querySelector('#online-results');
   if (!el) return;
   el.textContent = 'Đang tải…';
   try {
-    const db = fbDb();
-    if (!db) throw Error('Chưa kết nối Firebase.');
-    const rows = (await db.collection(YS_COLLECTION).get()).docs.map(d => d.data());
+    const rows = await fetchRows(true);
     if (!el.isConnected) return;
     const byExam = {};
     rows.forEach(r => { (byExam[r.title] = byExam[r.title] || []).push(r); });
@@ -171,3 +180,32 @@ async function whoPanel() {
     el.innerHTML = '<p class="error">' + esc(e.message) + '</p>';
   }
 }
+
+/* Lịch sử học viên (quản trị): chọn một bạn để xem toàn bộ bài đã làm */
+async function studentsPanel() {
+  const el = document.querySelector('#online-results');
+  if (!el) return;
+  el.textContent = 'Đang tải…';
+  try {
+    ysRows = await fetchRows(true);
+    if (!el.isConnected) return;
+    drawStudents();
+  } catch (e) { el.innerHTML = '<p class="error">' + esc(e.message) + '</p>'; }
+}
+function drawStudents() {
+  const el = document.querySelector('#online-results');
+  if (!el) return;
+  const by = {};
+  ysRows.forEach(r => { (by[r.name] = by[r.name] || []).push(r); });
+  ysNames = Object.keys(by).sort((a, b) => a.localeCompare(b, 'vi'));
+  if (!ysNames.length) { el.innerHTML = '<div class="card">Chưa có học viên nào làm bài.</div>'; return; }
+  if (!ysSelected || !by[ysSelected]) ysSelected = ysNames[0];
+  const list = ysNames.map((n, i) =>
+    '<button class="' + (n === ysSelected ? 'active' : '') + '" style="display:block;width:100%;text-align:left;margin-bottom:6px" onclick="pickStudent(' + i + ')">' + esc(n) + ' <small>(' + by[n].length + ')</small></button>').join('');
+  const rows = by[ysSelected].slice().sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  const avg = (rows.reduce((s, r) => s + Number(r.score), 0) / rows.length).toFixed(2);
+  const cards = rows.map(r =>
+    '<article class="card"><span class="tag">' + esc(r.mode) + '</span><h3>' + esc(r.title) + '</h3><p>' + esc(r.score) + '/10</p><small>' + esc(fmtDate(r.date)) + '</small></article>').join('');
+  el.innerHTML = '<div style="display:grid;grid-template-columns:minmax(200px,260px) 1fr;gap:16px;align-items:start"><div class="card">' + list + '</div><div><h2>' + esc(ysSelected) + '</h2><p class="muted">' + rows.length + ' bài · điểm trung bình ' + avg + '</p><section class="section grid">' + cards + '</section></div></div>';
+}
+function pickStudent(i) { ysSelected = ysNames[i]; drawStudents(); }

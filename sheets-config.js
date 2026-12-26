@@ -1,7 +1,5 @@
 /* Cấu hình từ index.html: admin, số chữ khớp tên, Firebase, danh sách lớp */
 const CONFIG = {
-  ADMIN: "Ye Shunguang",
-  ADMIN_EMAIL: "nguyendung3263@gmail.com",
   MIN_MATCH: 2, 
   firebase: {
     apiKey: "AIzaSyBtrn95y4OT_1DqG-xEtnEjhC6rl5XFO2g",

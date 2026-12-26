@@ -8,6 +8,7 @@ const ADMIN_PAGES = ['stats', 'who', 'students'];
 let ysDb = null;
 let YS_ADMIN = true; // mọi người đều xem được các mục xem bài làm (chỉ đọc)
 let ysAuthReady = null;
+let ysAuthError = '';
 let ysRows = [], ysSelected = null, ysNames = [];
 
 
@@ -42,42 +43,67 @@ function ysInitAuth() {
   const auth = fbAuth();
   if (!auth) return (ysAuthReady = Promise.resolve());
   ysAuthReady = new Promise(resolve => {
-    let first = true;
+    let done = false;
+    const finish = () => { if (!done) { done = true; resolve(); } };
     auth.onAuthStateChanged(async u => {
-      if (!u) { try { await auth.signInAnonymously(); } catch (e) {} return; }
-      document.body.classList.add('sg-admin');
-      if (first) { first = false; resolve(); }
+      if (!u) {
+        try { await auth.signInAnonymously(); ysAuthError = ''; }
+        catch (e) { ysAuthError = e.code || e.message || 'lỗi không xác định'; finish(); }
+        return;
+      }
+      ysAuthError = '';
+      finish();
       if (user) render();
     });
+    setTimeout(finish, 8000);
   });
   return ysAuthReady;
 }
+
 ysInitAuth();
 
-/* Đăng nhập: chỉ theo danh sách học viên */
+const isAdminName = v => nrm(v) === nrm(CONFIG.ADMIN);
+
+/* Đăng nhập: học viên theo danh sách; tên quản trị phải nhập thêm mật khẩu */
 const _login0 = login;
 login = function () {
   _login0();
   const f = root.querySelector('form');
   if (!f) return;
   const submit0 = f.onsubmit;
-  f.insertAdjacentHTML('beforeend', '<p class="error" id="ysErr" hidden></p>');
-  f.onsubmit = e => {
+  const nameBox = f.elements.namedItem('name');
+  nameBox.closest('label').insertAdjacentHTML('afterend',
+    '<label id="ysPwl" hidden>Mật khẩu quản trị<input type="password" name="pw" autocomplete="current-password"></label><p class="error" id="ysErr" hidden></p>');
+  const pwl = document.querySelector('#ysPwl'), errEl = document.querySelector('#ysErr');
+  const err = m => { errEl.textContent = m; errEl.hidden = !m; };
+  nameBox.addEventListener('input', () => { pwl.hidden = !isAdminName(nameBox.value); });
+  f.onsubmit = async e => {
     e.preventDefault();
-    const box = f.elements.namedItem('name');
-    const st = rosterMatch(box.value);
-    const er = document.querySelector('#ysErr');
-    if (!st) { er.textContent = 'Tên này không có trong danh sách học viên. Hãy nhập lại họ tên.'; er.hidden = false; return; }
-    box.value = st;
+    err('');
+    const typed = nameBox.value.trim();
+    if (isAdminName(typed)) {
+      const auth = fbAuth();
+      if (!auth || !CONFIG.ADMIN_EMAIL) { err('Chưa cấu hình Firebase hoặc email quản trị.'); return; }
+      try { await auth.signInWithEmailAndPassword(CONFIG.ADMIN_EMAIL, f.elements.namedItem('pw').value); }
+      catch (x) { err('Sai mật khẩu quản trị.'); return; }
+      nameBox.value = CONFIG.ADMIN;
+      submit0(e);
+      return;
+    }
+    const st = rosterMatch(typed);
+    if (!st) { err('Tên này không có trong danh sách học viên. Hãy nhập lại họ tên.'); return; }
+    nameBox.value = st;
     submit0(e);
   };
 };
 
-/* Đăng xuất */
+/* Đăng xuất: tài khoản quản trị được đăng xuất; tài khoản ẩn danh của thiết bị được giữ lại */
 logout = function () {
   try { localStorage.removeItem('sg-name'); } catch (e) {}
   user = ''; page = 'login';
-  render();
+  const auth = fbAuth();
+  if (auth && auth.currentUser && !auth.currentUser.isAnonymous) auth.signOut().catch(() => {}).finally(() => render());
+  else render();
 };
 
 /* Chặn trang quản trị với học viên */
@@ -96,10 +122,17 @@ render = function () { _render0(); document.body.classList.toggle('sg-admin', YS
 async function fetchRows(all) {
   await ysInitAuth();
   const db = fbDb();
-  if (!db) throw Error('Chưa kết nối Firebase.');
+  if (!db) throw Error('Chưa kết nối Firebase: kiểm tra sheets-config.js.');
+  if (!uidNow()) throw Error(ysAuthError
+    ? 'Không đăng nhập được Firebase (' + ysAuthError + '). Vào Authentication → Sign-in method và bật Anonymous.'
+    : 'Chưa sẵn sàng. Tải lại trang sau vài giây.');
   let q = db.collection(YS_COLLECTION);
   if (!all || !YS_ADMIN) q = q.where('uid', '==', uidNow());
-  return (await q.get()).docs.map(d => d.data());
+  try { return (await q.get()).docs.map(d => d.data()); }
+  catch (e) {
+    if (e.code === 'permission-denied') throw Error('Firestore từ chối đọc dữ liệu. Vào Firestore → Rules, dán quy tắc mới và bấm Publish.');
+    throw e;
+  }
 }
 
 /* Gửi kết quả: lưu tạm trên máy, đẩy lên Firestore; lỗi thì giữ lại để thử lại */

@@ -12,13 +12,17 @@
 
 ## Vào web
 
-Nhập họ và tên đầy đủ có trong danh sách học viên. Không có mật khẩu.
+- Học viên nhập họ và tên có trong danh sách. Không có mật khẩu.
+- Tên "Nguyễn Tuấn Dũng" yêu cầu nhập mật khẩu quản trị.
+
+Nếu trang báo "Không đăng nhập được Firebase" thì chưa bật Anonymous. Nếu báo "Firestore từ chối đọc" thì quy tắc chưa được Publish.
 
 ## Cài đặt Firebase
 
-1. **Authentication → Sign-in method:** bật **Anonymous**.
-2. **Firestore Database:** tạo database (nếu chưa có).
-3. **Firestore → Rules:** xóa quy tắc cũ, dán đoạn dưới đây rồi bấm **Publish**.
+1. **Authentication → Sign-in method:** bật **Anonymous** và **Email/Password**.
+2. **Authentication → Users:** tạo tài khoản quản trị với email `nguyendung3263@gmail.com` và mật khẩu riêng. Mật khẩu này chỉ dùng để đăng nhập tên "Nguyễn Tuấn Dũng" trên web.
+3. **Firestore Database:** tạo database (nếu chưa có).
+4. **Firestore → Rules:** xóa quy tắc cũ, dán đoạn dưới đây rồi bấm **Publish**.
 
 ```
 rules_version = '2';

@@ -73,7 +73,7 @@ login = function () {
   const submit0 = f.onsubmit;
   const nameBox = f.elements.namedItem('name');
   nameBox.closest('label').insertAdjacentHTML('afterend',
-    '<label id="ysPwl" hidden>Mật khẩu quản trị<input type="password" name="pw" autocomplete="current-password"></label><p class="error" id="ysErr" hidden></p>');
+    '<label id="ysPwl" hidden>Mật khẩu<input type="password" name="pw" autocomplete="current-password"></label><p class="error" id="ysErr" hidden></p>');
   const pwl = document.querySelector('#ysPwl'), errEl = document.querySelector('#ysErr');
   const err = m => { errEl.textContent = m; errEl.hidden = !m; };
   nameBox.addEventListener('input', () => { pwl.hidden = !isAdminName(nameBox.value); });
@@ -83,9 +83,9 @@ login = function () {
     const typed = nameBox.value.trim();
     if (isAdminName(typed)) {
       const auth = fbAuth();
-      if (!auth || !CONFIG.ADMIN_EMAIL) { err('Chưa cấu hình Firebase hoặc email quản trị.'); return; }
+      if (!auth || !CONFIG.ADMIN_EMAIL) { err('Chưa cấu hình Firebase hoặc tài khoản đăng nhập.'); return; }
       try { await auth.signInWithEmailAndPassword(CONFIG.ADMIN_EMAIL, f.elements.namedItem('pw').value); }
-      catch (x) { err('Sai mật khẩu quản trị.'); return; }
+      catch (x) { err('Sai mật khẩu.'); return; }
       nameBox.value = CONFIG.ADMIN;
       submit0(e);
       return;
@@ -119,17 +119,22 @@ const _render0 = render;
 render = function () { _render0(); document.body.classList.toggle('sg-admin', YS_ADMIN); };
 
 /* Đọc dữ liệu: học viên chỉ lấy bài của thiết bị mình; quản trị lấy tất cả */
+const withTimeout = (p, ms, msg) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(Error(msg)), ms))]);
+
 async function fetchRows(all) {
+  if (typeof firebase === 'undefined') throw Error('Không tải được thư viện Firebase. Trình duyệt hoặc tiện ích có thể đang chặn gstatic.com.');
   await ysInitAuth();
   const db = fbDb();
   if (!db) throw Error('Chưa kết nối Firebase: kiểm tra sheets-config.js.');
   if (!uidNow()) throw Error(ysAuthError
-    ? 'Không đăng nhập được Firebase (' + ysAuthError + '). Vào Authentication → Sign-in method và bật Anonymous.'
-    : 'Chưa sẵn sàng. Tải lại trang sau vài giây.');
+    ? 'Không đăng nhập ẩn danh được (' + ysAuthError + '). Vào Firebase → Authentication → Sign-in method và bật Anonymous, rồi tải lại trang.'
+    : 'Chưa đăng nhập ẩn danh được (hết thời gian chờ). Kiểm tra mạng hoặc tắt tiện ích chặn quảng cáo rồi tải lại trang.');
   let q = db.collection(YS_COLLECTION);
   if (!all || !YS_ADMIN) q = q.where('uid', '==', uidNow());
-  try { return (await q.get()).docs.map(d => d.data()); }
-  catch (e) {
+  try {
+    const snap = await withTimeout(q.get(), 15000, 'Hết thời gian chờ Firestore. Có thể trình duyệt hoặc tiện ích đang chặn firestore.googleapis.com. Tắt chặn cho trang này rồi tải lại.');
+    return snap.docs.map(d => d.data());
+  } catch (e) {
     if (e.code === 'permission-denied') throw Error('Firestore từ chối đọc dữ liệu. Vào Firestore → Rules, dán quy tắc mới và bấm Publish.');
     throw e;
   }

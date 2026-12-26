@@ -34,7 +34,8 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['id','uid','name','title','subject','mode','score','date'])
         && request.resource.data.score is number;
       allow read: if request.auth != null;
-      allow update, delete: if false;
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow update: if false;
     }
     match /{document=**} {
       allow read, write: if false;
@@ -43,7 +44,7 @@ service cloud.firestore {
 }
 ```
 
-Ý nghĩa: mọi người mở web đều đọc được kết quả của cả lớp. Học viên chỉ tạo được kết quả của chính mình. Không ai sửa hoặc xóa được kết quả đã lưu.
+Ý nghĩa: mọi người mở web đều đọc được kết quả của cả lớp. Học viên chỉ tạo được kết quả của chính mình. Không ai sửa được kết quả đã lưu. Mỗi thiết bị chỉ xóa được bài của chính nó; web tự giữ 20 bài mới nhất của mỗi người.
 
 Lưu ý: kết quả lưu trước khi đổi quy tắc có thể không có mã thiết bị, nên không hiện trong "Lịch sử bài làm" của bạn. Vẫn xem được ở các mục xem chung.
 

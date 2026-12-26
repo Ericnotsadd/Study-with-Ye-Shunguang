@@ -140,6 +140,17 @@ async function fetchRows(all) {
   }
 }
 
+/* Giữ tối đa 20 bài mới nhất của mỗi người (chỉ xóa được bài gửi từ thiết bị này) */
+const MAX_HISTORY = 20;
+async function trimHistory(name) {
+  const db = fbDb(), uid = uidNow();
+  if (!db || !uid) return;
+  const snap = await withTimeout(db.collection(YS_COLLECTION).where('uid', '==', uid).get(), 15000, 'timeout');
+  const mine = snap.docs.filter(d => d.data().name === name)
+    .sort((a, b) => String(b.data().date).localeCompare(String(a.data().date)));
+  await withTimeout(Promise.all(mine.slice(MAX_HISTORY).map(d => d.ref.delete())), 15000, 'timeout');
+}
+
 /* Gửi kết quả: lưu tạm trên máy, đẩy lên Firestore; lỗi thì giữ lại để thử lại */
 const pendingList = () => { try { return JSON.parse(localStorage.getItem(PENDING_KEY) || '[]'); } catch (e) { return []; } };
 const setPending = a => { try { localStorage.setItem(PENDING_KEY, JSON.stringify(a)); } catch (e) {} };
@@ -147,12 +158,13 @@ async function syncPending() {
   await ysInitAuth();
   const db = fbDb();
   if (!db) throw Error('Chưa kết nối Firebase.');
-  const left = [];
+  const left = [], sent = new Set();
   for (const r of pendingList()) {
-    try { await db.collection(YS_COLLECTION).doc(r.id).set(r); }
+    try { await db.collection(YS_COLLECTION).doc(r.id).set(r); sent.add(r.name); }
     catch (e) { left.push(r); }
   }
   setPending(left);
+  for (const name of sent) await trimHistory(name).catch(e => console.warn('Không xóa được bài cũ:', e.code || e.message));
   if (left.length) throw Error('Còn kết quả chưa gửi.');
 }
 async function queueResult(r) {

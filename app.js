@@ -44,25 +44,34 @@ function go(p){page=p;render();if(p==='history'||p==='stats')onlineHistory(p==='
 function logout(){let n=prompt('Nhập tên mới',user);if(n&&n.trim()){user=n.trim().slice(0,40);localStorage.setItem('sg-name',user);page='home';render();}}
 function selectMode(i){activeIndex=i;page='mode';render()}
 async function start(mode){
- if(mode==='exam'&&!confirm('Thi thật có đồng hồ đếm ngược, hết giờ bài sẽ tự nộp. Rời tab hoặc thoát toàn màn hình sẽ bị ghi nhận. Bắt đầu?'))return;
- events=[];wasHidden=false;
+ if(mode==='exam'&&!confirm('Thi thật có đồng hồ đếm ngược, hết giờ bài sẽ tự nộp. Rời tab hoặc thoát toàn màn hình đến lần thứ 2 thì bài thi bị hủy. Bắt đầu?'))return;
+ events=[];wasHidden=false;lastDeparture=0;
  if(mode==='exam')enterFullscreen();
  let e=exams[activeIndex];active={exam:e,mode,index:0,answers:[],end:mode==='exam'?Date.now()+e.minutes*60000:null};page='quiz';render();
  if(active.end)timer=setInterval(tick,500);
 }
 /* Giám sát thi thật: ghi nhận rời tab và thoát toàn màn hình */
-let events=[], wasHidden=false;
+let events=[], wasHidden=false, lastDeparture=0;
+const MAX_DEPARTURES=2;
 function enterFullscreen(){const el=document.documentElement;if(el.requestFullscreen&&!document.fullscreenElement)el.requestFullscreen().catch(()=>{});}
 function recordDeparture(reason){
  if(active?.mode!=='exam')return;
+ /* một thao tác có thể phát cả hai sự kiện, chỉ tính một lần */
+ if(Date.now()-lastDeparture<1500)return;
+ lastDeparture=Date.now();
  events.push({reason,time:new Date().toISOString()});
+ if(events.length>=MAX_DEPARTURES){cancelExam();return;}
  if(!document.hidden)showDepartureWarning();
+}
+function cancelExam(){
+ let a=active;active=null;stop();page='home';
+ root.innerHTML='<main class="main quiz"><div class="kicker">Thi thật</div><h1>Bài thi đã bị hủy</h1><p>'+esc(a.exam.title)+'</p><p class="error">Bạn đã rời màn hình thi '+events.length+' lần. Bài này không được chấm điểm và không được lưu.</p><div class="actions"><button class="primary" onclick="go(\'home\')">Về thư viện</button></div></main>';
 }
 function showDepartureWarning(){
  if(active?.mode!=='exam'||!events.length)return;
  let box=document.querySelector('#departure-warning');
  if(!box){box=document.createElement('div');box.id='departure-warning';box.className='departure-warning';box.setAttribute('role','alert');document.body.append(box);}
- box.innerHTML='<strong>Đã ghi nhận rời màn hình thi</strong><p>Số lần: '+events.length+' (gần nhất: '+esc(events[events.length-1].reason)+'). Chỉ lưu trên thiết bị này.</p><button class="primary" onclick="this.parentElement.remove();enterFullscreen()">Tiếp tục thi</button>';
+ box.innerHTML='<strong>Đã ghi nhận rời màn hình thi</strong><p>Số lần: '+events.length+' (gần nhất: '+esc(events[events.length-1].reason)+'). Vi phạm thêm 1 lần nữa, bài thi sẽ bị hủy.</p><button class="primary" onclick="this.parentElement.remove();enterFullscreen()">Tiếp tục thi</button>';
 }
 document.addEventListener('visibilitychange',()=>{
  if(active?.mode!=='exam')return;
@@ -84,8 +93,8 @@ function setTF(i,b){let v=active.answers[active.index]||[];v[i]=b;setAnswer(v)}
 function jump(i){if(i>=0&&i<active.exam.qs.length){active.index=i;render()}}
 function move(d){jump(active.index+d)}
 function stop(){clearInterval(timer);timer=null;wasHidden=false;document.querySelector('#departure-warning')?.remove();if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});}
-function abandon(){if(!confirm('Dừng bài đang làm?'))return;active=null;stop();page='home';render();}
-function submitQuiz(){if(confirm('Nộp bài và xem kết quả?'))finish()}
+function abandon(){if(!confirm('Dừng bài đang làm?')){lastDeparture=Date.now();return;}active=null;stop();page='home';render();}
+function submitQuiz(){if(confirm('Nộp bài và xem kết quả?'))finish();else lastDeparture=Date.now()}
 function norm(s){return String(s??'').trim().toLocaleLowerCase('vi').replace(/\s+/g,' ').replace(',', '.')}
 function credit(q,v){if(q.type==='[MC]')return v===q.correct?1:0;if(q.type==='[TF]')return q.statements.filter((s,i)=>v?.[i]===s.correct).length/q.statements.length;return q.answer.split('|').some(x=>norm(x)===norm(v))?1:0}
 function finish(){

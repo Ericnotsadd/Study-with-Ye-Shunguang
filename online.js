@@ -80,9 +80,13 @@ logout = function () {
   else render();
 };
 
-/* Học viên không vào được "Thống kê lớp" */
+/* Học viên không vào được "Thống kê lớp" và "Ai đã làm bài" */
 const _go0 = go;
-go = function (p) { if (p === 'stats' && !YS_ADMIN) p = 'history'; _go0(p); };
+go = function (p) {
+  if ((p === 'stats' || p === 'who') && !YS_ADMIN) p = 'history';
+  _go0(p);
+  if (p === 'who') whoPanel();
+};
 
 /* Gắn lớp cho body để phân quyền giao diện */
 const _render0 = render;
@@ -134,5 +138,36 @@ async function onlineHistory(all = false) {
     } else el.innerHTML = resultCards(rows);
   } catch (e) {
     el.innerHTML = '<p class="error">' + esc(e.message) + '</p><button onclick="onlineHistory(' + !!all + ')">Thử lại</button>';
+  }
+}
+
+/* Ai đã làm bài (chỉ quản trị): gom theo từng đề, mỗi học viên có số lần làm, điểm cao nhất và lần gần nhất */
+async function whoPanel() {
+  const el = document.querySelector('#online-results');
+  if (!el) return;
+  el.textContent = 'Đang tải…';
+  try {
+    const db = fbDb();
+    if (!db) throw Error('Chưa kết nối Firebase.');
+    const rows = (await db.collection(YS_COLLECTION).get()).docs.map(d => d.data());
+    if (!el.isConnected) return;
+    const byExam = {};
+    rows.forEach(r => { (byExam[r.title] = byExam[r.title] || []).push(r); });
+    const exams = Object.keys(byExam).sort((a, b) => a.localeCompare(b, 'vi'));
+    if (!exams.length) { el.innerHTML = '<div class="card">Chưa có ai làm bài.</div>'; return; }
+    el.innerHTML = exams.map(title => {
+      const list = byExam[title], people = {};
+      list.forEach(r => {
+        const p = people[r.name] = people[r.name] || { n: 0, best: -1, last: '' };
+        p.n++;
+        p.best = Math.max(p.best, Number(r.score) || 0);
+        if (String(r.date) > p.last) p.last = String(r.date);
+      });
+      const names = Object.keys(people).sort((a, b) => a.localeCompare(b, 'vi'));
+      const lines = names.map(n => '<div class="review"><strong>' + esc(n) + '</strong> · làm ' + people[n].n + ' lần · điểm cao nhất ' + people[n].best.toFixed(1) + ' · gần nhất ' + esc(fmtDate(people[n].last)) + '</div>').join('');
+      return '<section class="section"><div class="card"><span class="tag">' + esc(list[0].subject) + '</span><h3>' + esc(title) + '</h3><p class="muted">' + list.length + ' lượt làm · ' + names.length + ' học viên</p>' + lines + '</div></section>';
+    }).join('');
+  } catch (e) {
+    el.innerHTML = '<p class="error">' + esc(e.message) + '</p>';
   }
 }

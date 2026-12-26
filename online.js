@@ -14,17 +14,20 @@ let ysRows = [], ysSelected = null, ysNames = [];
 
 const nrm = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/\s+/g, ' ').trim();
 function rosterMatch(input) {
-  if (!STUDENTS.length) return input.trim() || null;
-  const words = [...new Set(nrm(input).split(' ').filter(Boolean))];
-  if (!words.length) return null;
-  const need = Math.min(CONFIG.MIN_MATCH, words.length);
-  let best = null, bestN = 0;
-  STUDENTS.forEach(st => {
-    const sw = new Set(nrm(st).split(' '));
-    const n = words.filter(w => sw.has(w)).length;
-    if (n >= need && n > bestN) { best = st; bestN = n; }
-  });
-  return best;
+  const typed = nrm(input);
+  if (!typed) return null;
+  const exact = STUDENTS.find(st => nrm(st) === typed);
+  if (exact) return exact;
+  /* gõ tắt: mọi chữ đã gõ phải có trong tên, và chỉ khớp đúng một người */
+  const words = typed.split(' ');
+  const found = STUDENTS.filter(st => { const sw = nrm(st).split(' '); return words.every(w => sw.includes(w)); });
+  return found.length === 1 ? found[0] : null;
+}
+
+/* tên đã nhớ trên máy mà không có trong danh sách thì phải đăng nhập lại */
+if (user && !STUDENTS.includes(user)) {
+  user = ''; page = 'login';
+  try { localStorage.removeItem('sg-name'); } catch (e) {}
 }
 
 /* Firebase và tài khoản */
@@ -62,7 +65,8 @@ function ysInitAuth() {
 
 ysInitAuth();
 
-const isAdminName = v => nrm(v) === nrm(CONFIG.ADMIN);
+/* gõ tắt ra tên quản trị cũng phải nhập mật khẩu */
+const isAdminName = v => rosterMatch(v) === CONFIG.ADMIN;
 
 /* Đăng nhập: học viên theo danh sách; tên quản trị phải nhập thêm mật khẩu */
 const _login0 = login;
@@ -91,7 +95,7 @@ login = function () {
       return;
     }
     const st = rosterMatch(typed);
-    if (!st) { err('Tên này không có trong danh sách học viên. Hãy nhập lại họ tên.'); return; }
+    if (!st) { err('Tên không có trong danh sách hoặc trùng với nhiều người. Hãy nhập đầy đủ họ tên.'); return; }
     nameBox.value = st;
     submit0(e);
   };

@@ -63,7 +63,7 @@ function postsView(el){
   btn.disabled=true;note.textContent='Đang đăng…';
   try{const images=[];for(const f of files)images.push(await shrink(f,1100,200000));
    await (await db()).collection(F_POST).add({name:user,uid:uidNow(),text,images,date:new Date().toISOString()});
-   postsView(el);
+   notify(text,'post');postsView(el);
   }catch(err){note.textContent='Không đăng được: '+(err.code||err.message);btn.disabled=false;}
  };
  (async()=>{
@@ -89,7 +89,7 @@ async function social(el,id){
    try{await job();await social(el,id);}catch(err){el.querySelector('.error').textContent='Không thực hiện được: '+(err.code||err.message);el.querySelectorAll('button').forEach(b=>b.disabled=false);}};
   el.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>run(()=>reacts.doc(user).set({emoji:mine===b.dataset.e?'':b.dataset.e,uid:uidNow()})));
   el.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{if(confirm('Xóa bình luận này?'))run(()=>comments.doc(b.dataset.c).delete());});
-  el.querySelector('form').onsubmit=e=>{e.preventDefault();const text=el.querySelector('input').value.trim();if(text)run(()=>comments.add({name:user,uid:uidNow(),text,date:new Date().toISOString()}));};
+  el.querySelector('form').onsubmit=e=>{e.preventDefault();const text=el.querySelector('input').value.trim();if(text)run(()=>comments.add({name:user,uid:uidNow(),text,date:new Date().toISOString()}).then(()=>notify(text,'comment')));};
  }catch(err){fail(el,err);}
 }
 
@@ -107,7 +107,7 @@ async function chatView(el){
    msgs.innerHTML=s.docs.map(d=>{const m=d.data();return '<div class="msg'+(m.name===user?' mine':'')+'">'+avatar(String(m.name))+'<div><small>'+showName(String(m.name))+'</small><p class="pre">'+esc(m.text)+'</p></div></div>';}).join('')||'<p class="muted">Chưa có tin nhắn.</p>';
    msgs.scrollTop=msgs.scrollHeight;
   },err=>fail(msgs,err));
-  el.querySelector('form').onsubmit=e=>{e.preventDefault();const text=input.value.trim();if(!text)return;input.value='';col.add({name:user,uid:uidNow(),text,date:new Date().toISOString()}).catch(err=>{input.value=text;fail(msgs,err);});};
+  el.querySelector('form').onsubmit=e=>{e.preventDefault();const text=input.value.trim();if(!text)return;input.value='';const dm=chatWith;col.add({name:user,uid:uidNow(),text,date:new Date().toISOString()}).then(()=>notify(text,'chat',dm)).catch(err=>{input.value=text;fail(msgs,err);});};
  }catch(err){fail(msgs,err);}
  el.querySelector('form').addEventListener('submit',e=>e.preventDefault());
 }

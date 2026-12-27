@@ -1,0 +1,53 @@
+/* Chuông thông báo (tin của admin + lượt gắn thẻ) và gắn thẻ @tennguoidung */
+const F_MENTION='ye_shunguang_mentions';
+const handle=n=>nrm(n).replace(/ /g,'');
+function mentioned(text){
+ const tags=[...String(text).matchAll(/@([\p{L}\p{N}_]+)/gu)].map(m=>handle(m[1]));
+ return STUDENTS.filter(n=>n!==user&&tags.includes(handle(n)));
+}
+/* dm: tên người đang nhắn riêng; chỉ báo cho người đó và không chép nội dung */
+async function notify(text,where,dm){
+ try{const to=mentioned(text).filter(n=>!dm||n===dm);if(!to.length)return;
+  const col=(await db()).collection(F_MENTION);
+  await Promise.all(to.map(t=>col.add({to:t,from:user,uid:uidNow(),where,text:dm?'':String(text).slice(0,160),date:new Date().toISOString()})));
+ }catch(e){console.warn('Không gửi được lượt gắn thẻ:',e.code||e.message);}
+}
+
+document.body.insertAdjacentHTML('beforeend','<button type="button" id="bell" hidden aria-label="Thông báo">🔔<b hidden></b></button><div id="bell-panel" class="card" hidden></div>');
+const bell=document.querySelector('#bell'),panel=document.querySelector('#bell-panel'),badge=bell.querySelector('b');
+let bellUser='',bellStops=[],bellNews=[],bellTags=[];
+const seenKey=()=>'sg-seen-'+bellUser;
+const seen=()=>{try{return localStorage.getItem(seenKey())||'';}catch(e){return '';}};
+const bellItems=()=>[...bellNews.map(n=>({date:n.date,title:'📢 '+n.title,body:n.body,page:'home'})),...bellTags.map(m=>({date:m.date,title:'@ '+m.from+' đã nhắc đến bạn '+({post:'trong một bài đăng',comment:'trong một bình luận',chat:'trong chat'}[m.where]||''),body:m.text,page:'forum',tab:m.where==='chat'?'chat':'posts'}))].sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,20);
+function drawBell(){
+ const items=bellItems(),unread=items.filter(i=>i.date>seen()).length;
+ badge.textContent=unread;badge.hidden=!unread;
+ if(panel.hidden)return;
+ panel.innerHTML='<h3>Thông báo</h3>'+(items.map((i,k)=>'<button type="button" data-k="'+k+'"><strong>'+esc(i.title)+'</strong><span>'+esc(String(i.body||'').slice(0,160))+'</span><small>'+esc(new Date(i.date).toLocaleString('vi-VN'))+'</small></button>').join('')||'<p class="muted">Chưa có thông báo.</p>');
+ panel.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const i=items[b.dataset.k];panel.hidden=true;if(i.tab){forumTab=i.tab;if(i.tab==='chat')chatWith='';}page='home';go(i.page);});
+}
+bell.onclick=()=>{panel.hidden=!panel.hidden;drawBell();if(!panel.hidden){const top=bellItems()[0];if(top)try{localStorage.setItem(seenKey(),top.date);}catch(e){}badge.hidden=true;}};
+async function watchBell(){
+ const who=user;if(who===bellUser)return;
+ bellStops.forEach(f=>f());bellStops=[];bellUser=who;bellNews=[];bellTags=[];panel.hidden=true;drawBell();
+ if(!who)return;
+ try{const d=await db();if(who!==bellUser)return;
+  const read=s=>s.docs.map(x=>x.data()),warn=e=>console.warn('Chuông:',e.code||e.message);
+  bellStops.push(d.collection(F_NEWS).orderBy('date','desc').limit(10).onSnapshot(s=>{bellNews=read(s);drawBell();},warn));
+  bellStops.push(d.collection(F_MENTION).where('to','==',who).limit(100).onSnapshot(s=>{bellTags=read(s);drawBell();},warn));
+ }catch(e){bellUser='';}
+}
+const bellRender=render;
+render=function(){bellRender();bell.hidden=!user||page==='quiz';if(bell.hidden)panel.hidden=true;watchBell();};
+
+/* gợi ý tên khi gõ @ trong diễn đàn */
+const tips=document.createElement('div');tips.id='tag-tips';
+document.addEventListener('input',e=>{
+ const el=e.target;tips.remove();
+ if(page!=='forum'||!el.matches('textarea,input:not([type=file])'))return;
+ const m=el.value.slice(0,el.selectionStart).match(/@([\p{L}\p{N}_]*)$/u);if(!m)return;
+ const found=STUDENTS.filter(n=>n!==user&&handle(n).includes(handle(m[1]))).slice(0,6);if(!found.length)return;
+ tips.innerHTML=found.map(n=>'<button type="button">'+esc(n)+'</button>').join('');
+ [...tips.children].forEach((b,k)=>b.onclick=()=>{const at=el.selectionStart-m[0].length,ins='@'+handle(found[k])+' ';el.setRangeText(ins,at,el.selectionStart,'end');tips.remove();el.focus();});
+ (el.closest('label')||el.closest('form')).after(tips);
+});

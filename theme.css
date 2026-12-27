@@ -1,54 +1,26 @@
 @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&family=Noto+Serif:wght@700;800&display=swap');
-/* Phong cách "bùa đỏ, tóc bạc": giấy ánh tím, mực đậm, dải lụa đỏ viền vàng */
-:root{--ink:#241c2b;--muted:#6b6275;--rose:#b3162f;--line:#ded8e6;--paper:#fdfcff;--dark:#221a29;--gold:#c9a24b}
-body{font-family:'Be Vietnam Pro',"Segoe UI",sans-serif;background:#efecf4}
-body::before{background:linear-gradient(rgba(241,238,246,.86),rgba(232,227,240,.86)),url('assets/background-main.png') center/cover no-repeat}
+/* Chế độ sáng dùng nguyên bảng màu trong style.css (v10); file này lo phông chữ, bố cục và chế độ tối */
+body{font-family:'Be Vietnam Pro',"Segoe UI",sans-serif}
 h1,h2,h3,.brand{font-family:'Noto Serif',Georgia,serif;letter-spacing:-.01em}
 h1{font-size:clamp(26px,3.2vw,40px);line-height:1.25}h2{font-size:23px}h3{font-size:18px}
-button{border-radius:8px;transition:background .15s,border-color .15s}
-.primary{background:var(--rose);border-color:var(--rose)}.primary:hover{background:#8f0f24}
-.side{background:linear-gradient(#221a29,#2e1c2c);border-right:3px solid var(--gold);gap:4px}
-.side button{padding:11px 14px;border-radius:0 8px 8px 0;border-left:4px solid transparent}
-.side button:hover{background:#ffffff12}
-.side button.active{background:linear-gradient(90deg,#b3162f,#b3162f55);border-color:var(--gold);color:#fff}
-.side>small{margin-top:auto;padding:14px;border-top:1px solid #ffffff22}
-.mark{background:var(--rose);border-color:var(--gold);border-radius:50%}
 .main{max-width:1100px}
-.hero{border-radius:6px;border-bottom:4px solid var(--rose);min-height:210px}
-.card{border-radius:8px;border-top:3px solid var(--gold);box-shadow:0 8px 24px #2a1c3a14}
-.tag{border-radius:3px;background:#f7e4e8;color:#8f0f24}
-/* bảng tin: một lá bùa treo trên trục vàng */
-.board{position:relative;margin-top:30px;background:var(--paper);border:2px solid var(--rose);border-top:0;padding:26px clamp(18px,3vw,34px) 12px;box-shadow:0 10px 28px #5a102022}
-.board::before{content:"";position:absolute;left:-10px;right:-10px;top:-8px;height:12px;border-radius:9px;background:linear-gradient(#e7ca7d,#a98230)}
-.board h2{color:var(--rose)}.board ul{list-style:none;margin:0;padding:0;max-height:380px;overflow-y:auto}
-.board li{padding:14px 0;border-top:1px solid var(--line)}.board li h3{margin-bottom:2px}.board li p{margin:8px 0 0;max-width:70ch}
+.side>small{margin-top:auto;padding:14px}
+/* bảng tin */
+.board{background:var(--paper);border:1px solid var(--line);border-top:4px solid var(--rose);border-radius:15px;padding:22px clamp(18px,3vw,34px) 12px}
+.board ul{list-style:none;margin:0;padding:0;max-height:380px;overflow-y:auto}
+.board li{padding:14px 0;border-top:1px solid var(--line)}.board li p{margin:8px 0 0;max-width:70ch}
 form.card label{display:block;margin-bottom:12px}
-@media(max-width:760px){.side{border-right:0;border-bottom:3px solid var(--gold)}.side button{border-radius:8px}.side>small{margin-top:0;border:0}}
-/* mỗi mục một màu */
-.side button{--c:#8d8395;border-left:5px solid var(--c);background:color-mix(in srgb,var(--c) 14%,transparent)}
-.side button:hover{background:color-mix(in srgb,var(--c) 32%,transparent);border-color:var(--c)}
-.side button.active{background:var(--c);border-color:var(--c);color:#fff;font-weight:700;text-shadow:0 1px 2px #0008}
-/* banner: chữ ở nền đen bên trái, hình ở khung riêng bên phải */
+/* banner: chữ bên trái, hình ở khung riêng bên phải */
 .hero{position:relative;overflow:hidden;background:var(--dark);padding-right:calc(40% + 20px)}
 .hero::after{content:"";position:absolute;top:0;bottom:0;right:0;width:40%;background:url('assets/background-4.png') center 20%/cover no-repeat}
 .hero h1{white-space:nowrap;overflow:hidden;width:100%}
-@media(max-width:760px){.hero{padding-right:22px;padding-bottom:200px}.hero::after{top:auto;width:100%;height:180px}.hero h1{white-space:normal}}
-
-/* nền trắng chủ đạo, có chế độ tối */
-:root{--paper:#fff;--bg:#fff;--soft:#faf6f7;--line:#ece4e7;--ink:#261f28;--muted:#6f6670;--veil:rgba(255,255,255,.93);color-scheme:light}
-:root[data-theme="dark"]{--paper:#221c27;--bg:#17121b;--soft:#2a222f;--line:#40354a;--ink:#f3eef5;--muted:#b9adbf;--veil:rgba(23,18,27,.91);--rose:#c9304a;color-scheme:dark}
-body{background:var(--bg);color:var(--ink)}
-body::before{background:linear-gradient(var(--veil),var(--veil)),url('assets/background-main.png') center/cover no-repeat}
-input,select,textarea,.option{background:var(--paper);color:var(--ink);border-color:var(--line)}
-.option:has(input:checked),.tag{background:color-mix(in srgb,var(--rose) 13%,var(--paper))}
-.tag{color:var(--ink)}.bar{background:var(--line)}.error{color:var(--rose)}
-.departure-warning{background:var(--paper);color:var(--ink)}
-.side{background:var(--paper);color:var(--ink);border-right:1px solid var(--line)}
-.side .brand{color:var(--rose)}
-.side button{color:var(--ink);background:color-mix(in srgb,var(--c) 8%,var(--paper))}
-.side button:hover{background:color-mix(in srgb,var(--c) 18%,var(--paper))}
-.side button.active{background:var(--c);color:#fff}
-.side small{color:var(--muted)}.side>small{border-top-color:var(--line)}
-.hero{background:var(--soft);color:var(--ink);border:1px solid var(--line);border-bottom:4px solid var(--rose)}
-.hero p{color:var(--muted)}.hero .kicker{color:var(--rose)}
+@media(max-width:760px){.side>small{margin-top:0}.hero{padding-right:22px;padding-bottom:200px}.hero::after{top:auto;width:100%;height:180px}.hero h1{white-space:normal}}
 #theme-toggle{position:fixed;right:14px;bottom:14px;z-index:20;box-shadow:0 4px 14px #0003}
+/* chế độ tối */
+:root[data-theme="dark"]{--paper:#282029;--line:#47394a;--ink:#f3eaf0;--muted:#bcaeb8;color-scheme:dark}
+[data-theme="dark"] body{background:#1a151c}
+[data-theme="dark"] body::before{background:linear-gradient(rgba(26,21,28,.9),rgba(26,21,28,.9)),url('assets/background-main.png') center/cover no-repeat}
+[data-theme="dark"] :is(input,select,textarea,.option){background:var(--paper);color:var(--ink)}
+[data-theme="dark"] :is(.option:has(input:checked),.tag){background:#53303d;color:#f7dfe5}
+[data-theme="dark"] .departure-warning{background:var(--paper);color:var(--ink)}
+[data-theme="dark"] .error{color:#f08ba0}

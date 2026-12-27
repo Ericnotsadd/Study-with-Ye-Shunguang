@@ -24,3 +24,12 @@ button{border-radius:8px;transition:background .15s,border-color .15s}
 .board li{padding:14px 0;border-top:1px solid var(--line)}.board li h3{margin-bottom:2px}.board li p{margin:8px 0 0;max-width:70ch}
 form.card label{display:block;margin-bottom:12px}
 @media(max-width:760px){.side{border-right:0;border-bottom:3px solid var(--gold)}.side button{border-radius:8px}.side>small{margin-top:0;border:0}}
+/* mỗi mục một màu */
+.side button{--c:#8d8395;border-left:5px solid var(--c);background:color-mix(in srgb,var(--c) 14%,transparent)}
+.side button:hover{background:color-mix(in srgb,var(--c) 32%,transparent);border-color:var(--c)}
+.side button.active{background:var(--c);border-color:var(--c);color:#fff;font-weight:700;text-shadow:0 1px 2px #0008}
+/* banner: chữ ở nền đen bên trái, hình ở khung riêng bên phải */
+.hero{position:relative;overflow:hidden;background:var(--dark);padding-right:calc(40% + 20px)}
+.hero::after{content:"";position:absolute;top:0;bottom:0;right:0;width:40%;background:url('assets/background-4.png') center 20%/cover no-repeat}
+.hero h1{white-space:nowrap;overflow:hidden;width:100%}
+@media(max-width:760px){.hero{padding-right:22px;padding-bottom:200px}.hero::after{top:auto;width:100%;height:180px}.hero h1{white-space:normal}}

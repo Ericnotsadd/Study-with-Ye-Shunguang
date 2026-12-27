@@ -36,3 +36,22 @@ render=function(){
  if(page==='news'){main.dataset.page='news';adminNews(main);}
  if(page==='home'){const board=document.createElement('section');board.className='board section';board.innerHTML='<h2>Bảng tin</h2><ul><li class="muted">Đang tải…</li></ul>';main.querySelector('.hero')?.after(board);fillBoard(board,false);}
 };
+
+/* màu riêng cho từng mục menu, đánh dấu Thống kê lớp, co tên cho vừa nền đen */
+const MENU_COLORS={'Thư viện đề':'#e0334f','Lịch sử bài làm':'#e8842c','Thống kê lớp':'#d4ac2b','Ai đã làm bài':'#3fa66b','Xem bài làm của ai':'#22a3a3','Diễn đàn':'#3d82e0','Hồ sơ':'#8a63d2','Thông báo':'#d24f9a'};
+function fitTitle(){
+ const h=document.querySelector('.hero h1');if(!h)return;
+ h.style.fontSize='';let size=parseFloat(getComputedStyle(h).fontSize);
+ while(h.scrollWidth>h.clientWidth&&size>18)h.style.fontSize=(size-=1)+'px';
+}
+const newsRender=render;
+render=function(){
+ newsRender();
+ root.querySelectorAll('.side button').forEach(b=>{const label=b.textContent;
+  if(MENU_COLORS[label])b.style.setProperty('--c',MENU_COLORS[label]);
+  if(label==='Thống kê lớp')b.classList.toggle('active',page==='stats');
+ });
+ fitTitle();
+};
+addEventListener('resize',fitTitle);
+document.fonts?.ready.then(fitTitle);

@@ -1,5 +1,11 @@
 /* Hồ sơ (avatar) và diễn đàn: đăng bài, chat. Ảnh được nén rồi lưu thẳng trong Firestore. */
-const MAX_IMAGES=4;
+const MAX_IMAGES=4,POST_DAYS=30;
+const postCutoff=()=>new Date(Date.now()-POST_DAYS*864e5).toISOString();
+/* xóa bài quá hạn: chủ bài (đúng thiết bị đã đăng) hoặc admin mới xóa được */
+async function trimPosts(){
+ const d=await db(),old=await d.collection(F_POST).where('date','<',postCutoff()).limit(50).get();
+ await Promise.all(old.docs.filter(x=>x.data().uid===uidNow()||isRealAdmin()).map(x=>x.ref.delete()));
+}
 const F_PROFILE='ye_shunguang_profiles',F_POST='ye_shunguang_posts',F_CHAT='ye_shunguang_chats';
 let avatars={},forumTab='posts',chatWith='',unsub=null;
 const safeImg=u=>typeof u==='string'&&u.startsWith('data:image/')?esc(u):'';
@@ -47,7 +53,7 @@ function forumPage(box){
 }
 
 function postsView(el){
- el.innerHTML='<form class="card"><label>Nội dung<textarea rows="3" maxlength="2000"></textarea></label><label>Ảnh (tối đa '+MAX_IMAGES+')<input type="file" accept="image/*" multiple></label><button class="primary">Đăng bài</button><p class="error"></p></form><div></div>';
+ el.innerHTML='<form class="card"><label>Nội dung<textarea rows="3" maxlength="2000"></textarea></label><label>Ảnh (tối đa '+MAX_IMAGES+')<input type="file" accept="image/*" multiple></label><button class="primary">Đăng bài</button><p class="error"></p><small>Bài đăng được giữ '+POST_DAYS+' ngày, sau đó tự xóa.</small></form><div></div>';
  const form=el.querySelector('form'),list=el.querySelector('div'),note=form.querySelector('.error'),btn=form.querySelector('button');
  form.onsubmit=async e=>{
   e.preventDefault();
@@ -61,7 +67,8 @@ function postsView(el){
   }catch(err){note.textContent='Không đăng được: '+(err.code||err.message);btn.disabled=false;}
  };
  (async()=>{
-  try{await loadAvatars();const s=await (await db()).collection(F_POST).orderBy('date','desc').limit(15).get();
+  try{await loadAvatars();trimPosts().catch(e=>console.warn('Không xóa được bài cũ:',e.code||e.message));
+   const s=await (await db()).collection(F_POST).where('date','>=',postCutoff()).orderBy('date','desc').limit(15).get();
    list.innerHTML=s.docs.map(d=>{const p=d.data();return '<article class="card post" data-id="'+esc(d.id)+'">'+avatar(String(p.name))+' <strong>'+showName(String(p.name))+'</strong> <small>'+esc(new Date(p.date).toLocaleString('vi-VN'))+'</small><p class="pre">'+esc(p.text)+'</p><div class="pics">'+(p.images||[]).slice(0,MAX_IMAGES).map(i=>'<img src="'+safeImg(i)+'" alt="">').join('')+'</div>'+(p.uid===uidNow()||isRealAdmin()?'<button data-del="'+esc(d.id)+'">Xóa bài</button>':'')+'<div class="social"></div></article>';}).join('')||'<p class="muted">Chưa có bài nào.</p>';
    list.querySelectorAll('[data-id]').forEach(a=>social(a.querySelector('.social'),a.dataset.id));
    list.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(!confirm('Xóa bài này?'))return;try{await (await db()).collection(F_POST).doc(b.dataset.del).delete();postsView(el);}catch(err){fail(list,err);}});

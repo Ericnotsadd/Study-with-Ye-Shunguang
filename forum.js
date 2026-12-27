@@ -107,7 +107,7 @@ async function chatView(el){
    msgs.innerHTML=s.docs.map(d=>{const m=d.data();return '<div class="msg'+(m.name===user?' mine':'')+'">'+avatar(String(m.name))+'<div><small>'+showName(String(m.name))+'</small><p class="pre">'+esc(m.text)+'</p></div></div>';}).join('')||'<p class="muted">Chưa có tin nhắn.</p>';
    msgs.scrollTop=msgs.scrollHeight;
   },err=>fail(msgs,err));
-  el.querySelector('form').onsubmit=e=>{e.preventDefault();const text=input.value.trim();if(!text)return;input.value='';const dm=chatWith;col.add({name:user,uid:uidNow(),text,date:new Date().toISOString()}).then(()=>notify(text,'chat',dm)).catch(err=>{input.value=text;fail(msgs,err);});};
+  el.querySelector('form').onsubmit=e=>{e.preventDefault();const text=input.value.trim();if(!text)return;input.value='';const dm=chatWith;col.add({name:user,uid:uidNow(),text,date:new Date().toISOString()}).then(()=>notifyChat(text,dm)).catch(err=>{input.value=text;fail(msgs,err);});};
  }catch(err){fail(msgs,err);}
  el.querySelector('form').addEventListener('submit',e=>e.preventDefault());
 }

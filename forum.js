@@ -62,10 +62,28 @@ function postsView(el){
  };
  (async()=>{
   try{await loadAvatars();const s=await (await db()).collection(F_POST).orderBy('date','desc').limit(15).get();
-   list.innerHTML=s.docs.map(d=>{const p=d.data();return '<article class="card post">'+avatar(String(p.name))+' <strong>'+showName(String(p.name))+'</strong> <small>'+esc(new Date(p.date).toLocaleString('vi-VN'))+'</small><p class="pre">'+esc(p.text)+'</p><div class="pics">'+(p.images||[]).slice(0,MAX_IMAGES).map(i=>'<img src="'+safeImg(i)+'" alt="">').join('')+'</div>'+(p.uid===uidNow()||isRealAdmin()?'<button data-del="'+esc(d.id)+'">Xóa bài</button>':'')+'</article>';}).join('')||'<p class="muted">Chưa có bài nào.</p>';
+   list.innerHTML=s.docs.map(d=>{const p=d.data();return '<article class="card post" data-id="'+esc(d.id)+'">'+avatar(String(p.name))+' <strong>'+showName(String(p.name))+'</strong> <small>'+esc(new Date(p.date).toLocaleString('vi-VN'))+'</small><p class="pre">'+esc(p.text)+'</p><div class="pics">'+(p.images||[]).slice(0,MAX_IMAGES).map(i=>'<img src="'+safeImg(i)+'" alt="">').join('')+'</div>'+(p.uid===uidNow()||isRealAdmin()?'<button data-del="'+esc(d.id)+'">Xóa bài</button>':'')+'<div class="social"></div></article>';}).join('')||'<p class="muted">Chưa có bài nào.</p>';
+   list.querySelectorAll('[data-id]').forEach(a=>social(a.querySelector('.social'),a.dataset.id));
    list.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(!confirm('Xóa bài này?'))return;try{await (await db()).collection(F_POST).doc(b.dataset.del).delete();postsView(el);}catch(err){fail(list,err);}});
   }catch(err){fail(list,err);}
  })();
+}
+
+const EMOJIS=['👍','❤️','😂','😮','😢'];
+async function social(el,id){
+ try{
+  const post=(await db()).collection(F_POST).doc(id),reacts=post.collection('reactions'),comments=post.collection('comments');
+  const [r,c]=await Promise.all([reacts.get(),comments.orderBy('date').limit(50).get()]);
+  const all=r.docs.map(d=>({name:d.id,emoji:d.data().emoji})),mine=all.find(x=>x.name===user)?.emoji;
+  el.innerHTML='<div class="actions">'+EMOJIS.map(e=>{const who=all.filter(x=>x.emoji===e);return '<button type="button" data-e="'+e+'" class="'+(mine===e?'primary':'')+'" title="'+esc(who.map(x=>x.name).join(', '))+'">'+e+(who.length?' '+who.length:'')+'</button>';}).join('')+'</div>'
+   +c.docs.map(d=>{const m=d.data();return '<div class="msg">'+avatar(String(m.name))+'<div><small>'+showName(String(m.name))+'</small><p class="pre">'+esc(m.text)+'</p></div>'+(m.uid===uidNow()||isRealAdmin()?'<button type="button" data-c="'+esc(d.id)+'">Xóa</button>':'')+'</div>';}).join('')
+   +'<form class="actions"><input maxlength="500" placeholder="Viết bình luận" autocomplete="off"><button class="primary">Gửi</button></form><p class="error"></p>';
+  const run=async job=>{el.querySelectorAll('button').forEach(b=>b.disabled=true);
+   try{await job();await social(el,id);}catch(err){el.querySelector('.error').textContent='Không thực hiện được: '+(err.code||err.message);el.querySelectorAll('button').forEach(b=>b.disabled=false);}};
+  el.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>run(()=>reacts.doc(user).set({emoji:mine===b.dataset.e?'':b.dataset.e,uid:uidNow()})));
+  el.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{if(confirm('Xóa bình luận này?'))run(()=>comments.doc(b.dataset.c).delete());});
+  el.querySelector('form').onsubmit=e=>{e.preventDefault();const text=el.querySelector('input').value.trim();if(text)run(()=>comments.add({name:user,uid:uidNow(),text,date:new Date().toISOString()}));};
+ }catch(err){fail(el,err);}
 }
 
 async function chatView(el){

@@ -54,3 +54,28 @@ html::after{content:"";position:fixed;inset:0 -110px;z-index:-1;pointer-events:n
 .fx body::after{animation:cloud-drift 36s ease-in-out infinite alternate}
 html.fx::after{animation:cloud-drift 48s ease-in-out -24s infinite alternate-reverse}
 @keyframes cloud-drift{from{transform:translateX(-100px)}to{transform:translateX(100px)}}
+
+/* vệt bóng kính quét qua khung chào mừng khi rê chuột */
+.hero::before{content:"";position:absolute;top:0;bottom:0;left:0;width:35%;z-index:1;pointer-events:none;opacity:0;background:linear-gradient(90deg,transparent,#ffffff38,transparent);transform:translateX(-160%) skewX(-20deg)}
+@media(hover:hover){.fx .hero:hover::before{opacity:1;transform:translateX(420%) skewX(-20deg);transition:transform .9s ease}}
+
+/* đèn lồng đung đưa nhẹ, rê chuột vào thì dừng */
+.lantern{pointer-events:auto;animation:lantern-sway 4s ease-in-out infinite alternate}
+.l2{animation-delay:-2s}
+.lantern:hover{animation-play-state:paused}
+@keyframes lantern-sway{from{transform:rotate(-2.5deg)}to{transform:rotate(2.5deg)}}
+
+/* mục menu đang chọn: viền sáng mảnh và chấm nhỏ bên trái */
+.side button.active{position:relative;padding-left:22px;box-shadow:0 0 0 1px #f2c14e66,0 0 10px #f2c14e66}
+.side button.active::before{content:"";position:absolute;left:9px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:#ffe08a;box-shadow:0 0 6px #ffe08a}
+:root[data-theme="dark"] .side button.active{box-shadow:0 0 0 1px #7cc9bb66,0 0 10px #7cc9bb55}
+:root[data-theme="dark"] .side button.active::before{background:#9ff0df;box-shadow:0 0 6px #9ff0df}
+
+/* ảnh nhân vật "thở" nhẹ, chu kỳ 7 giây */
+.fx .hero::after{animation:breathe 3.5s ease-in-out infinite alternate}
+.fx .fx-enter .hero::after{animation:fx-photo 2.2s cubic-bezier(.2,.8,.2,1) backwards,breathe 3.5s ease-in-out 2.2s infinite alternate}
+@keyframes breathe{from{transform:scale(1)}to{transform:scale(1.02)}}
+@media(max-width:760px){
+ .fx .hero::after{animation:none}
+ .fx .fx-enter .hero::after{animation:fx-photo 1.6s ease-out backwards}
+}

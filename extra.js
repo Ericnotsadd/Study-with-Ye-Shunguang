@@ -38,3 +38,26 @@ render=function(){meRender();meCard();};
  },{passive:true});
 })();
 if(user&&page!=='quiz')render();
+
+/* số ở hàng thống kê trang chủ đếm từ 0 mỗi lần chuyển về trang chủ */
+let statsPage='',statsCount=false;
+function countStats(){
+ if(!statsCount||homeRows.state!=='ok'||!document.documentElement.classList.contains('fx'))return;
+ const cells=[...root.querySelectorAll('#home-data .stats b')];if(!cells.length)return;
+ statsCount=false;
+ const finals=cells.map(b=>b.textContent),start=performance.now();
+ const step=now=>{
+  const t=Math.max(0,Math.min(1,(now-start)/500));
+  cells.forEach((b,i)=>{b.textContent=t<1?finals[i].replace(/\d+(,\d+)?/g,(n,d)=>(parseFloat(n.replace(',','.'))*t).toFixed(d?d.length-1:0).replace('.',',')):finals[i];});
+  if(t<1)requestAnimationFrame(step);
+ };
+ step(start);
+}
+const statsFill=fillHome;
+fillHome=function(){statsFill();countStats();};
+const statsRender=render;
+render=function(){
+ if(page!==statsPage){statsPage=page;statsCount=page==='home';}
+ statsRender();
+};
+if(user&&page!=='quiz')render();

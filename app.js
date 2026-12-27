@@ -5,7 +5,9 @@ let user=localStorage.getItem('sg-name')||'', exams=[], page=user?'home':'login'
 const showName=n=>esc(n)+(n===CONFIG.ADMIN?' (Admin - Er!cN0tSadd)':'');
 const historyKey=()=> 'sg-results-'+user.toLocaleLowerCase('vi');
 function parseExam(text,file){
- const blocks=text.replace(/^\uFEFF/,'').replace(/\r/g,'').trim().split(/\n\s*\n/);
+ /* bỏ mọi dòng trống rồi tách câu theo dòng [MC], [TF], [SHORT], nên đề cách dòng thế nào cũng đọc được */
+ const rows=text.replace(/^\uFEFF/,'').split(/\r?\n|\r/).map(s=>s.trim()).filter(Boolean);
+ const blocks=rows.join('\n').split(/\n(?=\[[A-Za-z]+\]\n)/);
  const meta={}; blocks.shift().split('\n').forEach(l=>{let i=l.indexOf(':');if(i>0)meta[l.slice(0,i).trim().toUpperCase()]=l.slice(i+1).trim();});
  const qs=blocks.map((block,index)=>{
   let lines=block.split('\n').map(s=>s.trim()).filter(Boolean), type=(lines.shift()||'').toUpperCase();

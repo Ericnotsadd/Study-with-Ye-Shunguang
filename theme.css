@@ -12,7 +12,7 @@ h1{font-size:clamp(26px,3.2vw,40px);line-height:1.25}h2{font-size:23px}h3{font-s
 form.card label{display:block;margin-bottom:12px}
 /* banner: chữ bên trái, hình ở khung riêng bên phải */
 .hero{position:relative;overflow:hidden;background:var(--dark);padding-right:calc(40% + 20px)}
-.hero::after{content:"";position:absolute;top:0;bottom:0;right:0;width:40%;background:url('assets/background-4.png') center 20%/cover no-repeat}
+.hero::after{content:"";position:absolute;top:0;bottom:0;right:0;width:40%;background:var(--hero-image,url('assets/background-4.png')) center 20%/cover no-repeat}
 .hero h1{white-space:nowrap;overflow:hidden;width:100%}
 @media(max-width:760px){.side>small{margin-top:0}.hero{padding-right:22px;padding-bottom:200px}.hero::after{top:auto;width:100%;height:180px}.hero h1{white-space:normal}}
 #theme-toggle{position:fixed;right:14px;bottom:14px;z-index:20;box-shadow:0 4px 14px #0003}

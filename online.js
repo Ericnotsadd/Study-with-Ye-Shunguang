@@ -4,7 +4,7 @@
    - Quy tắc Firestore quyết định ai đọc được gì. File này chỉ điều khiển giao diện. */
 const PENDING_KEY = 'ys-pending';
 const YS_COLLECTION = 'ye_shunguang_results';
-const ADMIN_PAGES = ['stats', 'who', 'students'];
+const ADMIN_PAGES = ['stats', 'students'];
 let ysDb = null;
 let YS_ADMIN = true; // mọi người đều xem được các mục xem bài làm (chỉ đọc)
 let ysAuthReady = null;
@@ -109,7 +109,6 @@ const _go0 = go;
 go = function (p) {
   if (ADMIN_PAGES.includes(p) && !YS_ADMIN) p = 'history';
   _go0(p);
-  if (p === 'who') whoPanel();
   if (p === 'students') studentsPanel();
 };
 
@@ -190,43 +189,39 @@ async function onlineHistory(all = false) {
     const rows = await fetchRows(all);
     if (!el.isConnected) return;
     rows.sort((a, b) => String(a.date).localeCompare(String(b.date)));
-    if (all && YS_ADMIN) {
-      const names = new Set(rows.map(r => r.name)).size;
-      const avg = rows.length ? (rows.reduce((s, r) => s + Number(r.score), 0) / rows.length).toFixed(2) : '—';
-      el.innerHTML = '<div class="grid"><div class="card">Lượt làm <h2>' + rows.length + '</h2></div><div class="card">Học viên <h2>' + names + '</h2></div><div class="card">Điểm trung bình <h2>' + avg + '</h2></div></div><section class="section">' + resultCards(rows) + '</section>';
-    } else el.innerHTML = resultCards(rows);
+    if (all && YS_ADMIN) drawStats(el, rows);
+    else el.innerHTML = resultCards(rows);
   } catch (e) {
     el.innerHTML = '<p class="error">' + esc(e.message) + '</p><button onclick="onlineHistory(' + !!all + ')">Thử lại</button>';
   }
 }
 
-/* Ai đã làm bài (quản trị): gom theo từng đề */
-async function whoPanel() {
-  const el = document.querySelector('#online-results');
-  if (!el) return;
-  el.textContent = 'Đang tải…';
-  try {
-    const rows = await fetchRows(true);
-    if (!el.isConnected) return;
-    const byExam = {};
-    rows.forEach(r => { (byExam[r.title] = byExam[r.title] || []).push(r); });
-    const exams = Object.keys(byExam).sort((a, b) => a.localeCompare(b, 'vi'));
-    if (!exams.length) { el.innerHTML = '<div class="card">Chưa có ai làm bài.</div>'; return; }
-    el.innerHTML = exams.map(title => {
-      const list = byExam[title], people = {};
-      list.forEach(r => {
-        const p = people[r.name] = people[r.name] || { n: 0, best: -1, last: '' };
-        p.n++;
-        p.best = Math.max(p.best, Number(r.score) || 0);
-        if (String(r.date) > p.last) p.last = String(r.date);
-      });
-      const names = Object.keys(people).sort((a, b) => a.localeCompare(b, 'vi'));
-      const lines = names.map(n => '<div class="review"><strong>' + showName(n) + '</strong> · làm ' + people[n].n + ' lần · điểm cao nhất ' + people[n].best.toFixed(1) + ' · gần nhất ' + esc(fmtDate(people[n].last)) + '</div>').join('');
-      return '<section class="section"><div class="card"><span class="tag">' + esc(list[0].subject) + '</span><h3>' + esc(title) + '</h3><p class="muted">' + list.length + ' lượt làm · ' + names.length + ' học viên</p>' + lines + '</div></section>';
-    }).join('');
-  } catch (e) {
-    el.innerHTML = '<p class="error">' + esc(e.message) + '</p>';
-  }
+/* Thống kê lớp (quản trị): số liệu chung, rồi chọn xem theo đề (ai đã làm) hoặc từng lượt làm */
+let statsTab = 'exam';
+function byExamHtml(rows) {
+  const byExam = {};
+  rows.forEach(r => { (byExam[r.title] = byExam[r.title] || []).push(r); });
+  return Object.keys(byExam).sort((a, b) => a.localeCompare(b, 'vi')).map(title => {
+    const list = byExam[title], people = {};
+    list.forEach(r => {
+      const p = people[r.name] = people[r.name] || { n: 0, best: -1, last: '' };
+      p.n++;
+      p.best = Math.max(p.best, Number(r.score) || 0);
+      if (String(r.date) > p.last) p.last = String(r.date);
+    });
+    const names = Object.keys(people).sort((a, b) => a.localeCompare(b, 'vi'));
+    const lines = names.map(n => '<div class="review"><strong>' + showName(n) + '</strong> · làm ' + people[n].n + ' lần · điểm cao nhất ' + people[n].best.toFixed(1) + ' · gần nhất ' + esc(fmtDate(people[n].last)) + '</div>').join('');
+    return '<div class="card section"><span class="tag">' + esc(list[0].subject) + '</span><h3>' + esc(title) + '</h3><p class="muted">' + list.length + ' lượt làm · ' + names.length + ' học viên</p>' + lines + '</div>';
+  }).join('') || '<div class="card section">Chưa có ai làm bài.</div>';
+}
+function drawStats(el, rows) {
+  const names = new Set(rows.map(r => r.name)).size;
+  const avg = rows.length ? (rows.reduce((s, r) => s + Number(r.score), 0) / rows.length).toFixed(2) : '—';
+  const tab = (k, label) => '<button type="button" data-tab="' + k + '" class="' + (statsTab === k ? 'primary' : '') + '">' + label + '</button>';
+  el.innerHTML = '<div class="grid"><div class="card">Lượt làm <h2>' + rows.length + '</h2></div><div class="card">Học viên <h2>' + names + '</h2></div><div class="card">Điểm trung bình <h2>' + avg + '</h2></div></div>' +
+    '<div class="actions">' + tab('exam', 'Theo đề: ai đã làm') + tab('all', 'Tất cả lượt làm') + '</div>' +
+    '<section class="section">' + (statsTab === 'exam' ? byExamHtml(rows) : resultCards(rows)) + '</section>';
+  el.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { statsTab = b.dataset.tab; drawStats(el, rows); });
 }
 
 /* Lịch sử học viên (quản trị): chọn một bạn để xem toàn bộ bài đã làm */

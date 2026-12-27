@@ -6,3 +6,9 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .ask-box .card{width:min(380px,100%)}
 .departure-lock{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:20px;background:#302832cc}
 .departure-lock .departure-warning{position:static}
+/* Diễn đàn và hồ sơ */
+.ava{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:50%;object-fit:cover;background:#a33b52;color:#fff;vertical-align:middle;flex:none}
+.post{margin-top:14px}.pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.pics{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px}.pics img{width:100%;max-height:360px;object-fit:contain}
+.msgs{height:50vh;overflow-y:auto;margin:12px 0}.msg{display:flex;gap:8px;margin:8px 0}.msg p{margin:0}.msg.mine{flex-direction:row-reverse;text-align:right}
+textarea{width:100%}

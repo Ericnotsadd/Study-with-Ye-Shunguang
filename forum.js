@@ -1,0 +1,101 @@
+/* Hồ sơ (avatar) và diễn đàn: đăng bài, chat. Ảnh được nén rồi lưu thẳng trong Firestore. */
+const MAX_IMAGES=4;
+const F_PROFILE='ye_shunguang_profiles',F_POST='ye_shunguang_posts',F_CHAT='ye_shunguang_chats';
+let avatars={},forumTab='posts',chatWith='',unsub=null;
+const safeImg=u=>typeof u==='string'&&u.startsWith('data:image/')?esc(u):'';
+const avatar=n=>safeImg(avatars[n])?'<img class="ava" src="'+safeImg(avatars[n])+'" alt="">':'<span class="ava">'+esc(n.split(' ').pop()[0]||'?')+'</span>';
+const isRealAdmin=()=>firebase.auth().currentUser?.email===CONFIG.ADMIN_EMAIL;
+const roomId=()=>chatWith?[user,chatWith].sort().join('__'):'all';
+
+function shrink(file,size,max){
+ return new Promise((ok,fail)=>{
+  const img=new Image(),url=URL.createObjectURL(file);
+  img.onerror=()=>{URL.revokeObjectURL(url);fail(Error('Tệp không phải ảnh đọc được.'));};
+  img.onload=()=>{
+   let q=.85,out;
+   do{const k=Math.min(1,size/Math.max(img.width,img.height)),c=document.createElement('canvas');
+    c.width=Math.max(1,img.width*k);c.height=Math.max(1,img.height*k);
+    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
+    out=c.toDataURL('image/jpeg',q);q-=.1;size*=.85;
+   }while(out.length>max&&q>.2);
+   URL.revokeObjectURL(url);ok(out);
+  };
+  img.src=url;
+ });
+}
+async function db(){await ysInitAuth();const d=fbDb();if(!d||!uidNow())throw Error('Chưa kết nối được Firebase.');return d;}
+async function loadAvatars(){const s=await (await db()).collection(F_PROFILE).get();avatars={};s.forEach(d=>avatars[d.id]=d.data().avatar);}
+const fail=(el,e)=>{if(el)el.innerHTML='<p class="error">Không thực hiện được: '+esc(e.code||e.message)+'</p>';};
+
+function profilePage(box){
+ box.innerHTML='<h1>Hồ sơ</h1><section class="card">'+avatar(user)+'<h3>'+showName(user)+'</h3><label>Đổi avatar<input type="file" accept="image/*"></label><div></div></section>';
+ const msg=box.querySelector('section div');
+ box.querySelector('input').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{msg.textContent='Đang lưu…';const a=await shrink(f,160,40000);
+   await (await db()).collection(F_PROFILE).doc(user).set({avatar:a,uid:uidNow()});
+   avatars[user]=a;if(page==='profile')profilePage(box);
+  }catch(err){fail(msg,err);}
+ };
+}
+
+function forumPage(box){
+ unsub?.();unsub=null;
+ box.innerHTML='<h1>Diễn đàn</h1><div class="actions"><button data-t="posts">Đăng bài</button><button data-t="chat">Chat</button></div><section></section>';
+ box.querySelectorAll('[data-t]').forEach(b=>{if(b.dataset.t===forumTab)b.className='primary';b.onclick=()=>{forumTab=b.dataset.t;forumPage(box);};});
+ (forumTab==='posts'?postsView:chatView)(box.querySelector('section'));
+}
+
+function postsView(el){
+ el.innerHTML='<form class="card"><label>Nội dung<textarea rows="3" maxlength="2000"></textarea></label><label>Ảnh (tối đa '+MAX_IMAGES+')<input type="file" accept="image/*" multiple></label><button class="primary">Đăng bài</button><p class="error"></p></form><div></div>';
+ const form=el.querySelector('form'),list=el.querySelector('div'),note=form.querySelector('.error'),btn=form.querySelector('button');
+ form.onsubmit=async e=>{
+  e.preventDefault();
+  const text=form.querySelector('textarea').value.trim(),files=[...form.querySelector('input').files];
+  if(files.length>MAX_IMAGES){note.textContent='Chỉ được tối đa '+MAX_IMAGES+' ảnh.';return;}
+  if(!text&&!files.length)return;
+  btn.disabled=true;note.textContent='Đang đăng…';
+  try{const images=[];for(const f of files)images.push(await shrink(f,1100,200000));
+   await (await db()).collection(F_POST).add({name:user,uid:uidNow(),text,images,date:new Date().toISOString()});
+   postsView(el);
+  }catch(err){note.textContent='Không đăng được: '+(err.code||err.message);btn.disabled=false;}
+ };
+ (async()=>{
+  try{await loadAvatars();const s=await (await db()).collection(F_POST).orderBy('date','desc').limit(15).get();
+   list.innerHTML=s.docs.map(d=>{const p=d.data();return '<article class="card post">'+avatar(String(p.name))+' <strong>'+showName(String(p.name))+'</strong> <small>'+esc(new Date(p.date).toLocaleString('vi-VN'))+'</small><p class="pre">'+esc(p.text)+'</p><div class="pics">'+(p.images||[]).slice(0,MAX_IMAGES).map(i=>'<img src="'+safeImg(i)+'" alt="">').join('')+'</div>'+(p.uid===uidNow()||isRealAdmin()?'<button data-del="'+esc(d.id)+'">Xóa bài</button>':'')+'</article>';}).join('')||'<p class="muted">Chưa có bài nào.</p>';
+   list.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(!confirm('Xóa bài này?'))return;try{await (await db()).collection(F_POST).doc(b.dataset.del).delete();postsView(el);}catch(err){fail(list,err);}});
+  }catch(err){fail(list,err);}
+ })();
+}
+
+async function chatView(el){
+ unsub?.();unsub=null;
+ el.innerHTML='<div class="card"><p class="error">Lưu ý: tin nhắn riêng chưa được bảo mật tuyệt đối, đừng gửi thông tin nhạy cảm.</p><label>Nhắn với<select><option value="">Cả lớp</option>'+STUDENTS.filter(n=>n!==user).map(n=>'<option'+(n===chatWith?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select></label><div class="msgs"></div><form class="actions"><input maxlength="500" placeholder="Nhập tin nhắn" autocomplete="off"><button class="primary">Gửi</button></form></div>';
+ const msgs=el.querySelector('.msgs'),input=el.querySelector('input'),room=roomId();
+ el.querySelector('select').onchange=e=>{chatWith=e.target.value;chatView(el);};
+ try{
+  const col=(await db()).collection(F_CHAT).doc(room).collection('messages');
+  await loadAvatars();
+  if(!msgs.isConnected||room!==roomId())return;
+  unsub?.();
+  unsub=col.orderBy('date').limitToLast(50).onSnapshot(s=>{
+   msgs.innerHTML=s.docs.map(d=>{const m=d.data();return '<div class="msg'+(m.name===user?' mine':'')+'">'+avatar(String(m.name))+'<div><small>'+showName(String(m.name))+'</small><p class="pre">'+esc(m.text)+'</p></div></div>';}).join('')||'<p class="muted">Chưa có tin nhắn.</p>';
+   msgs.scrollTop=msgs.scrollHeight;
+  },err=>fail(msgs,err));
+  el.querySelector('form').onsubmit=e=>{e.preventDefault();const text=input.value.trim();if(!text)return;input.value='';col.add({name:user,uid:uidNow(),text,date:new Date().toISOString()}).catch(err=>{input.value=text;fail(msgs,err);});};
+ }catch(err){fail(msgs,err);}
+ el.querySelector('form').addEventListener('submit',e=>e.preventDefault());
+}
+
+/* gắn vào giao diện sẵn có */
+const baseRender=render;
+render=function(){
+ const mine=user&&(page==='forum'||page==='profile');
+ if(mine&&root.querySelector('[data-page="'+page+'"]'))return;
+ unsub?.();unsub=null;
+ baseRender();
+ const side=root.querySelector('.side');if(!side)return;
+ const before=side.querySelector('small');
+ [['forum','Diễn đàn'],['profile','Hồ sơ']].forEach(([p,label])=>{const b=document.createElement('button');b.textContent=label;if(page===p)b.className='active';b.onclick=()=>go(p);side.insertBefore(b,before);});
+ if(mine){const box=root.querySelector('.main');box.dataset.page=page;(page==='forum'?forumPage:profilePage)(box);}
+};

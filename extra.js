@@ -61,3 +61,17 @@ render=function(){
  statsRender();
 };
 if(user&&page!=='quiz')render();
+
+/* đổi sáng/tối: giao diện mới loang tròn ra từ nút bấm; theo nút "Hiệu ứng" */
+let themeBusy=false;
+themeBtn.onclick=()=>{
+ const html=document.documentElement,next=html.dataset.theme==='dark'?'light':'dark';
+ /* trình duyệt cũ không hỗ trợ thì đổi ngay như trước */
+ if(!html.classList.contains('fx')||!document.startViewTransition){setTheme(next);return;}
+ if(themeBusy)return;themeBusy=true;
+ const box=themeBtn.getBoundingClientRect(),x=box.left+box.width/2,y=box.top+box.height/2;
+ const r=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y));
+ const change=document.startViewTransition(()=>setTheme(next));
+ change.ready.then(()=>html.animate({clipPath:['circle(0px at '+x+'px '+y+'px)','circle('+r+'px at '+x+'px '+y+'px)']},{duration:700,easing:'cubic-bezier(.4,0,.2,1)',pseudoElement:'::view-transition-new(root)'})).catch(()=>{});
+ change.finished.finally(()=>{themeBusy=false;});
+};

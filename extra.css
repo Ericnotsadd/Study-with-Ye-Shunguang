@@ -79,3 +79,6 @@ html.fx::after{animation:cloud-drift 48s ease-in-out -24s infinite alternate-rev
  .fx .hero::after{animation:none}
  .fx .fx-enter .hero::after{animation:fx-photo 1.6s ease-out backwards}
 }
+
+/* chuyển sáng/tối: tắt hiệu ứng mờ mặc định để chỉ còn vòng tròn loang ra */
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}

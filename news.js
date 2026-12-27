@@ -18,7 +18,7 @@ function adminNews(main){
   const title=form.querySelector('input').value.trim(),body=form.querySelector('textarea').value.trim();if(!title||!body)return;
   const btn=form.querySelector('button');btn.disabled=true;note.textContent='';
   try{const d=await db();if(!isRealAdmin())throw Error('Cần đăng nhập admin bằng mật khẩu. Hãy đổi tên rồi đăng nhập lại.');
-   await d.collection(F_NEWS).add({title,body,uid:uidNow(),date:new Date().toISOString()});form.reset();fillBoard(board,true);
+   await d.collection(F_NEWS).add({title,body,uid:uidNow(),date:new Date().toISOString()});notify(title+' '+body,'news');form.reset();fillBoard(board,true);
   }catch(err){note.textContent='Không đăng được: '+(err.code||err.message);}
   btn.disabled=false;
  };

@@ -1,11 +1,8 @@
-/* menu trong suốt, dây leo, cây đào và cây mai */
+/* menu trong suốt */
 body::before{background:linear-gradient(rgba(255,244,226,.74),rgba(255,227,214,.74)),url('assets/background-main.png') center/cover no-repeat}
 [data-theme="dark"] body::before{background:linear-gradient(rgba(42,11,14,.8),rgba(26,7,9,.8)),url('assets/background-main.png') center/cover no-repeat}
 
 .side{position:relative;isolation:isolate;background:rgba(255,250,244,.38);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);border-right:2px solid rgba(200,22,29,.28);padding-inline:32px}
-.side::before,.side::after{content:"";position:absolute;top:0;bottom:0;width:44px;z-index:-1;pointer-events:none;background:url('assets/vine.svg') repeat-y}
-.side::before{left:0}
-.side::after{right:0;transform:scaleX(-1);background-position:0 160px}
 .side .brand,.side button{color:#5c0d12;text-shadow:0 0 8px #fffaf4}
 .side button{padding-inline:10px}
 @media(min-width:761px){.shell{grid-template-columns:260px minmax(0,1fr)}}
@@ -18,19 +15,6 @@ body::before{background:linear-gradient(rgba(255,244,226,.74),rgba(255,227,214,.
 [data-theme="dark"] .side :is(.brand,button,small){color:#ffe9d6;text-shadow:0 1px 4px #000}
 [data-theme="dark"] .side .subjects{border-color:#ffffff30}
 
-/* hai chậu cây hai bên lời chúc, chỉ ở trang chủ */
-.tet-banner.garden{position:relative;min-height:210px;display:flex;flex-direction:column;justify-content:center;padding-inline:190px}
-.tet-banner.garden::before,.tet-banner.garden::after{content:"";position:absolute;bottom:4px;width:175px;height:205px;pointer-events:none;background:center bottom/contain no-repeat;transform-origin:bottom center}
-.tet-banner.garden::before{left:8px;background-image:url('assets/tree-dao.svg')}
-.tet-banner.garden::after{right:8px;background-image:url('assets/tree-mai.svg')}
-.fx .tet-banner.garden::before{animation:sway 5s ease-in-out infinite alternate}
-.fx .tet-banner.garden::after{animation:sway 5s ease-in-out -2.5s infinite alternate}
-@keyframes sway{from{transform:rotate(-1.2deg)}to{transform:rotate(1.2deg)}}
-
-@media(max-width:1100px){.tet-banner.garden{padding-inline:110px}.tet-banner.garden::before,.tet-banner.garden::after{width:105px;height:126px}}
 @media(max-width:760px){
  .side{padding-inline:30px;border-right:0}
- .tet-banner.garden{padding:18px 12px 104px;min-height:0}
- .tet-banner.garden::before,.tet-banner.garden::after{width:88px;height:106px}
- .tet-banner.garden::before{left:18%}.tet-banner.garden::after{right:18%}
 }

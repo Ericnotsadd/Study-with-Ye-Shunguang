@@ -24,12 +24,6 @@ function rosterMatch(input) {
   return found.length === 1 ? found[0] : null;
 }
 
-/* tên đã nhớ trên máy mà không có trong danh sách thì phải đăng nhập lại */
-if (user && !STUDENTS.includes(user)) {
-  user = ''; page = 'login';
-  try { localStorage.removeItem('sg-name'); } catch (e) {}
-}
-
 /* Firebase và tài khoản */
 function fbDb() {
   if (ysDb) return ysDb;

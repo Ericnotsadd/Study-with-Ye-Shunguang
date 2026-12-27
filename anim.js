@@ -4,7 +4,7 @@ let fxOn=true;try{fxOn=localStorage.getItem(FX_KEY)!=='off';}catch(e){}
 document.documentElement.classList.toggle('fx',fxOn);
 let fxPage='',fxBar=0,fxSide=false,fxQuestion='';
 /* giữ lớp fx-enter đủ lâu để cả nội dung tải sau cũng được chạy hiệu ứng */
-const FX_ENTER=3600;
+const FX_ENTER=3200;
 
 function fxToggle(){
  fxOn=!fxOn;try{localStorage.setItem(FX_KEY,fxOn?'on':'off');}catch(e){}
@@ -32,6 +32,9 @@ render=function(){
   [...side.children].forEach((el,i)=>el.style.setProperty('--s',Math.min(i,14)));
   setTimeout(()=>side.classList.remove('fx-side'),3000);
  }
+ /* điện thoại: menu là một hàng vuốt ngang, giữ mục đang chọn trong tầm nhìn */
+ const current=side?.querySelector('button.active');
+ if(current&&innerWidth<=760)side.scrollLeft=current.offsetLeft-side.clientWidth/2+current.offsetWidth/2;
  /* chuyển câu hỏi: chỉ chạy khi sang câu khác, không chạy lại khi chọn đáp án */
  const question=page==='quiz'&&active?String(active.index):'';
  if(question&&question!==fxQuestion)root.querySelector('.main')?.classList.add('fx-question');
@@ -47,7 +50,7 @@ render=function(){
 };
 
 function countUp(el,score){
- const start=performance.now(),length=1800;
+ const start=performance.now(),length=1600;
  el.classList.add('fx-score');
  const step=now=>{
   if(!el.isConnected)return;

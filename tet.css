@@ -22,4 +22,4 @@ textarea::placeholder{color:var(--muted);opacity:.55}
 @keyframes swing{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
 @keyframes fall{to{transform:translate(60px,110vh) rotate(360deg)}}
 @media(max-width:760px){.lantern{display:none}}
-@media(prefers-reduced-motion:reduce){.petal{display:none}.lantern{animation:none}}
+@media(prefers-reduced-motion:reduce){.lantern{animation:none}}

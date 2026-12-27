@@ -2,7 +2,9 @@
 const FX_KEY='sg-fx',CONFETTI_FROM=8;
 let fxOn=true;try{fxOn=localStorage.getItem(FX_KEY)!=='off';}catch(e){}
 document.documentElement.classList.toggle('fx',fxOn);
-let fxPage='',fxBar=0;
+let fxPage='',fxBar=0,fxSide=false,fxQuestion='';
+/* giữ lớp fx-enter đủ lâu để cả nội dung tải sau cũng được chạy hiệu ứng */
+const FX_ENTER=2600;
 
 function fxToggle(){
  fxOn=!fxOn;try{localStorage.setItem(FX_KEY,fxOn?'on':'off');}catch(e){}
@@ -23,6 +25,17 @@ render=function(){
  }else fxBar=0;
  const small=root.querySelector('.side>small');
  if(small)small.insertAdjacentHTML('afterend','<button type="button" id="fx-toggle" onclick="fxToggle()">Hiệu ứng: '+(fxOn?'Bật':'Tắt')+'</button>');
+ /* menu trượt vào một lần khi mở web */
+ const side=root.querySelector('.side');
+ if(side&&!fxSide){
+  fxSide=true;side.classList.add('fx-side');
+  [...side.children].forEach((el,i)=>el.style.setProperty('--s',Math.min(i,14)));
+  setTimeout(()=>side.classList.remove('fx-side'),2200);
+ }
+ /* chuyển câu hỏi: chỉ chạy khi sang câu khác, không chạy lại khi chọn đáp án */
+ const question=page==='quiz'&&active?String(active.index):'';
+ if(question&&question!==fxQuestion)root.querySelector('.main')?.classList.add('fx-question');
+ fxQuestion=question;
  /* chỉ chạy hiệu ứng khi sang trang khác */
  if(key===fxPage)return;
  fxPage=key;
@@ -30,11 +43,11 @@ render=function(){
  const main=root.querySelector('.main,.login');if(!main)return;
  main.classList.add('fx-enter');
  main.querySelectorAll('.hero,.board,.card,h1,.kicker').forEach((el,i)=>el.style.setProperty('--i',Math.min(i,10)));
- setTimeout(()=>main.classList.remove('fx-enter'),1400);
+ setTimeout(()=>main.classList.remove('fx-enter'),FX_ENTER);
 };
 
 function countUp(el,score){
- const start=performance.now(),length=1100;
+ const start=performance.now(),length=1800;
  el.classList.add('fx-score');
  const step=now=>{
   if(!el.isConnected)return;
@@ -74,6 +87,6 @@ finish=function(){
  fxPage='result';
  const main=root.querySelector('.main'),title=main?.querySelector('h1');
  if(!fxOn||!title)return;
- main.classList.add('fx-enter');setTimeout(()=>main.classList.remove('fx-enter'),1400);
+ main.classList.add('fx-enter');setTimeout(()=>main.classList.remove('fx-enter'),FX_ENTER);
  countUp(title,parseFloat(title.textContent));
 };

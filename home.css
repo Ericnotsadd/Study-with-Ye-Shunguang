@@ -1,0 +1,26 @@
+/* sắp xếp trang chủ; màu lấy theo giao diện đang dùng */
+.side .subjects{display:flex;flex-direction:column;gap:4px;padding:10px 0;margin:2px 0;border-block:1px solid #ffffff2b}
+.side .subjects button{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.side .subjects em{font-style:normal;font-size:12px;min-width:26px;text-align:center;border-radius:20px;background:#ffffff1f;padding:1px 7px}
+.hero .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.hero .go-now{background:var(--gold,#f4c261);border-color:transparent;color:#2b1c12;font-weight:700}
+.hero .go-other{background:transparent;color:#fff;border-color:#ffffff66}
+#home-data{margin-top:18px}
+#home-data .section{margin-top:18px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);padding:0;overflow:hidden}
+.stats div{padding:16px 20px}.stats div+div{border-left:1px solid var(--line)}
+.stats b{display:block;font-size:26px;color:var(--rose)}.stats span{color:var(--muted);font-size:14px}
+.progress-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:13px}
+.subject-card{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:4px;padding:15px 17px;border-radius:14px}
+.subject-card span,.subject-card small{color:var(--muted)}
+.meter{display:block;width:100%;height:8px;border-radius:8px;background:var(--line);overflow:hidden;margin:8px 0 2px}
+.meter i{display:block;height:100%;background:var(--rose)}
+.results{overflow-x:auto}
+.results table{width:100%;border-collapse:collapse;min-width:480px}
+.results th,.results td{text-align:left;padding:10px;border-bottom:1px solid var(--line)}
+@media(max-width:760px){
+ .shell{grid-template-columns:minmax(0,1fr)}.shell>*,#home-data>*{min-width:0}
+ .side .subjects{flex-direction:row;width:100%;min-width:0;overflow-x:auto;padding:8px 0}
+ .side .subjects button{flex:0 0 auto}
+ .stats{grid-template-columns:repeat(2,1fr)}.stats div:nth-child(3){border-left:0}.stats div:nth-child(n+3){border-top:1px solid var(--line)}
+}

@@ -35,7 +35,7 @@ function watchExams(){
    try{return {...parseExam(text,'cloud:'+d.id),cloud:d.id,text,date:d.data().date};}
    catch(e){console.warn('Đề lỗi',d.id,e.message);return null;}
   }).filter(Boolean).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
-  if(page==='home')render();
+  if(page==='home'||page==='subject')render();
   if(page==='upload')drawExamList();
  },e=>{examStop=null;console.warn('Chưa tải được đề:',e.code||e.message);});
 }

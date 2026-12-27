@@ -7,7 +7,8 @@ let subjectNow='',homeRows={user:'',mine:[],recent:[],at:0,state:'loading'},home
 function subjectList(){
  const map=new Map(SUBJECTS.map(n=>[subjectKey(n),{name:n,exams:[]}]));
  exams.forEach(e=>{const k=subjectKey(e.subject);if(!map.has(k))map.set(k,{name:e.subject,exams:[]});map.get(k).exams.push(e);});
- return [...map].map(([key,v])=>({key,...v}));
+ /* môn chưa có đề thì ẩn */
+ return [...map].map(([key,v])=>({key,...v})).filter(s=>s.exams.length);
 }
 function goSubject(k){subjectNow=k;go('subject');scrollTo(0,0);}
 function openExam(i){selectMode(i);scrollTo(0,0);}
@@ -32,7 +33,7 @@ function fillHome(){
  box.querySelector('.stats').innerHTML=stat(done+'/'+exams.length,'bài đã làm')+stat(good,'bài đạt từ 8 điểm')+stat(avg,'điểm trung bình')+stat(homeRows.mine.length,'lượt làm bài');
  box.querySelector('.progress-grid').innerHTML=subjectList().map(s=>{
   const n=s.exams.length,did=s.exams.filter(e=>best[e.title]!==undefined).length,ok=s.exams.filter(e=>best[e.title]>=8).length;
-  return '<button type="button" class="subject-card" data-k="'+esc(s.key)+'"><strong>'+esc(s.name)+'</strong><span>'+n+' bài'+(n&&ready?' · đã làm '+did:'')+'</span><span class="meter"><i style="width:'+(n?ok/n*100:0)+'%"></i></span><small>'+ok+'/'+n+' bài đạt từ 8 điểm</small></button>';
+  return '<button type="button" class="subject-card" data-k="'+esc(s.key)+'"><strong>'+esc(s.name)+'</strong><span>'+n+' bài'+(ready?' · đã làm '+did:'')+'</span><span class="meter"><i style="width:'+(ok/n*100)+'%"></i></span><small>'+ok+'/'+n+' bài đạt từ 8 điểm</small></button>';
  }).join('');
  box.querySelectorAll('.subject-card').forEach(b=>b.onclick=()=>goSubject(b.dataset.k));
  const table=box.querySelector('.results');
@@ -66,7 +67,7 @@ function sidebar(side){
   b.innerHTML='<span>'+esc(s.name)+'</span><em>'+s.exams.length+'</em>';
   b.onclick=()=>goSubject(s.key);nav.append(b);
  });
- first.after(nav);
+ if(nav.children.length)first.after(nav);
 }
 function homePage(main){
  const hero=main.querySelector('.hero');
@@ -80,19 +81,21 @@ function homePage(main){
  const results=document.createElement('section');results.className='card section';results.innerHTML='<h2>Kết quả mới nhất của lớp</h2><div class="results"></div>';
  main.append(results);
  box.append(main.querySelector('.board')||'',results);
+ if(!exams.length){box.querySelector('#by-subject').hidden=true;hero.querySelector('.go-other').remove();}
  fillHome();loadHome();
 }
 const homeRender=render;
 render=function(){
  if(page==='quiz')homeRows.at=0;
+ if(page==='subject'&&!subjectList().some(s=>s.key===subjectNow))page='home';
  homeRender();
  const side=root.querySelector('.side');if(!side)return;
  sidebar(side);
  const main=root.querySelector('.main');
  if(page==='home')homePage(main);
  if(page==='subject'){
-  const s=subjectList().find(x=>x.key===subjectNow)||subjectList()[0],best=bestScores();
-  main.innerHTML='<div class="kicker">Môn học</div><h1>'+esc(s.name)+'</h1><section class="section grid">'+(s.exams.map(e=>examCard(e,best)).join('')||'<div class="card">Chưa có đề cho môn này.</div>')+'</section>';
+  const s=subjectList().find(x=>x.key===subjectNow),best=bestScores();
+  main.innerHTML='<div class="kicker">Môn học</div><h1>'+esc(s.name)+'</h1><section class="section grid">'+s.exams.map(e=>examCard(e,best)).join('')+'</section>';
   loadHome().then(()=>{if(page==='subject'&&homeRows.state==='ok')main.querySelectorAll('article h3').forEach(h=>{const v=bestScores()[h.textContent];if(v!==undefined)h.nextElementSibling.textContent='Điểm cao nhất: '+num(v);});});
  }
 };

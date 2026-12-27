@@ -1,0 +1,26 @@
+/* Hiệu ứng. Mọi quy tắc nằm dưới html.fx để nút "Hiệu ứng" tắt được tất cả. */
+.fx button{transition:transform .18s cubic-bezier(.2,.8,.2,1),box-shadow .18s,filter .18s,border-color .18s,background-color .18s}
+.fx button:not(:disabled):not(#bell):hover{transform:translateY(-2px);box-shadow:0 6px 16px #3028321f}
+.fx button:not(:disabled):active{transform:translateY(0) scale(.96);box-shadow:none;transition-duration:.06s}
+.fx .primary:not(:disabled):hover{filter:brightness(1.08);box-shadow:0 8px 20px #a43a5247}
+.fx .option{transition:transform .18s,border-color .18s,background-color .18s}
+.fx .option:hover{transform:translateX(4px)}
+
+/* thẻ đề nổi lên */
+.fx .grid>article.card{transition:translate .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s,border-color .28s}
+@media(hover:hover){.fx .grid>article.card:hover{translate:0 -7px;box-shadow:0 18px 36px #30283226;border-color:var(--rose)}}
+
+/* chuyển trang mờ dần, thẻ hiện lần lượt */
+.fx .fx-enter{animation:fx-fade .35s ease-out backwards}
+.fx .fx-enter :is(.hero,.board,.card,h1,.kicker){animation:fx-rise .5s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,0)*70ms)}
+@keyframes fx-fade{from{opacity:0}}
+@keyframes fx-rise{from{opacity:0;transform:translateY(18px)}}
+
+/* thanh tiến độ */
+.fx .bar i{display:block;transition:width .55s cubic-bezier(.3,.8,.2,1)}
+
+/* điểm số */
+.fx .fx-score{font-variant-numeric:tabular-nums;transform-origin:left center}
+.fx .fx-score.fx-done{animation:fx-pop .5s ease-out}
+@keyframes fx-pop{40%{transform:scale(1.12)}}
+#fx-confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60}

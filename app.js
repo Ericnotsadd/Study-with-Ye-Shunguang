@@ -24,8 +24,12 @@ function parseExam(text,file){
  return {id:file,title:meta.TITLE,subject:meta.SUBJECT||'Khác',minutes:Math.max(1,Number(meta.MINUTES)||15),qs};
 }
 async function load(){
- try{let list=await (await fetch('exams.json')).json();let loaded=await Promise.all(list.map(async f=>{let r=await fetch(f);if(!r.ok)throw Error(f);return parseExam(await r.text(),f);}));exams=loaded;}
- catch(e){if(location.protocol==='file:'&&window.DEMO_TEXT)exams=[parseExam(window.DEMO_TEXT,'Deonthi.txt')];else{root.innerHTML='<main class="main card">Không tải được danh sách đề. Kiểm tra exams.json và tên tệp đề.</main>';return;}}
+ /* file đề thiếu hoặc lỗi thì bỏ qua file đó, web vẫn chạy */
+ let list=[];
+ try{list=await (await fetch('exams.json')).json();}catch(e){console.warn('Không đọc được exams.json:',e.message);}
+ const loaded=await Promise.all(list.map(async f=>{try{const r=await fetch(f);if(!r.ok)throw Error('không tìm thấy');return parseExam(await r.text(),f);}catch(e){console.warn('Bỏ qua đề',f,e.message);return null;}}));
+ exams=loaded.filter(Boolean);
+ if(!exams.length&&location.protocol==='file:'&&window.DEMO_TEXT)exams=[parseExam(window.DEMO_TEXT,'Deonthi.txt')];
  render();
 }
 function login(){root.innerHTML='<main class="login"><div class="login-card"><form class="login-form"><div class="brand"><span class="mark">✦</span>Shunguang Study</div><div class="kicker">Chào mừng bạn</div><h1>Bắt đầu học</h1><p class="muted">Nhập họ và tên đầy đủ để vào thư viện đề. Một số tài khoản cần nhập thêm mật khẩu.</p><label>Tên của bạn<input name="name" required maxlength="40" autocomplete="nickname"></label><button class="primary">Vào không gian học →</button><small>Bài làm được lưu trực tuyến để xem lại lịch sử và thống kê.</small></form><div class="art"><div><div class="kicker">Study space</div><h2>Không gian ôn luyện</h2><p>Chọn đề, làm bài và xem lại lịch sử bài làm của bạn.</p></div></div></div></main>';root.querySelector('form').onsubmit=e=>{e.preventDefault();let n=e.target.elements.namedItem('name').value.trim();if(!n)return;user=n;localStorage.setItem('sg-name',n);page='home';render();};}

@@ -4,7 +4,7 @@ let fxOn=true;try{fxOn=localStorage.getItem(FX_KEY)!=='off';}catch(e){}
 document.documentElement.classList.toggle('fx',fxOn);
 let fxPage='',fxBar=0,fxSide=false,fxQuestion='';
 /* giữ lớp fx-enter đủ lâu để cả nội dung tải sau cũng được chạy hiệu ứng */
-const FX_ENTER=2600;
+const FX_ENTER=3600;
 
 function fxToggle(){
  fxOn=!fxOn;try{localStorage.setItem(FX_KEY,fxOn?'on':'off');}catch(e){}
@@ -30,7 +30,7 @@ render=function(){
  if(side&&!fxSide){
   fxSide=true;side.classList.add('fx-side');
   [...side.children].forEach((el,i)=>el.style.setProperty('--s',Math.min(i,14)));
-  setTimeout(()=>side.classList.remove('fx-side'),2200);
+  setTimeout(()=>side.classList.remove('fx-side'),3000);
  }
  /* chuyển câu hỏi: chỉ chạy khi sang câu khác, không chạy lại khi chọn đáp án */
  const question=page==='quiz'&&active?String(active.index):'';

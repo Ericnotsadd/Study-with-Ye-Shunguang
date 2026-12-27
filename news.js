@@ -38,7 +38,7 @@ render=function(){
 };
 
 /* màu riêng cho từng mục menu, đánh dấu Thống kê lớp, co tên cho vừa nền đen */
-const MENU_COLORS={'Thư viện đề':'#e0334f','Lịch sử bài làm':'#e8842c','Thống kê lớp':'#d4ac2b','Ai đã làm bài':'#3fa66b','Xem bài làm của ai':'#22a3a3','Diễn đàn':'#3d82e0','Hồ sơ':'#8a63d2','Thông báo':'#d24f9a'};
+const MENU_COLORS={'Thư viện đề':'#b3162f','Lịch sử bài làm':'#c2364a','Thống kê lớp':'#a97f2a','Ai đã làm bài':'#b8923d','Xem bài làm của ai':'#8c6b2f','Diễn đàn':'#8e2f55','Hồ sơ':'#76486a','Thông báo':'#a3293f'};
 function fitTitle(){
  const h=document.querySelector('.hero h1');if(!h)return;
  h.style.fontSize='';let size=parseFloat(getComputedStyle(h).fontSize);
@@ -55,3 +55,15 @@ render=function(){
 };
 addEventListener('resize',fitTitle);
 document.fonts?.ready.then(fitTitle);
+
+/* chế độ sáng / tối, nhớ trên từng máy */
+const themeBtn=document.createElement('button');
+themeBtn.type='button';themeBtn.id='theme-toggle';
+function setTheme(t){
+ document.documentElement.dataset.theme=t;
+ themeBtn.textContent=t==='dark'?'☀️ Sáng':'🌙 Tối';
+ try{localStorage.setItem('sg-theme',t);}catch(e){}
+}
+themeBtn.onclick=()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');
+let savedTheme='light';try{savedTheme=localStorage.getItem('sg-theme')||'light';}catch(e){}
+setTheme(savedTheme);document.body.append(themeBtn);

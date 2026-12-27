@@ -33,3 +33,22 @@ form.card label{display:block;margin-bottom:12px}
 .hero::after{content:"";position:absolute;top:0;bottom:0;right:0;width:40%;background:url('assets/background-4.png') center 20%/cover no-repeat}
 .hero h1{white-space:nowrap;overflow:hidden;width:100%}
 @media(max-width:760px){.hero{padding-right:22px;padding-bottom:200px}.hero::after{top:auto;width:100%;height:180px}.hero h1{white-space:normal}}
+
+/* nền trắng chủ đạo, có chế độ tối */
+:root{--paper:#fff;--bg:#fff;--soft:#faf6f7;--line:#ece4e7;--ink:#261f28;--muted:#6f6670;--veil:rgba(255,255,255,.93);color-scheme:light}
+:root[data-theme="dark"]{--paper:#221c27;--bg:#17121b;--soft:#2a222f;--line:#40354a;--ink:#f3eef5;--muted:#b9adbf;--veil:rgba(23,18,27,.91);--rose:#c9304a;color-scheme:dark}
+body{background:var(--bg);color:var(--ink)}
+body::before{background:linear-gradient(var(--veil),var(--veil)),url('assets/background-main.png') center/cover no-repeat}
+input,select,textarea,.option{background:var(--paper);color:var(--ink);border-color:var(--line)}
+.option:has(input:checked),.tag{background:color-mix(in srgb,var(--rose) 13%,var(--paper))}
+.tag{color:var(--ink)}.bar{background:var(--line)}.error{color:var(--rose)}
+.departure-warning{background:var(--paper);color:var(--ink)}
+.side{background:var(--paper);color:var(--ink);border-right:1px solid var(--line)}
+.side .brand{color:var(--rose)}
+.side button{color:var(--ink);background:color-mix(in srgb,var(--c) 8%,var(--paper))}
+.side button:hover{background:color-mix(in srgb,var(--c) 18%,var(--paper))}
+.side button.active{background:var(--c);color:#fff}
+.side small{color:var(--muted)}.side>small{border-top-color:var(--line)}
+.hero{background:var(--soft);color:var(--ink);border:1px solid var(--line);border-bottom:4px solid var(--rose)}
+.hero p{color:var(--muted)}.hero .kicker{color:var(--rose)}
+#theme-toggle{position:fixed;right:14px;bottom:14px;z-index:20;box-shadow:0 4px 14px #0003}

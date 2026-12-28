@@ -98,3 +98,23 @@
   transition-duration:.01ms!important;scroll-behavior:auto!important;
  }
 }
+/* Khoảng cách riêng giữa dấu ngoặc và nội dung bài */
+.post-quotation{
+ display:flex;
+ flex-direction:column;
+ align-items:stretch;
+ gap:12px;
+ padding:4px 8px;
+}
+.post-quotation .pre{margin:0;min-width:0}
+.post-quote-open,.post-quote-close{
+ position:static;
+ display:block;
+ width:max-content;
+ height:.9em;
+ line-height:1;
+ transform:none;
+ flex:none;
+}
+.post-quote-open{align-self:flex-start;margin:0 0 8px}
+.post-quote-close{align-self:flex-end;margin:8px 0 0}

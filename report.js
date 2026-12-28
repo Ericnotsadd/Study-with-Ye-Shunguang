@@ -80,3 +80,11 @@ render=function(){
 };
 if(typeof firebase!=='undefined'&&firebase.apps.length)firebase.auth().onAuthStateChanged(()=>watchReports());
 document.body.classList.toggle('in-quiz',page==='quiz');
+
+/* bấm lại mục đang mở (Diễn đàn, Hồ sơ) không được nhân đôi nút trên menu */
+const dedupeRender=render;
+render=function(){
+ dedupeRender();
+ const seen=new Set();
+ root.querySelectorAll('.side button').forEach(b=>seen.has(b.textContent)?b.remove():seen.add(b.textContent));
+};

@@ -27,7 +27,7 @@ async function getPins(){
 }
 async function setPin(id,on){const ref=(await db()).collection(F_PIN).doc(id);await (on?ref.set({date:new Date().toISOString()}):ref.delete());}
 
-let draft={text:'',files:[]};
+let postDraft={text:'',files:[]};
 function openComposer(done){
  if(document.querySelector('#composer'))return;
  const box=document.createElement('div');box.id='composer';
@@ -39,11 +39,11 @@ function openComposer(done){
  '<p class="error"></p><div class="actions"><button type="button" data-close>Để sau</button><button class="primary">Đăng bài</button></div><small>Bài đăng được giữ '+POST_DAYS+' ngày (trừ bài ghim).</small></form>';
  document.body.append(box);
  const form=box.querySelector('form'),area=box.querySelector('textarea'),note=box.querySelector('.error'),send=box.querySelector('.primary'),thumbs=box.querySelector('.rt-thumbs'),urls=[];
- area.value=draft.text;
- const update=()=>{draft.text=area.value;box.querySelector('[data-count]').textContent=area.value.length+' / 2000';box.querySelector('.rt-preview>div').innerHTML=richText(area.value);};
+ area.value=postDraft.text;
+ const update=()=>{postDraft.text=area.value;box.querySelector('[data-count]').textContent=area.value.length+' / 2000';box.querySelector('.rt-preview>div').innerHTML=richText(area.value);};
  const pictures=()=>{urls.splice(0).forEach(u=>URL.revokeObjectURL(u));
-  thumbs.innerHTML=draft.files.map((f,i)=>{const u=URL.createObjectURL(f);urls.push(u);return '<figure><img src="'+u+'" alt=""><button type="button" data-rm="'+i+'" aria-label="Bỏ ảnh">✕</button></figure>';}).join('');
-  thumbs.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{draft.files.splice(+b.dataset.rm,1);pictures();});};
+  thumbs.innerHTML=postDraft.files.map((f,i)=>{const u=URL.createObjectURL(f);urls.push(u);return '<figure><img src="'+u+'" alt=""><button type="button" data-rm="'+i+'" aria-label="Bỏ ảnh">✕</button></figure>';}).join('');
+  thumbs.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{postDraft.files.splice(+b.dataset.rm,1);pictures();});};
  const close=()=>{urls.forEach(u=>URL.revokeObjectURL(u));document.querySelector('#tag-tips')?.remove();box.remove();};
  const change=(text,from,to)=>{if(area.value.length-(to-from)+text.length>2000)return;area.setRangeText(text,from,to,'end');area.focus();area.dispatchEvent(new Event('input',{bubbles:true}));};
  box.querySelectorAll('[data-close]').forEach(b=>b.onclick=close);
@@ -53,13 +53,13 @@ function openComposer(done){
  area.oninput=update;
  area.onkeydown=e=>{const key=e.key.toLowerCase();if((e.ctrlKey||e.metaKey)&&(key==='b'||key==='i')){e.preventDefault();box.querySelector(key==='b'?'[data-w="**"]':'[data-w="*"]').click();}else if((e.ctrlKey||e.metaKey)&&key==='enter')form.requestSubmit();};
  box.onkeydown=e=>{if(e.key==='Escape')close();};
- box.querySelector('input[type=file]').onchange=e=>{const all=[...draft.files,...e.target.files];note.textContent=all.length>MAX_IMAGES?'Chỉ giữ '+MAX_IMAGES+' ảnh đầu tiên.':'';draft.files=all.slice(0,MAX_IMAGES);e.target.value='';pictures();};
+ box.querySelector('input[type=file]').onchange=e=>{const all=[...postDraft.files,...e.target.files];note.textContent=all.length>MAX_IMAGES?'Chỉ giữ '+MAX_IMAGES+' ảnh đầu tiên.':'';postDraft.files=all.slice(0,MAX_IMAGES);e.target.value='';pictures();};
  form.onsubmit=async e=>{e.preventDefault();
-  const text=area.value.trim();if(!text&&!draft.files.length){note.textContent='Hãy viết gì đó hoặc thêm ảnh.';return;}
+  const text=area.value.trim();if(!text&&!postDraft.files.length){note.textContent='Hãy viết gì đó hoặc thêm ảnh.';return;}
   if(send.disabled)return;send.disabled=true;note.textContent='Đang đăng…';
-  try{const images=[];for(const f of draft.files)images.push(await shrink(f,1100,200000));
+  try{const images=[];for(const f of postDraft.files)images.push(await shrink(f,1100,200000));
    await (await db()).collection(F_POST).add({name:user,uid:uidNow(),text,images,date:new Date().toISOString()});
-   notify(text,'post');draft={text:'',files:[]};close();done();
+   notify(text,'post');postDraft={text:'',files:[]};close();done();
   }catch(err){note.textContent='Không đăng được: '+(err.code||err.message);send.disabled=false;}
  };
  update();pictures();area.focus();

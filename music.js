@@ -1,6 +1,8 @@
 /* Nhạc nền dạng đĩa than: bấm để bật/tắt, nhớ lựa chọn trên từng máy */
 (()=>{
-const audio=new Audio('assets/nhac-nen.mp3');audio.loop=true;audio.volume=.35;audio.preload='none';
+const audio=new Audio('assets/nhac-nen.mp3');audio.loop=true;const MUSIC=.2;audio.volume=MUSIC;
+/* nhạc nền nhỏ lại trong lúc có âm thanh hiệu ứng lớn */
+let duckTimer=null;window.duckMusic=ms=>{audio.volume=MUSIC*.4;clearTimeout(duckTimer);duckTimer=setTimeout(()=>{audio.volume=MUSIC;},ms);};audio.preload='none';
 let off=false;try{off=localStorage.getItem('sg-music')==='off';}catch(e){}
 document.head.insertAdjacentHTML('beforeend','<style>'+
 '#vinyl{position:fixed;bottom:25px;right:150px;z-index:25;width:44px;height:44px;padding:0;border:0;border-radius:50%;cursor:pointer;box-shadow:0 4px 14px #0005;'+

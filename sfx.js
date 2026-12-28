@@ -107,11 +107,13 @@ let opened=false;
 document.addEventListener('click',e=>{
  const el=e.target.closest('button,a,summary');
  const nav=el&&!el.disabled&&el.matches('.side button:not(#fx-toggle),[data-t],.main .card button.primary');
- if(nav&&page!=='quiz'){opened=true;deploy();return;}
+ if(nav&&page!=='quiz'){opened=true;play('tick');return;}
+ /* nút sáng/tối dùng tiếng khai triển */
+ if(el?.id==='theme-toggle'){opened=true;setTimeout(deploy,120);return;}
  /* mở màn: lần chạm đầu tiên; không gắn âm vào đáp án */
  if(!opened){opened=true;if(!e.target.closest('.option,input,textarea,select')){play('slash');return;}}
  if(!el||el.disabled||el.id==='vinyl')return;
- if(el.id==='theme-toggle'||el.id==='fx-toggle'){setTimeout(()=>play('tick'),120);return;}
+ if(el.id==='fx-toggle'){setTimeout(()=>play('tick'),120);return;}
  play('tick');
 },true);
 /* thẻ điểm: chiêng trầm; từ 8 điểm có khúc khải hoàn */

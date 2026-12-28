@@ -27,12 +27,18 @@ function show(){
  disc.classList.toggle('on',on);waves.classList.toggle('on',on);if(!on)song.classList.remove('show');disc.title=label;disc.setAttribute('aria-label',label);disc.setAttribute('aria-pressed',on);
 }
 audio.onplay=audio.onpause=show;show();
-const play=()=>audio.play().catch(()=>{});
+/* trả về true nếu phát được; lần tải trước bị lỗi thì tải lại */
+const play=()=>{if(audio.error)audio.load();return audio.play().then(()=>true,e=>{console.warn('Chưa phát được nhạc nền:',e.name);return false;});};
+audio.addEventListener('error',()=>{show();disc.title='Không tải được file nhạc assets/nhac-nen.mp3';});
 disc.onclick=()=>{off=!audio.paused;if(off)audio.pause();else play();try{localStorage.setItem('sg-music',off?'off':'on');}catch(e){}};
 /* trình duyệt chặn tự phát, nên chờ lần chạm đầu tiên vào trang */
+function stopWaiting(){removeEventListener('click',first,true);removeEventListener('keydown',first,true);}
+/* chỉ thôi chờ khi nhạc đã phát: phím như Shift, Ctrl không được trình duyệt tính là tương tác */
 function first(e){
- if(!off&&audio.paused&&!disc.contains(e.target))play();
- removeEventListener('click',first,true);removeEventListener('keydown',first,true);
+ if(off){stopWaiting();return;}
+ if(!audio.paused||disc.contains(e.target))return;
+ play().then(ok=>{if(ok)stopWaiting();});
 }
+audio.addEventListener('playing',stopWaiting);
 addEventListener('click',first,true);addEventListener('keydown',first,true);
 })();

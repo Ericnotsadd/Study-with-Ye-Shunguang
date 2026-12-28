@@ -38,7 +38,7 @@ function render(){
  if(!user){login();return;}
  if(page==='quiz'&&active){quizView();return;}
  let body='';
- if(page==='home')body='<section class="hero"><div class="kicker">YSG Exam Arena</div><h1>Welcome, '+esc(user)+'</h1><p>Chúc bạn vạn sự may mắn! Eric khuyên bạn nên tắt Brave Shields hay trình chặn quảng cáo cho riêng web này cùng với đó là bật anmation của HĐH để có trải nghiệm tốt nhất!"</p></section><section class="section"><h2>Thư viện đề</h2><div class="grid">'+exams.map((e,i)=>'<article class="card"><span class="tag">'+esc(e.subject)+'</span><span class="tag">'+e.qs.length+' câu</span><h3>'+esc(e.title)+'</h3><p class="muted">'+e.minutes+' phút thi</p><div class="actions"><button class="primary" onclick="selectMode('+i+')">Chọn chế độ →</button></div></article>').join('')+'</div></section>';
+ if(page==='home')body='<section class="hero"><div class="kicker">YSG Exam Arena</div><h1>Welcome, '+esc(user)+'</h1><p>Chúc bạn vạn sự may mắn! Eric khuyên bạn nên tắt Brave Shields hay trình chặn quảng cáo cho riêng web này cùng với đó là bật animation của HĐH để có trải nghiệm tốt nhất!</p></section><section class="section"><h2>Thư viện đề</h2><div class="grid">'+exams.map((e,i)=>'<article class="card"><span class="tag">'+esc(e.subject)+'</span><span class="tag">'+e.qs.length+' câu</span><h3>'+esc(e.title)+'</h3><p class="muted">'+e.minutes+' phút thi</p><div class="actions"><button class="primary" onclick="selectMode('+i+')">Chọn chế độ →</button></div></article>').join('')+'</div></section>';
  if(page==='history'||page==='stats'){
   body='<div class="kicker">Kết quả đã lưu trực tuyến</div><h1>'+(page==='stats'?'Thống kê lớp':'Lịch sử bài làm')+'</h1><section class="section" id="online-results"></section>';
  }

@@ -76,26 +76,6 @@ themeBtn.onclick=()=>{
  change.finished.finally(()=>{themeBusy=false;});
 };
 
-/* câu chào đổi theo số bài đã làm và điểm cao nhất của từng đề */
-function heroLine(){
- const best=bestScores(),total=exams.length;
- const done=exams.filter(e=>best[e.title]!==undefined).length,good=exams.filter(e=>best[e.title]>=8).length;
- if(!total)return '';
- if(good===total)return 'Đề nào cũng từ 8 điểm trở lên, vợ Eric tự hào về bạn!';
- if(done===total)return 'Bạn đã làm hết các đề! Thử lại những đề dưới 8 điểm nhé.';
- if(good)return 'Bạn đã có '+good+' đề từ 8 điểm trở lên, cứ thế phát huy!';
- if(done)return 'Khởi đầu tốt: đã làm '+done+'/'+total+' đề, nhắm điểm 8 đầu tiên nào!';
- return 'Cần giúp thì đã có vợ Eric hỗ trợ.';
-}
-function heroText(){
- const p=root.querySelector('.hero p');
- if(!p||homeRows.state!=='ok')return;
- const line=heroLine();
- if(line)p.textContent=line+' Chúc bạn thuận lợi trên con đường học tập! Để có trải nghiệm tốt nhất, bạn nên tắt các khiên bảo vệ (Brave Shields, trình chặn quảng cáo) cho trang này, bật hiệu ứng động (animation) của hệ điều hành và ưu tiên dùng máy tính hoặc laptop.';
-}
-const textFill=fillHome;
-fillHome=function(){textFill();heroText();};
-
 /* vạch chạy ngang khi đổi mục hoặc đổi môn */
 const navBar=document.createElement('div');navBar.id='nav-bar';navBar.setAttribute('aria-hidden','true');document.body.append(navBar);
 let navKey='';

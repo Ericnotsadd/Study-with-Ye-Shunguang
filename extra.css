@@ -91,3 +91,7 @@ html.fx::after{animation:cloud-drift 48s ease-in-out -24s infinite alternate-rev
  html.fx :is(button:not(:disabled),a,label,select,summary,[onclick],input[type=file],input[type=checkbox],input[type=radio]),html.fx :is(button:not(:disabled),a,label,summary,[onclick]) *{cursor:var(--sword),pointer!important}
  html.fx :is(textarea,input:not([type=file],[type=checkbox],[type=radio],[type=button],[type=submit])){cursor:text!important}
 }
+
+/* nền riêng cho chế độ sáng; chế độ tối giữ hình cũ */
+:root:not([data-theme="dark"]) body::before{background:linear-gradient(rgba(255,246,234,.56),rgba(255,235,224,.56)),url('assets/background-light.jpg') center/cover no-repeat}
+@media(max-width:760px){:root:not([data-theme="dark"]) body::before{background-position:center,42% center}}

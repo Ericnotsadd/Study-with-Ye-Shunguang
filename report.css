@@ -1,0 +1,29 @@
+/* nút cờ báo lỗi và khung nhập */
+#report-dock{position:fixed;right:18px;bottom:78px;z-index:41;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+body.has-chat #report-dock{right:88px;bottom:23px}
+#report-dock p{display:none;margin:0;max-width:230px;padding:8px 12px;font-size:13px;font-weight:700;text-align:right;border:1px solid var(--gold);border-radius:8px;background:var(--paper,#fffaf2);color:var(--ink,#2a2230);box-shadow:0 4px 12px #0003}
+#report-btn{position:relative;width:48px;height:48px;padding:0;display:grid;place-items:center;border-radius:10px;border:1px solid var(--gold);background:var(--paper,#fffaf2);color:#c8161d;box-shadow:0 6px 16px #0003}
+:root[data-theme="dark"] #report-btn{color:#e6cd8a}
+#report-btn b{position:absolute;top:-7px;right:-7px;min-width:20px;padding:0 5px;border-radius:20px;background:#c8161d;color:#fff;font-size:12px;line-height:20px}
+#report-btn b[hidden],#report-panel[hidden]{display:none}
+#report-panel{position:fixed;right:18px;bottom:136px;z-index:46;width:min(340px,calc(100vw - 24px));max-height:min(520px,calc(100dvh - 160px));margin:0;padding:14px;overflow-y:auto;background-color:var(--paper,#fffaf2)}
+body.has-chat #report-panel{bottom:88px}
+#report-panel header{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+#report-panel header strong{flex:1}
+#report-panel header button{padding:4px 10px}
+#report-panel form{margin:0}
+#report-panel textarea,#report-panel select{width:100%}
+.report-tabs{display:flex;gap:8px;margin-bottom:10px}
+.report-note{margin:8px 0 0;font-size:13px}
+.report-note:empty{display:none}
+.report-list article{padding:10px 0;border-top:1px solid var(--line)}
+.report-list p{margin:6px 0}
+.report-list small{display:block;margin-bottom:6px;color:var(--muted)}
+
+/* trang làm bài: ô vuông kèm câu hỏi phía trên, chừa chỗ để không che đáp án */
+body.in-quiz #report-dock p{display:block}
+body.in-quiz .main{padding-bottom:150px}
+body.in-quiz #report-panel{bottom:184px;max-height:calc(100dvh - 200px)}
+@media(max-width:760px){
+ body.in-quiz #report-dock p{max-width:150px;font-size:11px;padding:6px 8px}
+}

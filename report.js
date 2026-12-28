@@ -3,7 +3,7 @@ const F_REPORT='ye_shunguang_reports';
 const REPORT_TAGS=['Giao diện','Đề / đáp án','Chấm điểm','Đăng nhập','Chat / Diễn đàn','Khác'];
 const FLAG='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 21V4M5 5h12l-2.5 4L17 13H5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-document.body.insertAdjacentHTML('beforeend','<div id="report-dock"><p>Gặp sự cố? Báo về tông môn!</p><button type="button" id="report-btn" aria-label="Báo lỗi" title="Báo lỗi" aria-expanded="false">'+FLAG+'<b hidden></b></button></div><section id="report-panel" class="card" hidden aria-label="Báo lỗi"></section>');
+document.body.insertAdjacentHTML('beforeend','<div id="report-dock"><p><span>Gặp sự cố?</span> <strong>Báo về tông môn!</strong></p><button type="button" id="report-btn" aria-label="Báo lỗi" title="Báo lỗi" aria-expanded="false">'+FLAG+'<b hidden></b></button></div><section id="report-panel" class="card" hidden aria-label="Báo lỗi"></section>');
 const reportDock=document.querySelector('#report-dock'),reportBtn=document.querySelector('#report-btn'),reportBox=document.querySelector('#report-panel'),reportBadge=reportBtn.querySelector('b');
 let reports=[],reportStop=null,reportTab='send',reportDraft={tag:'',text:''},reportPage='';
 const isAdminNow=()=>!!user&&user===CONFIG.ADMIN&&typeof firebase!=='undefined'&&firebase.apps.length>0&&isRealAdmin();

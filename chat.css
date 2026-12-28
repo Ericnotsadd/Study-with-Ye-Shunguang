@@ -39,3 +39,23 @@ body.has-chat #theme-toggle{bottom:88px}
 .rec-score.mid{border-color:#4f9a93;background:#4f9a9322}
 .rec-score.low{border-color:#a4503f;background:#a4503f22}
 .rec>small{grid-column:1/-1;color:var(--muted);font-size:12px}
+
+/* màu khung chat đổi theo chủ đề: Sáng đỏ vàng, Tối xanh tím ngọc */
+:root{--chat-head:linear-gradient(135deg,#c8161d,#8d0a10);--chat-head-ink:#ffe9b0;--chat-accent:#c8161d;--chat-bg:#fffaf2;--chat-bubble:#f6e9d8;--chat-mine:#c8161d;--chat-mine-ink:#fff}
+:root[data-theme="dark"]{--chat-head:linear-gradient(135deg,#2a1a5e,#0d2a3d);--chat-head-ink:#e6cd8a;--chat-accent:#1f7a70;--chat-bg:#14183a;--chat-bubble:#222853;--chat-mine:#1f7a70;--chat-mine-ink:#fff}
+#chat-bubble{background:var(--chat-head);border-color:var(--gold)}
+:root #chat-panel{background:var(--chat-bg);border:2px solid var(--gold)}
+#chat-panel header{background:var(--chat-head);color:var(--chat-head-ink);border-bottom:1px solid var(--gold)}
+#chat-panel header button{background:#ffffff14;border:1px solid #ffffff40;color:var(--chat-head-ink)}
+.chat-list h4{color:var(--chat-accent)}
+:root[data-theme="dark"] .chat-list h4{color:#7cc9bb}
+.chat-ava .ava,#chat-panel .msg .ava{background:var(--chat-head);color:var(--chat-head-ink)}
+.chat-ava img.ava,#chat-panel .msg img.ava{background:none}
+.chat-ava i{border-color:var(--chat-bg)}
+.chat-row em{background:var(--chat-accent)}
+#chat-panel .msg>div{max-width:78%}
+#chat-panel .msg p{display:inline-block;padding:7px 12px;border-radius:4px 14px 14px 14px;background:var(--chat-bubble);text-align:left}
+#chat-panel .msg.mine p{border-radius:14px 4px 14px 14px;background:var(--chat-mine);color:var(--chat-mine-ink)}
+#chat-panel form{border-top:1px solid var(--line)}
+#chat-panel .msg small{display:block;margin-bottom:2px}
+#chat-panel .msg.mine>div{text-align:right}

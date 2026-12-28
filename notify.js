@@ -38,7 +38,7 @@ function drawBell(){
  badge.textContent=unread;badge.hidden=!unread;
  if(panel.hidden)return;
  panel.innerHTML='<h3>Thông báo</h3>'+(items.map((i,k)=>'<button type="button" data-k="'+k+'"><strong>'+esc(i.title)+'</strong><span>'+esc(String(i.body||'').slice(0,160))+'</span><small>'+esc(new Date(i.date).toLocaleString('vi-VN'))+'</small></button>').join('')||'<p class="muted">Chưa có thông báo.</p>');
- panel.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const i=items[b.dataset.k];panel.hidden=true;if(i.tab){forumTab=i.tab;if(i.tab==='chat')chatWith=i.where==='dm'?i.from:'';}page='home';go(i.page);});
+ panel.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const i=items[b.dataset.k];panel.hidden=true;if(i.tab==='chat'){openChat(i.where==='dm'?i.from:'');return;}if(i.tab){forumTab=i.tab;if(i.tab==='chat')chatWith=i.where==='dm'?i.from:'';}page='home';go(i.page);});
 }
 bell.onclick=()=>{panel.hidden=!panel.hidden;drawBell();if(!panel.hidden){const top=bellItems()[0];if(top)try{localStorage.setItem(seenKey(),top.date);}catch(e){}badge.hidden=true;}};
 async function watchBell(){
@@ -58,7 +58,7 @@ render=function(){bellRender();bell.hidden=!user||page==='quiz';if(bell.hidden)p
 const tips=document.createElement('div');tips.id='tag-tips';
 document.addEventListener('input',e=>{
  const el=e.target;tips.remove();
- if((page!=='forum'&&page!=='news')||!el.matches('textarea,input:not([type=file])'))return;
+ if((page!=='forum'&&page!=='news'&&!el.closest('#chat-panel'))||!el.matches('textarea,input:not([type=file])'))return;
  const m=el.value.slice(0,el.selectionStart).match(/@([\p{L}\p{N}_]*)$/u);if(!m)return;
  const found=['everyone',...STUDENTS].filter(n=>handle(n).includes(handle(m[1]))).slice(0,6);if(!found.length)return;
  tips.innerHTML=found.map(n=>'<button type="button">'+esc(n)+'</button>').join('');

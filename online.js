@@ -198,6 +198,12 @@ async function onlineHistory(all = false) {
 
 /* Thống kê lớp (quản trị): số liệu chung, rồi chọn xem theo đề (ai đã làm) hoặc từng lượt làm */
 let statsTab = 'exam';
+function recordHtml(name, score, subject, sub) {
+  const n = Number(score) || 0, tier = n >= 8 ? 'high' : n >= 5 ? 'mid' : 'low';
+  return '<div class="rec"><div class="rec-name"><strong>' + showName(name) + '</strong><span>' + esc(subject) + '</span></div>' +
+    '<div class="rec-score ' + tier + '"><b>' + n.toFixed(1) + '</b><i>/ 10</i></div><small>' + sub + '</small></div>';
+}
+const allRecords = rows => rows.slice().reverse().map(r => recordHtml(r.name, r.score, r.subject, esc(r.title) + ' · ' + esc(r.mode) + ' · ' + esc(fmtDate(r.date)))).join('') || '<div class="card">Chưa có kết quả.</div>';
 function byExamHtml(rows) {
   const byExam = {};
   rows.forEach(r => { (byExam[r.title] = byExam[r.title] || []).push(r); });
@@ -210,7 +216,7 @@ function byExamHtml(rows) {
       if (String(r.date) > p.last) p.last = String(r.date);
     });
     const names = Object.keys(people).sort((a, b) => a.localeCompare(b, 'vi'));
-    const lines = names.map(n => '<div class="review"><strong>' + showName(n) + '</strong> · làm ' + people[n].n + ' lần · điểm cao nhất ' + people[n].best.toFixed(1) + ' · gần nhất ' + esc(fmtDate(people[n].last)) + '</div>').join('');
+    const lines = names.map(n => recordHtml(n, people[n].best, list[0].subject, 'làm ' + people[n].n + ' lần · gần nhất ' + esc(fmtDate(people[n].last)))).join('');
     return '<div class="card section"><span class="tag">' + esc(list[0].subject) + '</span><h3>' + esc(title) + '</h3><p class="muted">' + list.length + ' lượt làm · ' + names.length + ' học viên</p>' + lines + '</div>';
   }).join('') || '<div class="card section">Chưa có ai làm bài.</div>';
 }
@@ -218,9 +224,9 @@ function drawStats(el, rows) {
   const names = new Set(rows.map(r => r.name)).size;
   const avg = rows.length ? (rows.reduce((s, r) => s + Number(r.score), 0) / rows.length).toFixed(2) : '—';
   const tab = (k, label) => '<button type="button" data-tab="' + k + '" class="' + (statsTab === k ? 'primary' : '') + '">' + label + '</button>';
-  el.innerHTML = '<div class="grid"><div class="card">Lượt làm <h2>' + rows.length + '</h2></div><div class="card">Học viên <h2>' + names + '</h2></div><div class="card">Điểm trung bình <h2>' + avg + '</h2></div></div>' +
+  el.innerHTML = '<div class="grid stat-top"><div class="card">Lượt làm <h2>' + rows.length + '</h2></div><div class="card">Học viên <h2>' + names + '</h2></div><div class="card stat-key">Điểm trung bình <h2>' + avg + '</h2></div></div>' +
     '<div class="actions">' + tab('exam', 'Theo đề: ai đã làm') + tab('all', 'Tất cả lượt làm') + '</div>' +
-    '<section class="section">' + (statsTab === 'exam' ? byExamHtml(rows) : resultCards(rows)) + '</section>';
+    '<section class="section">' + (statsTab === 'exam' ? byExamHtml(rows) : '<div class="card">' + allRecords(rows) + '</div>') + '</section>';
   el.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { statsTab = b.dataset.tab; drawStats(el, rows); });
 }
 

@@ -2,3 +2,12 @@
 #exam-list{list-style:none;margin:0;padding:0}
 #exam-list li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
 .katex-display{overflow-x:auto;overflow-y:hidden}
+
+.exam-figure{margin:14px 0;text-align:center}
+.exam-figure img,.exam-image-item img{max-width:100%;height:auto;border-radius:10px}
+.exam-figure img{max-height:520px;object-fit:contain}
+.exam-image-editor{padding:14px;margin:12px 0;border:1px solid var(--line);border-radius:12px}
+.exam-image-editor label{display:block;margin:8px 0}
+.exam-image-list{display:flex;flex-wrap:wrap;gap:10px}
+.exam-image-item{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px;border:1px solid var(--line);border-radius:10px}
+.exam-image-item img{width:110px;height:80px;object-fit:contain}

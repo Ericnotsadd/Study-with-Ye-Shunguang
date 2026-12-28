@@ -32,7 +32,7 @@ function watchExams(){
   dropCloud();
   cloudExams=snap.docs.map(d=>{
    const text=d.data().text;
-   try{return {...parseExam(text,'cloud:'+d.id),cloud:d.id,text,date:d.data().date};}
+   try{return {...withExamImages(parseExam(text,'cloud:'+d.id),d.data().images),cloud:d.id,text,date:d.data().date};}
    catch(e){console.warn('Đề lỗi',d.id,e.message);return null;}
   }).filter(Boolean).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
   if(page==='home'||page==='subject')render();
@@ -44,7 +44,7 @@ function watchExams(){
 function drawExamList(){
  const list=root.querySelector('#exam-list');if(!list)return;
  list.innerHTML=cloudExams.map(e=>'<li><span><strong>'+esc(e.title)+'</strong> <small>'+esc(e.subject)+' · '+e.qs.length+' câu</small></span><span><button type="button" data-edit="'+esc(e.cloud)+'">Sửa</button> <button type="button" data-del="'+esc(e.cloud)+'">Xóa</button></span></li>').join('')||'<li class="muted">Chưa có đề nào đăng trên web.</li>';
- list.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{draftId=b.dataset.edit;draft=cloudExams.find(e=>e.cloud===draftId).text;render();scrollTo(0,0);});
+ list.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{draftId=b.dataset.edit;draft=cloudExams.find(e=>e.cloud===draftId).text;draftImages=copyExamImages(cloudExams.find(e=>e.cloud===draftId).images);render();scrollTo(0,0);});
  list.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{
   if(!confirm('Xóa đề này?'))return;
   try{await fbDb().collection(F_EXAM).doc(b.dataset.del).delete();if(draftId===b.dataset.del)draftId='';}
@@ -59,21 +59,25 @@ function uploadPage(box){
  let timer;
  const preview=()=>{
   let e;
-  try{e=parseExam(area.value,'đề');}
+  try{e=withExamImages(parseExam(area.value,'đề'),draftImages);}
   catch(x){$('#exam-preview').innerHTML='<p class="error">'+esc(x.message)+'</p>';return null;}
-  $('#exam-preview').innerHTML='<h3>'+esc(e.title)+'</h3><p class="muted">'+esc(e.subject)+' · '+e.minutes+' phút · '+e.qs.length+' câu</p>'+e.qs.map((q,i)=>'<div class="review"><strong>Câu '+(i+1)+'</strong><p>'+esc(q.text)+'</p>'+(q.options||[]).map((o,j)=>'<p>'+(j===q.correct?'✅ ':'')+String.fromCharCode(65+j)+'. '+esc(o)+'</p>').join('')+(q.statements||[]).map(s=>'<p>'+esc(s.text)+' — <b>'+(s.correct?'Đúng':'Sai')+'</b></p>').join('')+(q.type==='[SHORT]'?'<p>Đáp án: '+esc(q.answer)+'</p>':'')+(q.explain?'<small>'+esc(q.explain)+'</small>':'')+'</div>').join('');
+  $('#exam-preview').innerHTML='<h3>'+esc(e.title)+'</h3><p class="muted">'+esc(e.subject)+' · '+e.minutes+' phút · '+e.qs.length+' câu</p>'+e.qs.map((q,i)=>'<div class="review"><strong>Câu '+(i+1)+'</strong><p>'+esc(q.text)+'</p>'+examImageHtml(q)+(q.options||[]).map((o,j)=>'<p>'+(j===q.correct?'✅ ':'')+String.fromCharCode(65+j)+'. '+esc(o)+'</p>').join('')+(q.statements||[]).map(s=>'<p>'+esc(s.text)+' — <b>'+(s.correct?'Đúng':'Sai')+'</b></p>').join('')+(q.type==='[SHORT]'?'<p>Đáp án: '+esc(q.answer)+'</p>':'')+(q.explain?'<small>'+esc(q.explain)+'</small>':'')+'</div>').join('');
   return e;
  };
+ mountExamImages(box,()=>{note.textContent='';preview();});
  area.oninput=()=>{draft=area.value;note.textContent='';clearTimeout(timer);timer=setTimeout(preview,400);};
- $('input[type=file]').onchange=async e=>{const file=e.target.files[0];if(!file)return;area.value=await file.text();draftId='';save.textContent='Đăng đề';area.oninput();};
- $('#exam-new').onclick=()=>{draft='';draftId='';render();};
+ $('input[type=file]').onchange=async e=>{const file=e.target.files[0];if(!file)return;area.value=await file.text();draftId='';draftImages={};save.textContent='Đăng đề';area.oninput();};
+ $('#exam-new').onclick=()=>{draft='';draftId='';draftImages={};render();};
  save.onclick=async()=>{
   if(!preview()){note.textContent='Đề còn lỗi, xem ở khung xem trước.';return;}
   save.disabled=true;
   try{
    if(!isRealAdmin())throw Error('Cần đăng nhập admin bằng mật khẩu.');
+   const exam=parseExam(area.value,'đề');
+   if(Object.keys(draftImages).some(k=>Number(k)>exam.qs.length))throw Error('Có ảnh gắn với số câu không còn trong đề.');
+   if(new TextEncoder().encode(area.value+JSON.stringify(draftImages)).length>900000)throw Error('Đề và ảnh vượt giới hạn lưu trữ. Hãy giảm số ảnh.');
    const id=draftId||crypto.randomUUID(),old=cloudExams.find(e=>e.cloud===id);
-   await fbDb().collection(F_EXAM).doc(id).set({text:area.value,date:old?old.date:new Date().toISOString()});
+   await fbDb().collection(F_EXAM).doc(id).set({text:area.value,images:copyExamImages(draftImages),date:old?old.date:new Date().toISOString()});
    draftId=id;save.textContent='Lưu thay đổi';note.textContent='Đã lưu. Đề đã có trong Thư viện đề.';
   }catch(x){note.textContent='Không lưu được: '+(x.code||x.message);}
   save.disabled=false;
@@ -92,3 +96,72 @@ render=function(){
  side.insertBefore(b,side.querySelector('small'));
  if(page==='upload')uploadPage(root.querySelector('.main'));
 };
+
+/* Hình theo số câu. Lưu cùng đề dưới dạng JPEG đã nén. */
+let draftImages={};
+const copyExamImages=images=>JSON.parse(JSON.stringify(images||{}));
+function withExamImages(exam,images){
+ const map=copyExamImages(images);
+ exam.images=map;
+ exam.qs.forEach((q,i)=>{q.images=Array.isArray(map[i+1])?map[i+1]:[];});
+ return exam;
+}
+function examImageHtml(q){
+ return (q.images||[]).filter(x=>typeof x==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(x))
+  .map((x,i)=>'<figure class="exam-figure"><img src="'+x+'" alt="Hình minh họa '+(i+1)+'" loading="lazy"></figure>').join('');
+}
+function examImageSize(map){return JSON.stringify(map).length;}
+function compressExamImage(file){
+ return new Promise((resolve,reject)=>{
+  const url=URL.createObjectURL(file),img=new Image();
+  img.onload=()=>{
+   try{
+    const scale=Math.min(1,1400/Math.max(img.width,img.height));
+    const canvas=document.createElement('canvas');
+    canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));
+    const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.drawImage(img,0,0,canvas.width,canvas.height);
+    let data='',quality=.85;
+    do{data=canvas.toDataURL('image/jpeg',quality);quality-=.1;}while(data.length>180000&&quality>=.35);
+    if(data.length>180000)throw Error('Ảnh vẫn quá lớn. Hãy giảm kích thước ảnh.');
+    resolve(data);
+   }catch(e){reject(e);}finally{URL.revokeObjectURL(url);}
+  };
+  img.onerror=()=>{URL.revokeObjectURL(url);reject(Error('Không đọc được ảnh.'));};
+  img.src=url;
+ });
+}
+function mountExamImages(box,refresh){
+ const area=box.querySelector('#exam-text');
+ const panel=document.createElement('section');panel.className='exam-image-editor';
+ panel.innerHTML='<h3>Ảnh minh họa</h3><p class="muted">Chọn số câu rồi thêm ảnh. Khi đổi thứ tự câu, hãy cập nhật ảnh tương ứng.</p><label>Số câu<input type="number" min="1" value="1" class="exam-image-index"></label><label>Chọn ảnh<input type="file" accept="image/png,image/jpeg,image/webp" multiple></label><p class="exam-image-status" role="status"></p><div class="exam-image-list"></div>';
+ area.closest('label').after(panel);
+ const index=panel.querySelector('input[type=number]'),input=panel.querySelector('input[type=file]'),status=panel.querySelector('.exam-image-status'),list=panel.querySelector('.exam-image-list');
+ function draw(){
+  list.innerHTML='';
+  Object.keys(draftImages).sort((a,b)=>Number(a)-Number(b)).forEach(k=>{
+   (draftImages[k]||[]).forEach((data,i)=>{
+    const row=document.createElement('div');row.className='exam-image-item';
+    row.innerHTML='<img alt=""><span>Câu '+esc(k)+'</span><button type="button">Xóa</button>';
+    row.querySelector('img').src=data;
+    row.querySelector('button').onclick=()=>{draftImages[k].splice(i,1);if(!draftImages[k].length)delete draftImages[k];draw();refresh();};
+    list.append(row);
+   });
+  });
+ }
+ input.onchange=async()=>{
+  const files=[...input.files];input.value='';
+  if(!files.length)return;
+  try{
+   const n=Number(index.value),exam=parseExam(area.value,'đề');
+   if(!Number.isInteger(n)||n<1||n>exam.qs.length)throw Error('Số câu phải nằm trong đề hiện tại.');
+   input.disabled=true;box.querySelector('#exam-save').disabled=true;status.textContent='Đang xử lý ảnh…';
+   const next=copyExamImages(draftImages);
+   next[n]=next[n]||[];
+   for(const f of files)next[n].push(await compressExamImage(f));
+   if(examImageSize(next)>700000)throw Error('Tổng ảnh quá lớn. Hãy xóa bớt ảnh.');
+   draftImages=next;status.textContent='Đã thêm ảnh. Nhấn Đăng đề để lưu.';draw();refresh();
+  }catch(e){status.textContent=e.message;}finally{input.disabled=false;box.querySelector('#exam-save').disabled=false;}
+ };
+ draw();
+}

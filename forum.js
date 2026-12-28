@@ -48,9 +48,9 @@ function profilePage(box){
 
 function forumPage(box){
  unsub?.();unsub=null;
- box.innerHTML='<h1>Diễn đàn</h1><div class="actions"><button data-t="posts">Đăng bài</button><button data-t="chat">Chat</button></div><section></section>';
+ box.innerHTML='<div class="forum-frame"><h1><span class="forum-quote" aria-hidden="true">“</span> Diễn đàn</h1><div class="actions"><button data-t="posts">Đăng bài</button><button data-t="chat">Chat</button></div><section></section><div class="forum-quote-end" aria-hidden="true">”</div></div>';
  box.querySelectorAll('[data-t]').forEach(b=>{if(b.dataset.t===forumTab)b.className='primary';b.onclick=()=>{forumTab=b.dataset.t;forumPage(box);};});
- (forumTab==='posts'?postsView:chatView)(box.querySelector('section'));
+ (forumTab==='posts'?postsView:chatView)(box.querySelector('.forum-frame > section'));
 }
 
 function postsView(el){

@@ -57,3 +57,44 @@
 @keyframes fx-drift{to{transform:scale(1.025)}}
 @keyframes fx-grow{from{width:0}}
 
+
+/* Dấu ngoặc của diễn đàn */
+.forum-quote,.forum-quote-end{
+ color:var(--rose,#a43a52);
+ font-family:Georgia,serif;
+ font-weight:700;
+ line-height:1;
+ user-select:none;
+}
+.forum-quote{display:inline-block;font-size:clamp(48px,7vw,88px);vertical-align:-.32em}
+.forum-quote-end{text-align:right;font-size:clamp(48px,7vw,88px);height:.7em;padding-right:12px}
+.forum-frame{min-width:0}
+
+/* Phản hồi khi thẻ xuất hiện và khi người dùng tương tác */
+.fx :is(.card,.board,.subject-card,.post,.qcard,.option,.msg,.tet-banner){
+ animation:sg-card-in .38s cubic-bezier(.2,.75,.25,1) backwards;
+ transition:box-shadow .22s ease,border-color .22s ease,translate .22s ease,background-color .22s ease;
+}
+.fx .forum-frame .post:nth-child(2){animation-delay:40ms}
+.fx .forum-frame .post:nth-child(3){animation-delay:80ms}
+.fx .forum-frame .post:nth-child(4){animation-delay:120ms}
+@media(hover:hover) and (pointer:fine){
+ .fx :is(.card,.board,.subject-card,.post,.qcard,.option):hover{
+  translate:0 -2px;
+  border-color:var(--rose,#a43a52);
+  box-shadow:0 8px 22px #30283220;
+ }
+}
+.fx :is(.card,.post,.option):focus-within{border-color:var(--rose,#a43a52)}
+.fx :is(button,a,input,select,textarea,summary):focus-visible{
+ outline:2px solid var(--rose,#a43a52);outline-offset:3px;
+}
+.fx .forum-quote,.fx .forum-quote-end{animation:sg-quote-in .65s ease-out backwards}
+@keyframes sg-card-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes sg-quote-in{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){
+ .fx *, .fx *::before,.fx *::after{
+  animation-duration:.01ms!important;animation-iteration-count:1!important;
+  transition-duration:.01ms!important;scroll-behavior:auto!important;
+ }
+}

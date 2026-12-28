@@ -95,3 +95,14 @@ html.fx::after{animation:cloud-drift 48s ease-in-out -24s infinite alternate-rev
 /* nền riêng cho chế độ sáng; chế độ tối giữ hình cũ */
 :root:not([data-theme="dark"]) body::before{background:linear-gradient(rgba(255,246,234,.56),rgba(255,235,224,.56)),url('assets/background-light.jpg') center/cover no-repeat}
 @media(max-width:760px){:root:not([data-theme="dark"]) body::before{background-position:center,42% center}}
+
+/* đèn lồng dịu lại ở chế độ tối, thêm viền vàng đồng */
+:root[data-theme="dark"] .lantern{filter:saturate(.72) brightness(.9);border:1px solid #c59a52;box-shadow:0 4px 12px #0006}
+
+/* nút trong khung chào mừng lún nhẹ khi bấm */
+.hero .actions button{transition:transform .12s}
+.hero .actions button:not(:disabled):active{transform:scale(.97)!important}
+
+/* vạch mảnh ở mép trên khi chuyển mục */
+#nav-bar{position:fixed;left:0;top:0;width:100%;height:2px;z-index:60;pointer-events:none;opacity:0;transform-origin:left;background:linear-gradient(90deg,#c8161d,#f2c14e)}
+:root[data-theme="dark"] #nav-bar{background:linear-gradient(90deg,#7cc9bb,#e6cd8a)}

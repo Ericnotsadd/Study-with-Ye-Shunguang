@@ -75,3 +75,38 @@ themeBtn.onclick=()=>{
  change.ready.then(()=>html.animate({clipPath:['circle(0px at '+x+'px '+y+'px)','circle('+r+'px at '+x+'px '+y+'px)']},{duration:700,easing:'cubic-bezier(.4,0,.2,1)',pseudoElement:'::view-transition-new(root)'})).catch(()=>{});
  change.finished.finally(()=>{themeBusy=false;});
 };
+
+/* câu chào đổi theo số bài đã làm và điểm cao nhất của từng đề */
+function heroLine(){
+ const best=bestScores(),total=exams.length;
+ const done=exams.filter(e=>best[e.title]!==undefined).length,good=exams.filter(e=>best[e.title]>=8).length;
+ if(!total)return '';
+ if(good===total)return 'Every exam at 8 or higher. Eric\'s wife is proud of you!';
+ if(done===total)return 'All exams done! Retry the ones below 8 to finish the set.';
+ if(good)return good+(good>1?' exams':' exam')+' at 8 or higher. Keep it going!';
+ if(done)return 'Nice start: '+done+'/'+total+' done. Aim for your first 8!';
+ return 'Good luck! Eric\'s wife will help you if you need help.';
+}
+function heroText(){
+ const p=root.querySelector('.hero p');
+ if(!p||homeRows.state!=='ok')return;
+ const line=heroLine();
+ if(line)p.textContent=line+' For the best and smoothest practice experience, we recommend using a desktop or laptop!';
+}
+const textFill=fillHome;
+fillHome=function(){textFill();heroText();};
+
+/* vạch chạy ngang khi đổi mục hoặc đổi môn */
+const navBar=document.createElement('div');navBar.id='nav-bar';navBar.setAttribute('aria-hidden','true');document.body.append(navBar);
+let navKey='';
+const navRender=render;
+render=function(){
+ navRender();
+ const key=page==='subject'?'subject:'+subjectNow:page;
+ if(key===navKey)return;
+ const first=!navKey;navKey=key;
+ if(first||page==='quiz'||!document.documentElement.classList.contains('fx'))return;
+ navBar.getAnimations().forEach(a=>a.cancel());
+ navBar.animate([{opacity:1,transform:'scaleX(0)'},{opacity:1,transform:'scaleX(.8)',offset:.6},{opacity:1,transform:'scaleX(1)',offset:.85},{opacity:0,transform:'scaleX(1)'}],{duration:700,easing:'ease-out'});
+};
+if(user&&page!=='quiz')render();

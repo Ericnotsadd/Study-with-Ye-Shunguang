@@ -98,23 +98,47 @@
   transition-duration:.01ms!important;scroll-behavior:auto!important;
  }
 }
-/* Khoảng cách riêng giữa dấu ngoặc và nội dung bài */
-.post-quotation{
- display:flex;
- flex-direction:column;
- align-items:stretch;
- gap:12px;
- padding:4px 8px;
+/* Căn giữa bài đăng; ngoặc nằm cạnh dòng đầu và dòng cuối */
+.post:has(.post-quotation){
+ box-sizing:border-box;
+ width:100%;
+ max-width:900px;
+ margin:18px auto;
 }
-.post-quotation .pre{margin:0;min-width:0}
+.post-quotation{
+ display:grid;
+ grid-template-columns:clamp(24px,4vw,48px) minmax(0,1fr) clamp(24px,4vw,48px);
+ align-items:start;
+ gap:clamp(10px,2vw,22px);
+ padding:18px clamp(4px,1vw,14px);
+ margin:12px 0 8px;
+}
+.post-quotation .pre{
+ grid-column:2;
+ grid-row:1;
+ margin:0;
+ min-width:0;
+ line-height:1.75;
+ overflow-wrap:anywhere;
+}
 .post-quote-open,.post-quote-close{
  position:static;
- display:block;
- width:max-content;
- height:.9em;
- line-height:1;
+ grid-row:1;
+ width:auto;
+ height:auto;
+ margin:0;
+ line-height:.85;
+ font-size:clamp(36px,4vw,58px);
  transform:none;
- flex:none;
+ text-align:center;
 }
-.post-quote-open{align-self:flex-start;margin:0 0 8px}
-.post-quote-close{align-self:flex-end;margin:8px 0 0}
+.post-quote-open{grid-column:1;align-self:start}
+.post-quote-close{grid-column:3;align-self:end}
+@media(max-width:560px){
+ .post-quotation{
+  grid-template-columns:22px minmax(0,1fr) 22px;
+  gap:8px;
+  padding:12px 0;
+ }
+ .post-quote-open,.post-quote-close{font-size:36px}
+}

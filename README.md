@@ -50,7 +50,11 @@ Lưu ý: kết quả lưu trước khi đổi quy tắc có thể không có mã
 
 ## Thêm đề
 
-Tạo file `.txt` theo mẫu `toan1.txt`, rồi ghi tên file vào `exams.json`.
+Xem cấu trúc trong `mau-de.txt`. Đăng đề tại mục **Đăng đề** (tài khoản quản trị): chọn file `.txt`, rồi chọn ảnh.
+
+- **Ảnh:** dòng `IMAGE: hinh1` trong một câu sẽ lấy ảnh tên `hinh1.png`, `.jpg` hoặc `.webp`. Không phân biệt chữ hoa, chữ thường.
+- **Trộn câu:** mặc định trộn mỗi lượt làm, chỉ đổi chỗ các câu cùng loại. Thêm `SHUFFLE: NO` ở đầu đề để tắt.
+- **Dung lượng:** tổng ảnh của một đề tối đa khoảng 700 KB sau khi nén.
 
 ## Lưu ý
 

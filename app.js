@@ -4,6 +4,18 @@ let user=localStorage.getItem('sg-name')||'', exams=[], page=user?'home':'login'
 /* chú thích hiển thị cho tài khoản quản trị, không đổi tên được lưu */
 const showName=n=>esc(n)+(n===CONFIG.ADMIN?' (Admin - Er!cN0tSadd)':'');
 const historyKey=()=> 'sg-results-'+user.toLocaleLowerCase('vi');
+/* mã ảnh = tên tệp bỏ đuôi, không phân biệt hoa thường */
+const imageCode=s=>String(s).normalize('NFC').trim().toLowerCase().replace(/\.(jpe?g|png|webp)$/,'');
+/* trộn câu cho mỗi lượt làm; chỉ đổi chỗ các câu cùng loại nên thứ tự các phần được giữ nguyên */
+function shuffleExam(exam){
+ if(!exam.shuffle)return exam;
+ const qs=exam.qs.slice();
+ ['[MC]','[TF]','[SHORT]'].forEach(type=>{
+  const spots=qs.map((q,i)=>q.type===type?i:-1).filter(i=>i>=0);
+  for(let i=spots.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)),a=spots[i],b=spots[j];[qs[a],qs[b]]=[qs[b],qs[a]];}
+ });
+ return {...exam,qs};
+}
 function parseExam(text,file){
  /* bỏ mọi dòng trống rồi tách câu theo dòng [MC], [TF], [SHORT], nên đề cách dòng thế nào cũng đọc được */
  const rows=text.replace(/^\uFEFF/,'').split(/\r?\n|\r/).map(s=>s.trim()).filter(Boolean);
@@ -12,16 +24,20 @@ function parseExam(text,file){
  const qs=blocks.map((block,index)=>{
   let lines=block.split('\n').map(s=>s.trim()).filter(Boolean), type=(lines.shift()||'').toUpperCase();
   if(!['[MC]','[TF]','[SHORT]'].includes(type))throw Error(file+' · Sai loại câu '+(index+1));
-  let answer='',explain='', body=[];
-  lines.forEach(l=>{if(/^ANSWER:/i.test(l))answer=l.slice(7).trim();else if(/^EXPLAIN:/i.test(l))explain=l.slice(8).trim();else body.push(l);});
-  let q={type,text:body.shift()||'',answer,explain};
+  let answer='',explain='', body=[], imageCodes=[];
+  lines.forEach(l=>{const img=l.normalize('NFC').match(/^(?:IMAGE|ẢNH)\s*:\s*(.*)$/i);
+   if(img)imageCodes.push(...img[1].split(/[,;]/).map(imageCode).filter(Boolean));
+   else if(/^ANSWER:/i.test(l))answer=l.slice(7).trim();else if(/^EXPLAIN:/i.test(l))explain=l.slice(8).trim();else body.push(l);});
+  /* câu chỉ có ảnh: dòng đầu đã là phương án hoặc mệnh đề thì không lấy làm nội dung câu */
+  const noStem=imageCodes.length&&(type==='[MC]'?/^A[.)]/i.test(body[0]||''):type==='[TF]'&&/\|\s*(Đ|S|Đúng|Sai)$/i.test(body[0]||''));
+  let q={type,text:noStem?'':body.shift()||'',answer,explain,imageCodes};
   if(type==='[MC]'){q.options=body.map(l=>l.replace(/^[A-Z][.)]\s*/i,''));q.correct=answer.toUpperCase().charCodeAt(0)-65;if(q.options.length<2||q.correct<0||q.correct>=q.options.length||answer.length!==1)throw Error('Sai đáp án câu '+(index+1));}
   if(type==='[TF]'){q.statements=body.map(l=>{let m=l.match(/^(.+?)\s*\|\s*(Đ|S|Đúng|Sai)$/i);if(!m)throw Error('Sai mệnh đề câu '+(index+1));return {text:m[1].replace(/^[a-z][.)]\s*/i,''),correct:/^đ/i.test(m[2])};});if(!q.statements.length)throw Error('Thiếu mệnh đề');}
   if(type==='[SHORT]'&&!answer)throw Error('Thiếu đáp án ngắn');
-  if(!q.text)throw Error('Thiếu nội dung câu hỏi');return q;
+  if(!q.text&&!imageCodes.length)throw Error('Thiếu nội dung câu hỏi');return q;
  });
  if(!meta.TITLE||!qs.length)throw Error('Thiếu TITLE hoặc câu hỏi');
- return {id:file,title:meta.TITLE,subject:meta.SUBJECT||'Khác',minutes:Math.max(1,Number(meta.MINUTES)||15),qs};
+ return {id:file,title:meta.TITLE,subject:meta.SUBJECT||'Khác',minutes:Math.max(1,Number(meta.MINUTES)||15),shuffle:!/^(no|off|không|khong)$/i.test((meta.SHUFFLE||'').normalize('NFC')),qs};
 }
 async function load(){
  /* file đề thiếu hoặc lỗi thì bỏ qua file đó, web vẫn chạy */
@@ -55,7 +71,7 @@ async function start(mode){
  if(mode==='exam'&&!confirm('Thi thật có đồng hồ đếm ngược, hết giờ bài sẽ tự nộp. Rời tab hoặc thoát toàn màn hình đến lần thứ 2, hoặc không bấm Tiếp tục thi trong 5 giây, thì bài thi bị hủy.\n\nNên tắt Brave Shields hoặc trình chặn quảng cáo cho trang này để web hoạt động ổn định. Bắt đầu?'))return;
  events=[];wasHidden=false;lastDeparture=0;
  if(mode==='exam')enterFullscreen();
- let e=exams[activeIndex];active={exam:e,mode,index:0,answers:[],end:mode==='exam'?Date.now()+e.minutes*60000:null};page='quiz';render();
+ let e=exams[activeIndex];active={exam:shuffleExam(e),mode,index:0,answers:[],end:mode==='exam'?Date.now()+e.minutes*60000:null};page='quiz';render();
  if(active.end)timer=setInterval(tick,500);
 }
 /* Giám sát thi thật: ghi nhận rời tab và thoát toàn màn hình */

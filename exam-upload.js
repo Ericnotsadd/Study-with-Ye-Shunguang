@@ -61,12 +61,13 @@ function uploadPage(box){
   let e;
   try{e=withExamImages(parseExam(area.value,'đề'),draftImages);}
   catch(x){$('#exam-preview').innerHTML='<p class="error">'+esc(x.message)+'</p>';return null;}
-  $('#exam-preview').innerHTML='<h3>'+esc(e.title)+'</h3><p class="muted">'+esc(e.subject)+' · '+e.minutes+' phút · '+e.qs.length+' câu</p>'+e.qs.map((q,i)=>'<div class="review"><strong>Câu '+(i+1)+'</strong><p>'+esc(q.text)+'</p>'+examImageHtml(q)+(q.options||[]).map((o,j)=>'<p>'+(j===q.correct?'✅ ':'')+String.fromCharCode(65+j)+'. '+esc(o)+'</p>').join('')+(q.statements||[]).map(s=>'<p>'+esc(s.text)+' — <b>'+(s.correct?'Đúng':'Sai')+'</b></p>').join('')+(q.type==='[SHORT]'?'<p>Đáp án: '+esc(q.answer)+'</p>':'')+(q.explain?'<small>'+esc(q.explain)+'</small>':'')+'</div>').join('');
+  syncImages(e);
+  $('#exam-preview').innerHTML='<h3>'+esc(e.title)+'</h3><p class="muted">'+esc(e.subject)+' · '+e.minutes+' phút · '+e.qs.length+' câu · '+(e.shuffle?'có trộn câu':'không trộn')+'</p>'+e.qs.map((q,i)=>'<div class="review"><strong>Câu '+(i+1)+'</strong><p>'+esc(q.text)+'</p>'+examImageHtml(q)+(q.missing.length?'<p class="error">Chưa có ảnh: '+esc(q.missing.join(', '))+'</p>':'')+(q.options||[]).map((o,j)=>'<p>'+(j===q.correct?'✅ ':'')+String.fromCharCode(65+j)+'. '+esc(o)+'</p>').join('')+(q.statements||[]).map(s=>'<p>'+esc(s.text)+' — <b>'+(s.correct?'Đúng':'Sai')+'</b></p>').join('')+(q.type==='[SHORT]'?'<p>Đáp án: '+esc(q.answer)+'</p>':'')+(q.explain?'<small>'+esc(q.explain)+'</small>':'')+'</div>').join('');
   return e;
  };
- mountExamImages(box,()=>{note.textContent='';preview();});
+ const syncImages=mountExamImages(box,()=>{note.textContent='';preview();});
  area.oninput=()=>{draft=area.value;note.textContent='';clearTimeout(timer);timer=setTimeout(preview,400);};
- $('input[type=file]').onchange=async e=>{const file=e.target.files[0];if(!file)return;area.value=await file.text();draftId='';draftImages={};save.textContent='Đăng đề';area.oninput();};
+ $('input[type=file]').onchange=async e=>{const file=e.target.files[0];if(!file)return;area.value=await file.text();draftId='';draftImages=codedImages(draftImages);save.textContent='Đăng đề';area.oninput();};
  $('#exam-new').onclick=()=>{draft='';draftId='';draftImages={};render();};
  save.onclick=async()=>{
   if(!preview()){note.textContent='Đề còn lỗi, xem ở khung xem trước.';return;}
@@ -74,10 +75,15 @@ function uploadPage(box){
   try{
    if(!isRealAdmin())throw Error('Cần đăng nhập admin bằng mật khẩu.');
    const exam=parseExam(area.value,'đề');
-   if(Object.keys(draftImages).some(k=>Number(k)>exam.qs.length))throw Error('Có ảnh gắn với số câu không còn trong đề.');
-   if(new TextEncoder().encode(area.value+JSON.stringify(draftImages)).length>900000)throw Error('Đề và ảnh vượt giới hạn lưu trữ. Hãy giảm số ảnh.');
+   const missing=[...new Set(withExamImages(exam,draftImages).qs.flatMap(q=>q.missing))];
+   if(missing.length)throw Error('Còn thiếu ảnh: '+missing.join(', '));
+   /* chỉ lưu ảnh mà đề có dùng */
+   const used=new Set(exam.qs.flatMap(q=>q.imageCodes.map(c=>'@'+c)));
+   const images=Object.fromEntries(Object.entries(copyExamImages(draftImages)).filter(([k])=>!k.startsWith('@')||used.has(k)));
+   if(Object.keys(images).some(k=>Number(k)>exam.qs.length))throw Error('Có ảnh gắn với số câu không còn trong đề.');
+   if(new TextEncoder().encode(area.value+JSON.stringify(images)).length>900000)throw Error('Đề và ảnh vượt giới hạn lưu trữ. Hãy giảm số ảnh.');
    const id=draftId||crypto.randomUUID(),old=cloudExams.find(e=>e.cloud===id);
-   await fbDb().collection(F_EXAM).doc(id).set({text:area.value,images:copyExamImages(draftImages),date:old?old.date:new Date().toISOString()});
+   await fbDb().collection(F_EXAM).doc(id).set({text:area.value,images,date:old?old.date:new Date().toISOString()});
    draftId=id;save.textContent='Lưu thay đổi';note.textContent='Đã lưu. Đề đã có trong Thư viện đề.';
   }catch(x){note.textContent='Không lưu được: '+(x.code||x.message);}
   save.disabled=false;
@@ -100,10 +106,16 @@ render=function(){
 /* Hình theo số câu. Lưu cùng đề dưới dạng JPEG đã nén. */
 let draftImages={};
 const copyExamImages=images=>JSON.parse(JSON.stringify(images||{}));
+const codedImages=map=>Object.fromEntries(Object.entries(map||{}).filter(([k])=>k.startsWith('@')));
+/* khóa "@mã" là ảnh gắn theo tên tệp, khóa số là ảnh gắn theo số câu */
 function withExamImages(exam,images){
  const map=copyExamImages(images);
  exam.images=map;
- exam.qs.forEach((q,i)=>{q.images=Array.isArray(map[i+1])?map[i+1]:[];});
+ exam.qs.forEach((q,i)=>{
+  const codes=q.imageCodes||[];
+  q.images=[...(Array.isArray(map[i+1])?map[i+1]:[]),...codes.map(c=>map['@'+c]).filter(Boolean)];
+  q.missing=codes.filter(c=>!map['@'+c]);
+ });
  return exam;
 }
 function examImageHtml(q){
@@ -111,57 +123,84 @@ function examImageHtml(q){
   .map((x,i)=>'<figure class="exam-figure"><img src="'+x+'" alt="Hình minh họa '+(i+1)+'" loading="lazy"></figure>').join('');
 }
 function examImageSize(map){return JSON.stringify(map).length;}
-function compressExamImage(file){
+/* nén đến khi ảnh không vượt limit ký tự: giảm chất lượng trước, sau đó giảm kích thước */
+function compressExamImage(file,limit=180000){
  return new Promise((resolve,reject)=>{
   const url=URL.createObjectURL(file),img=new Image();
   img.onload=()=>{
    try{
-    const scale=Math.min(1,1400/Math.max(img.width,img.height));
     const canvas=document.createElement('canvas');
-    canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));
-    const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
-    ctx.drawImage(img,0,0,canvas.width,canvas.height);
-    let data='',quality=.85;
-    do{data=canvas.toDataURL('image/jpeg',quality);quality-=.1;}while(data.length>180000&&quality>=.35);
-    if(data.length>180000)throw Error('Ảnh vẫn quá lớn. Hãy giảm kích thước ảnh.');
-    resolve(data);
+    let data='';
+    for(let side=1400;side>=700;side-=175){
+     const scale=Math.min(1,side/Math.max(img.width,img.height));
+     canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));
+     const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+     ctx.drawImage(img,0,0,canvas.width,canvas.height);
+     for(const quality of [.85,.7,.55,.4]){data=canvas.toDataURL('image/jpeg',quality);if(data.length<=limit)return resolve(data);}
+    }
+    throw Error('Ảnh vẫn quá lớn: '+file.name);
    }catch(e){reject(e);}finally{URL.revokeObjectURL(url);}
   };
-  img.onerror=()=>{URL.revokeObjectURL(url);reject(Error('Không đọc được ảnh.'));};
+  img.onerror=()=>{URL.revokeObjectURL(url);reject(Error('Không đọc được ảnh: '+file.name));};
   img.src=url;
  });
 }
+const IMAGE_BUDGET=700000;
 function mountExamImages(box,refresh){
- const area=box.querySelector('#exam-text');
+ const area=box.querySelector('#exam-text'),save=box.querySelector('#exam-save');
  const panel=document.createElement('section');panel.className='exam-image-editor';
- panel.innerHTML='<h3>Ảnh minh họa</h3><p class="muted">Chọn số câu rồi thêm ảnh. Khi đổi thứ tự câu, hãy cập nhật ảnh tương ứng.</p><label>Số câu<input type="number" min="1" value="1" class="exam-image-index"></label><label>Chọn ảnh<input type="file" accept="image/png,image/jpeg,image/webp" multiple></label><p class="exam-image-status" role="status"></p><div class="exam-image-list"></div>';
+ panel.innerHTML='<h3>Ảnh của đề</h3><p class="muted">Trong đề ghi <code>IMAGE: hinh1</code> thì chọn ảnh tên <code>hinh1.png</code> (hoặc .jpg, .webp). Có thể chọn nhiều ảnh một lần. <a href="mau-de.txt" download>Tải tệp đề mẫu</a></p><label>Chọn ảnh theo tên mã<input type="file" id="exam-coded" accept="image/png,image/jpeg,image/webp" multiple></label><details><summary>Gắn theo số câu</summary><label>Số câu<input type="number" min="1" value="1" class="exam-image-index"></label><label>Chọn ảnh<input type="file" id="exam-numbered" accept="image/png,image/jpeg,image/webp" multiple></label></details><p class="exam-image-status" role="status"></p><div class="exam-image-list"></div>';
  area.closest('label').after(panel);
- const index=panel.querySelector('input[type=number]'),input=panel.querySelector('input[type=file]'),status=panel.querySelector('.exam-image-status'),list=panel.querySelector('.exam-image-list');
+ const index=panel.querySelector('.exam-image-index'),status=panel.querySelector('.exam-image-status'),list=panel.querySelector('.exam-image-list');
+ let used=null;
  function draw(){
   list.innerHTML='';
-  Object.keys(draftImages).sort((a,b)=>Number(a)-Number(b)).forEach(k=>{
-   (draftImages[k]||[]).forEach((data,i)=>{
+  Object.keys(draftImages).sort((a,b)=>a.localeCompare(b,'vi',{numeric:true})).forEach(k=>{
+   const coded=k.startsWith('@');
+   (coded?[draftImages[k]]:draftImages[k]||[]).forEach((data,i)=>{
     const row=document.createElement('div');row.className='exam-image-item';
-    row.innerHTML='<img alt=""><span>Câu '+esc(k)+'</span><button type="button">Xóa</button>';
+    row.innerHTML='<img alt=""><span>'+(coded?esc(k.slice(1))+(used&&!used.has(k)?' <small>(đề chưa dùng)</small>':''):'Câu '+esc(k))+'</span><button type="button">Xóa</button>';
     row.querySelector('img').src=data;
-    row.querySelector('button').onclick=()=>{draftImages[k].splice(i,1);if(!draftImages[k].length)delete draftImages[k];draw();refresh();};
+    row.querySelector('button').onclick=()=>{
+     if(coded)delete draftImages[k];
+     else{draftImages[k].splice(i,1);if(!draftImages[k].length)delete draftImages[k];}
+     draw();refresh();
+    };
     list.append(row);
    });
   });
  }
- input.onchange=async()=>{
+ async function add(input,put){
   const files=[...input.files];input.value='';
   if(!files.length)return;
+  input.disabled=save.disabled=true;status.textContent='Đang xử lý ảnh…';
   try{
-   const n=Number(index.value),exam=parseExam(area.value,'đề');
-   if(!Number.isInteger(n)||n<1||n>exam.qs.length)throw Error('Số câu phải nằm trong đề hiện tại.');
-   input.disabled=true;box.querySelector('#exam-save').disabled=true;status.textContent='Đang xử lý ảnh…';
    const next=copyExamImages(draftImages);
-   next[n]=next[n]||[];
-   for(const f of files)next[n].push(await compressExamImage(f));
-   if(examImageSize(next)>700000)throw Error('Tổng ảnh quá lớn. Hãy xóa bớt ảnh.');
-   draftImages=next;status.textContent='Đã thêm ảnh. Nhấn Đăng đề để lưu.';draw();refresh();
-  }catch(e){status.textContent=e.message;}finally{input.disabled=false;box.querySelector('#exam-save').disabled=false;}
- };
+   /* chia phần dung lượng còn lại cho các ảnh đang chọn */
+   const limit=Math.max(45000,Math.min(180000,Math.floor((IMAGE_BUDGET-examImageSize(next))/files.length)-100));
+   const message=await put(next,files,limit);
+   if(examImageSize(next)>IMAGE_BUDGET)throw Error('Tổng ảnh quá lớn. Hãy xóa bớt hoặc cắt nhỏ ảnh.');
+   draftImages=next;status.textContent=message;draw();refresh();
+  }catch(e){status.textContent=e.message;}finally{input.disabled=save.disabled=false;}
+ }
+ panel.querySelector('#exam-coded').onchange=e=>add(e.target,async(next,files,limit)=>{
+  const seen=new Set();
+  for(const f of files){
+   const code=imageCode(f.name.replace(/\.[^.]+$/,''));
+   if(!code||/[,;]/.test(code))throw Error('Tên ảnh không được chứa dấu phẩy hoặc chấm phẩy: '+f.name);
+   if(seen.has(code))throw Error('Có hai ảnh cùng mã: '+code);
+   seen.add(code);
+   next['@'+code]=await compressExamImage(f,limit);
+  }
+  return 'Đã thêm '+files.length+' ảnh. Nhấn nút lưu để đăng.';
+ });
+ panel.querySelector('#exam-numbered').onchange=e=>add(e.target,async(next,files,limit)=>{
+  const n=Number(index.value),exam=parseExam(area.value,'đề');
+  if(!Number.isInteger(n)||n<1||n>exam.qs.length)throw Error('Số câu phải nằm trong đề hiện tại.');
+  next[n]=next[n]||[];
+  for(const f of files)next[n].push(await compressExamImage(f,limit));
+  return 'Đã thêm ảnh. Nhấn nút lưu để đăng.';
+ });
  draw();
+ return exam=>{used=new Set(exam.qs.flatMap(q=>q.imageCodes.map(c=>'@'+c)));draw();};
 }

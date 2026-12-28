@@ -48,9 +48,9 @@ function profilePage(box){
 
 function forumPage(box){
  unsub?.();unsub=null;
- box.innerHTML='<div class="forum-frame"><h1><span class="forum-quote" aria-hidden="true">“</span> Diễn đàn</h1><div class="actions"><button data-t="posts">Đăng bài</button><button data-t="chat">Chat</button></div><section></section><div class="forum-quote-end" aria-hidden="true">”</div></div>';
+ box.innerHTML='<h1>Diễn đàn</h1><div class="actions"><button data-t="posts">Đăng bài</button><button data-t="chat">Chat</button></div><section></section>';
  box.querySelectorAll('[data-t]').forEach(b=>{if(b.dataset.t===forumTab)b.className='primary';b.onclick=()=>{forumTab=b.dataset.t;forumPage(box);};});
- (forumTab==='posts'?postsView:chatView)(box.querySelector('.forum-frame > section'));
+ (forumTab==='posts'?postsView:chatView)(box.querySelector('section'));
 }
 
 function postsView(el){
@@ -64,7 +64,7 @@ function postsView(el){
    const pins=await getPins(),col=(await db()).collection(F_POST);
    const pinned=(await Promise.all(pins.map(id=>col.doc(id).get()))).filter(d=>d.exists).sort((a,b)=>String(b.data().date).localeCompare(String(a.data().date)));
    const docs=[...pinned,...s.docs.filter(d=>!pins.includes(d.id))];
-   list.innerHTML=docs.map(d=>{const p=d.data(),pin=pins.includes(d.id);return '<article class="card post'+(pin?' pinned':'')+'" data-id="'+esc(d.id)+'">'+(pin?'<span class="pin-label">📌 Bài ghim</span>':'')+(isRealAdmin()?'<button type="button" data-pin="'+esc(d.id)+'" data-on="'+(pin?'':'1')+'" style="float:right">'+(pin?'Bỏ ghim':'📌 Ghim')+'</button>':'')+avatar(String(p.name))+' <strong>'+showName(String(p.name))+'</strong> <small>'+esc(new Date(p.date).toLocaleString('vi-VN'))+'</small><p class="pre">'+esc(p.text)+'</p><div class="pics">'+(p.images||[]).slice(0,MAX_IMAGES).map(i=>'<img src="'+safeImg(i)+'" alt="">').join('')+'</div>'+(p.uid===uidNow()||isRealAdmin()?'<button data-del="'+esc(d.id)+'">Xóa bài</button>':'')+'<div class="social"></div></article>';}).join('')||'<p class="muted">Chưa có bài nào.</p>';
+   list.innerHTML=docs.map(d=>{const p=d.data(),pin=pins.includes(d.id);return '<article class="card post'+(pin?' pinned':'')+'" data-id="'+esc(d.id)+'">'+(pin?'<span class="pin-label">📌 Bài ghim</span>':'')+(isRealAdmin()?'<button type="button" data-pin="'+esc(d.id)+'" data-on="'+(pin?'':'1')+'" style="float:right">'+(pin?'Bỏ ghim':'📌 Ghim')+'</button>':'')+avatar(String(p.name))+' <strong>'+showName(String(p.name))+'</strong> <small>'+esc(new Date(p.date).toLocaleString('vi-VN'))+'</small><div class="post-quotation"><span class="post-quote-open" aria-hidden="true">“</span><p class="pre">'+esc(p.text)+'</p><span class="post-quote-close" aria-hidden="true">”</span></div><div class="pics">'+(p.images||[]).slice(0,MAX_IMAGES).map(i=>'<img src="'+safeImg(i)+'" alt="">').join('')+'</div>'+(p.uid===uidNow()||isRealAdmin()?'<button data-del="'+esc(d.id)+'">Xóa bài</button>':'')+'<div class="social"></div></article>';}).join('')||'<p class="muted">Chưa có bài nào.</p>';
    list.querySelectorAll('[data-id]').forEach(a=>social(a.querySelector('.social'),a.dataset.id));
    list.querySelectorAll('[data-pin]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await setPin(b.dataset.pin,!!b.dataset.on);postsView(el);}catch(err){b.disabled=false;b.textContent='Không ghim được: '+(err.code||err.message);}});
    list.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(!confirm('Xóa bài này?'))return;try{await (await db()).collection(F_POST).doc(b.dataset.del).delete();postsView(el);}catch(err){fail(list,err);}});

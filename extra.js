@@ -25,7 +25,7 @@ render=function(){meRender();meCard();};
   x.lineCap='round';
   for(let i=1;i<points.length;i++){
    const a=points[i-1],b=points[i],k=1-(now-b.t)/LIFE;
-   x.strokeStyle=(dark?'rgba(150,245,225,':'rgba(240,184,60,')+(k*.4)+')';x.lineWidth=.5+k*1.2;
+   x.strokeStyle=(dark?'rgba(150,245,225,':'rgba(214,132,0,')+(k*(dark?.4:.75))+')';x.lineWidth=.5+k*(dark?1.2:2.2);
    x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);x.stroke();
   }
   running=points.length>0;

@@ -40,5 +40,7 @@ function first(e){
  play().then(ok=>{if(ok)stopWaiting();});
 }
 audio.addEventListener('playing',stopWaiting);
+/* thử phát ngay khi vào web; trình duyệt chặn thì chờ lần bấm hoặc gõ phím đầu tiên */
+if(!off)play();
 addEventListener('click',first,true);addEventListener('keydown',first,true);
 })();

@@ -8,11 +8,20 @@ document.head.insertAdjacentHTML('beforeend','<style>'+
 /* vệt sáng để thấy đĩa đang quay */
 '#vinyl::after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(transparent 0 40deg,#fff4 60deg,transparent 80deg 220deg,#fff4 240deg,transparent 260deg)}'+
 '#vinyl.on{animation-play-state:running}#vinyl:not(.on){opacity:.65}@keyframes vinyl{to{transform:rotate(360deg)}}'+
-'@media(prefers-reduced-motion:reduce){#vinyl{animation:none}}</style>');
+/* sóng âm, nốt nhạc và bảng tên bài */
+'#vinyl-fx{position:fixed;bottom:25px;right:150px;width:44px;height:44px;z-index:24;pointer-events:none;display:none}#vinyl-fx.on{display:block}'+
+'#vinyl-fx i{position:absolute;inset:0;border:2px solid #f2c14e;border-radius:50%;animation:wave 2s ease-out infinite}#vinyl-fx i+i{animation-delay:1s}'+
+'#vinyl-fx b{position:absolute;left:14px;top:0;color:#f2c14e;font-size:18px;text-shadow:0 1px 3px #0009;animation:note 2.4s ease-out infinite}#vinyl-fx b+b{left:28px;animation-delay:1.2s}'+
+'@keyframes wave{from{opacity:.9;transform:scale(1)}to{opacity:0;transform:scale(1.7)}}@keyframes note{from{opacity:0;transform:translateY(0)}25%{opacity:1}to{opacity:0;transform:translate(-14px,-48px) rotate(-20deg)}}'+
+'#song{position:fixed;bottom:80px;right:14px;z-index:42;padding:10px 16px;border-radius:12px;background:#221a29;color:#fff3d0;border:1px solid #f2c14e;font-size:14px;text-decoration:none;max-width:calc(100vw - 28px);transform:translateX(120%);visibility:hidden;transition:transform .45s,visibility .45s}'+
+'#song.show{transform:none;visibility:visible}</style>');
 const disc=document.createElement('button');disc.type='button';disc.id='vinyl';document.body.append(disc);
+document.body.insertAdjacentHTML('beforeend','<div id="vinyl-fx" aria-hidden="true"><i></i><i></i><b>♪</b><b>♫</b></div><a id="song" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=q3vi8oH7ACM">♫ ZZZ Suibian Temple OST - Theme 2</a>');
+const waves=document.querySelector('#vinyl-fx'),song=document.querySelector('#song');let songTimer=null;
+audio.addEventListener('playing',()=>{song.classList.add('show');clearTimeout(songTimer);songTimer=setTimeout(()=>song.classList.remove('show'),5000);});
 function show(){
  const on=!audio.paused,label=on?'Tắt nhạc nền':'Bật nhạc nền';
- disc.classList.toggle('on',on);disc.title=label;disc.setAttribute('aria-label',label);disc.setAttribute('aria-pressed',on);
+ disc.classList.toggle('on',on);waves.classList.toggle('on',on);if(!on)song.classList.remove('show');disc.title=label;disc.setAttribute('aria-label',label);disc.setAttribute('aria-pressed',on);
 }
 audio.onplay=audio.onpause=show;show();
 const play=()=>audio.play().catch(()=>{});

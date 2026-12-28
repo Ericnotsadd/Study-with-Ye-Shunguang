@@ -13,8 +13,9 @@ document.head.insertAdjacentHTML('beforeend','<style>'+
 '#vinyl-fx i{position:absolute;inset:0;border:2px solid #f2c14e;border-radius:50%;animation:wave 2s ease-out infinite}#vinyl-fx i+i{animation-delay:1s}'+
 '#vinyl-fx b{position:absolute;left:14px;top:0;color:#f2c14e;font-size:18px;text-shadow:0 1px 3px #0009;animation:note 2.4s ease-out infinite}#vinyl-fx b+b{left:28px;animation-delay:1.2s}'+
 '@keyframes wave{from{opacity:.9;transform:scale(1)}to{opacity:0;transform:scale(1.7)}}@keyframes note{from{opacity:0;transform:translateY(0)}25%{opacity:1}to{opacity:0;transform:translate(-14px,-48px) rotate(-20deg)}}'+
-'#song{position:fixed;bottom:80px;right:14px;z-index:42;padding:10px 16px;border-radius:12px;background:#221a29;color:#fff3d0;border:1px solid #f2c14e;font-size:14px;text-decoration:none;max-width:calc(100vw - 28px);transform:translateX(120%);visibility:hidden;transition:transform .45s,visibility .45s}'+
-'#song.show{transform:none;visibility:visible}</style>');
+/* bảng tên nằm dưới đĩa: mép phải neo ở tâm đĩa, mở dần sang trái rồi rút lại vào đĩa */
+'#song{position:fixed;bottom:29px;right:172px;z-index:24;height:36px;line-height:34px;padding:0 32px 0 16px;border-radius:18px 0 0 18px;background:#221a29;color:#fff3d0;border:1px solid #f2c14e;font-size:14px;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(100vw - 186px);clip-path:inset(0 0 0 100%);transform:translateX(30px);visibility:hidden;transition:clip-path .8s ease,transform .8s ease,visibility .8s}'+
+'#song.show{clip-path:inset(0);transform:none;visibility:visible}</style>');
 const disc=document.createElement('button');disc.type='button';disc.id='vinyl';document.body.append(disc);
 document.body.insertAdjacentHTML('beforeend','<div id="vinyl-fx" aria-hidden="true"><i></i><i></i><b>♪</b><b>♫</b></div><a id="song" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=q3vi8oH7ACM">♫ ZZZ Suibian Temple OST - Theme 2</a>');
 const waves=document.querySelector('#vinyl-fx'),song=document.querySelector('#song');let songTimer=null;

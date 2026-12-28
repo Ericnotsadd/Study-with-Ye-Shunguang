@@ -37,15 +37,45 @@ function play(kind){
  if(kind==='slash'){if(!ready(kind,280))return;whoosh();tone(1568,.045,.45,.09);tone(2349,.022,.35,.11);}
  else{if(!ready(kind,110))return;tone(1320,.035,.09);tone(2640,.012,.06);}
 }
+/* khai triển: tiếng trầm bung ra, lưỡi kiếm quét lên và chuỗi ngọc mở dần */
+function deploy(){
+ if(!enabled()||!audio()||!ready('deploy',320))return;
+ const t=ctx.currentTime,o=ctx.createOscillator();
+ o.frequency.setValueAtTime(170,t);o.frequency.exponentialRampToValueAtTime(48,t+.3);envelope(o,.16,t,.34);o.start(t);o.stop(t+.36);
+ whoosh();
+ [523,784,1175,1568,2349].forEach((f,i)=>tone(f,.032,.5,.05+i*.055,'triangle'));
+}
+/* hiệu ứng nhìn: vòng kiếm khí nở từ chỗ bấm, trang mở ra từ giữa */
+function burst(x,y){
+ if(!enabled()||page==='quiz')return;
+ const layer=(css,frames,ms)=>{const d=document.createElement('div');d.setAttribute('aria-hidden','true');d.style.cssText='position:fixed;pointer-events:none;z-index:50;'+css;document.body.append(d);d.animate(frames,{duration:ms,easing:'cubic-bezier(.2,.8,.2,1)',fill:'forwards'}).onfinish=()=>d.remove();};
+ const at='left:'+(x-30)+'px;top:'+(y-30)+'px;width:60px;height:60px;';
+ layer(at+'border:3px solid #f2c14e;border-radius:50%;box-shadow:0 0 18px #c8161d',[{transform:'scale(.2)',opacity:1},{transform:'scale(4)',opacity:0}],520);
+ layer(at+'border:2px solid #fff3d0;transform:rotate(45deg)',[{transform:'rotate(45deg) scale(.2)',opacity:1},{transform:'rotate(225deg) scale(2.6)',opacity:0}],600);
+ layer('left:0;width:100%;top:'+y+'px;height:2px;background:linear-gradient(90deg,transparent,#f2c14e,#fff,#f2c14e,transparent)',[{transform:'scaleX(0)',opacity:1},{transform:'scaleX(1.2)',opacity:0}],420);
+ setTimeout(()=>root.querySelector('.main')?.animate([{clipPath:'inset(48% 0 48% 0)'},{clipPath:'inset(0% 0 0% 0)'}],{duration:480,easing:'cubic-bezier(.2,.8,.2,1)'}),0);
+}
+/* lướt chuột qua mục: tiếng dây ngân, mỗi mục một nốt ngũ cung */
+const NOTES=[880,988,1109,1319,1480,1760,1976,2217,2637,2960];
+const HOVER='.side button,[data-t],.main .card button';
+document.addEventListener('pointerover',e=>{
+ const el=e.target.closest(HOVER);
+ /* trình duyệt chỉ cho phát tiếng sau lần bấm đầu tiên */
+ if(!ctx||!el||el.disabled||e.pointerType!=='mouse'||el.contains(e.relatedTarget)||!enabled()||page==='quiz'||!ready('hover',70))return;
+ audio();
+ const i=[...document.querySelectorAll(HOVER)].indexOf(el)%NOTES.length;
+ tone(NOTES[i],.022,.16);tone(NOTES[i]*2,.007,.1,.015);
+});
 let opened=false;
 document.addEventListener('click',e=>{
  const el=e.target.closest('button,a,summary');
- const nav=el&&el.matches('.side button:not(#fx-toggle),[data-t]');
+ const nav=el&&!el.disabled&&el.matches('.side button:not(#fx-toggle),[data-t],.main .card button.primary');
+ if(nav&&page!=='quiz'){opened=true;deploy();burst(e.clientX,e.clientY);return;}
  /* mở màn: lần chạm đầu tiên; không gắn âm vào đáp án */
  if(!opened){opened=true;if(!e.target.closest('.option,input,textarea,select')){play('slash');return;}}
  if(!el||el.disabled||el.id==='vinyl')return;
  if(el.id==='theme-toggle'||el.id==='fx-toggle'){setTimeout(()=>play('tick'),120);return;}
- play(nav?'slash':'tick');
+ play('tick');
 },true);
 /* thẻ điểm: tick kim loại trầm; từ 8 điểm có thêm dư âm sáng */
 const sfxFinish=finish;

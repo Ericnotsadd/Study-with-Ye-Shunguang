@@ -72,10 +72,38 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)close();});
 
 /* đăng nhập thành công: vào, giữ, tan. Admin và thí sinh có hình và tiếng khác nhau */
+/* Đăng nhập dựng như một cảnh phim 4.6s:
+   0 núi non dưới trăng · 0.5 kiếm bay · 1.35 đại kiếm giáng · 1.6 sơn môn mở · 2.3 hiện danh · 3.9 lao vào ánh sáng */
+const LOGIN_LENGTH=4600;
+const sword='<svg viewBox="0 0 40 220"><path class="blade" d="M20 218L10 186V66h20v120z"/><path class="spine" d="M20 70v132"/><path class="hilt" d="M2 56h36v10H2zM15 16h10v40H15zM20 2l8 8-8 8-8-8z"/></svg>';
+const ridge=(cls,d)=>'<svg class="cm-ridge '+cls+'" viewBox="0 0 400 160" preserveAspectRatio="none"><path d="'+d+'"/></svg>';
+function cinemaLogin(name,admin){
+ const rand=(a,b)=>(a+Math.random()*(b-a)).toFixed(2);
+ const flyers=Array.from({length:admin?9:4},(_,i)=>'<i class="cm-flyer" style="--top:'+rand(6,62)+'%;--d:'+(.45+i*.09).toFixed(2)+'s;--size:'+rand(.6,1.3)+'">'+sword+'</i>').join('');
+ const sparks=Array.from({length:admin?60:34},()=>'<i style="--x:'+rand(0,100)+'%;--d:'+rand(1.4,3.2)+'s;--s:'+rand(2,7)+'px;--w:'+rand(-60,60)+'px"></i>').join('');
+ /* mỗi chữ cái hiện lần lượt, giữ nguyên từng từ khi xuống dòng */
+ let n=0;
+ const letters=name.normalize('NFC').split(' ').map(word=>'<span>'+Array.from(word).map(c=>'<b style="--i:'+(n++)+'">'+esc(c)+'</b>').join('')+'</span>').join(' ');
+ const door=side=>'<div class="cm-door '+side+'"><i></i></div>';
+ const el=mount('cine-cinema '+(admin?'admin':'guest'),
+  '<div class="cm-camera" aria-hidden="true">'+
+   '<div class="cm-sky"></div><div class="cm-rays"></div><div class="cm-moon"></div>'+
+   ridge('far','M0 160V96L40 60 70 88 118 30 160 86 205 52 250 92 300 24 345 80 400 48V160z')+
+   ridge('mid','M0 160V122L55 78 92 112 140 70 196 124 248 84 292 118 352 66 400 104V160z')+
+   ridge('near','M0 160V140L48 116 100 142 160 120 220 148 285 118 340 138 400 122V160z')+
+   '<div class="cm-mist"></div>'+door('left')+door('right')+'<div class="cm-seam"></div>'+flyers+
+  '</div>'+
+  '<i class="cm-great" aria-hidden="true">'+sword+'</i><b class="cm-wave" aria-hidden="true"></b><b class="cm-wave two" aria-hidden="true"></b>'+
+  '<div class="cm-sparks" aria-hidden="true">'+sparks+'</div>'+
+  '<div class="cm-title"><small>'+(admin?'Tông chủ · Lệnh bài khai môn':'Môn đồ · Nhập tịch')+'</small><strong>'+letters+'</strong><em>'+(admin?'Vân Quy Sơn mở cửa đón tông chủ':'Sơn môn đã mở, mời nhập học')+'</em><u>'+(admin?'TÔNG CHỦ':'NHẬP MÔN')+'</u></div>'+
+  '<i class="cm-bar top"></i><i class="cm-bar bottom"></i><i class="cm-flash"></i><i class="cm-white"></i><span class="cm-skip">Chạm để bỏ qua</span>',LOGIN_LENGTH);
+ el.setAttribute('role','status');el.setAttribute('aria-label',(admin?'Chào mừng tông chủ ':'Chào mừng ')+name);
+ el.onclick=close;
+}
 window.ysgLoginCelebrate=(name,admin)=>{
  if(!allowed())return;
  window.sfxLogin?.(admin);
- epic(admin?'admin':'guest',admin?'Tông chủ · Lệnh bài khai môn':'Môn đồ · Nhập tịch',name);
+ cinemaLogin(name,admin);
 };
 /* bọc bước gửi biểu mẫu cuối cùng: chỉ chạy khi thật sự vào được */
 function celebrateOnLogin(){

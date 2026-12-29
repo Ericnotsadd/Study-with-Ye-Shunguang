@@ -71,3 +71,77 @@
 @keyframes cine-rise{0%{opacity:0;translate:0 0;rotate:0deg}15%{opacity:1}100%{opacity:0;translate:var(--w) -105vh;rotate:540deg}}
 @keyframes cine-spin{to{transform:rotate(360deg)}}
 @keyframes cine-gold{from{background-position:100% 0}to{background-position:-150% 0}}
+
+/* đăng nhập điện ảnh 4.6s */
+.cine-cinema{--a:#f0cd72;--b:#fff5da;--glow:#ff5a3c;--sky1:#1a0b22;--sky2:#6d1418;--m1:#4a1020;--m2:#2a0a18;--m3:#120510;--moon:#ffb08a;background:#000;animation:cm-out .5s ease-in 4.1s forwards}
+.cine-cinema.guest{--a:#9be8d8;--b:#eefafa;--glow:#2fc4ae;--sky1:#04121c;--sky2:#0f4a55;--m1:#0d3540;--m2:#08222c;--m3:#03111a;--moon:#d6fff4}
+.cm-camera{position:absolute;inset:0;perspective:900px;animation:cm-push 4.6s cubic-bezier(.3,0,.7,1) forwards}
+.cm-sky{position:absolute;inset:0;background:linear-gradient(var(--sky1),var(--sky2) 68%,var(--sky1))}
+.cm-moon{position:absolute;left:50%;top:30%;width:min(62vw,340px);aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:radial-gradient(circle at 40% 38%,#fff,var(--moon) 55%,var(--glow));box-shadow:0 0 60px 20px var(--glow),0 0 160px 60px var(--glow);animation:cm-moon 2.4s cubic-bezier(.2,.7,.3,1) 1.5s backwards}
+.cm-rays{position:absolute;left:50%;top:30%;width:220vmax;height:220vmax;margin:-110vmax;background:repeating-conic-gradient(var(--b) 0 1.5deg,transparent 1.5deg 13deg);-webkit-mask-image:radial-gradient(circle,#000,transparent 42%);mask-image:radial-gradient(circle,#000,transparent 42%);opacity:.22;animation:cine-rays-in 1.2s ease-out 1.9s backwards,cine-spin 24s linear infinite}
+.cine .cm-ridge{position:absolute;left:-10%;bottom:0;width:120%;stroke:var(--a);stroke-width:.6}
+.cine .cm-ridge path{vector-effect:non-scaling-stroke}
+.cine .cm-ridge.far{height:52%;fill:var(--m1);stroke-opacity:.5;animation:cm-rise 2.2s cubic-bezier(.2,.8,.2,1) 1.5s backwards}
+.cine .cm-ridge.mid{height:40%;fill:var(--m2);stroke-opacity:.35;animation:cm-rise 2s cubic-bezier(.2,.8,.2,1) 1.6s backwards}
+.cine .cm-ridge.near{height:27%;fill:var(--m3);stroke-opacity:.25;animation:cm-rise 1.8s cubic-bezier(.2,.8,.2,1) 1.7s backwards}
+.cm-mist{position:absolute;left:-60%;right:-60%;bottom:12%;height:22%;background:radial-gradient(ellipse at 25% 50%,#fff3,transparent 45%),radial-gradient(ellipse at 70% 60%,#fff2,transparent 40%);animation:cm-mist 4.6s linear}
+
+/* hai cánh sơn môn */
+.cm-door{position:absolute;top:0;bottom:0;width:50.3%;background:repeating-linear-gradient(90deg,#0000 0 46px,#0006 46px 49px),linear-gradient(160deg,var(--m1),var(--m3));border:3px solid var(--a);transform-origin:left;animation:cm-open-left 1.1s cubic-bezier(.65,0,.25,1) 1.6s forwards}
+.cm-door.left{left:0}
+.cm-door.right{right:0;transform-origin:right;animation-name:cm-open-right}
+.cm-door i{position:absolute;inset:8% 10%;border:1px solid var(--a);opacity:.6;background:radial-gradient(circle,var(--a) 0 3px,transparent 4px) 0 0/34px 70px}
+.cm-door::after{content:"";position:absolute;top:50%;width:92px;height:92px;margin-top:-46px;border-radius:50%;border:6px double var(--a);box-shadow:0 0 22px var(--glow)}
+.cm-door.left::after{right:-49px;clip-path:inset(0 50% 0 0)}
+.cm-door.right::after{left:-49px;clip-path:inset(0 0 0 50%)}
+.cm-seam{position:absolute;left:50%;top:0;bottom:0;width:6px;margin-left:-3px;background:#fff;box-shadow:0 0 40px 18px var(--glow);opacity:0;animation:cm-seam .7s ease-in 1.35s}
+
+/* kiếm */
+.cine .cine-cinema svg{stroke-linecap:round}
+.cine-cinema .blade{fill:var(--b);stroke:var(--a);stroke-width:2}
+.cine-cinema .spine{stroke:var(--glow);stroke-width:2}
+.cine-cinema .hilt{fill:var(--a);stroke:var(--b);stroke-width:1}
+.cm-flyer{position:absolute;left:0;top:var(--top);width:22px;opacity:0;transform:scale(var(--size));animation:cm-fly .75s cubic-bezier(.45,.05,.4,1) var(--d)}
+.cm-flyer svg{display:block;width:100%;rotate:-90deg;filter:drop-shadow(0 0 8px var(--glow))}
+.cm-flyer::before{content:"";position:absolute;right:50%;top:50%;width:190px;height:3px;background:linear-gradient(90deg,transparent,var(--b))}
+.cm-great{position:absolute;left:50%;bottom:44%;width:min(17vw,84px);translate:-50% 0;filter:drop-shadow(0 0 18px var(--glow));animation:cm-plunge .4s cubic-bezier(.7,0,1,.5) 1s backwards,cm-great-out .7s ease-in 1.75s forwards}
+.cm-great svg{display:block;width:100%}
+.cm-wave{position:absolute;left:50%;top:56%;width:120px;height:36px;margin:-18px -60px;border-radius:50%;border:3px solid var(--b);box-shadow:0 0 24px var(--glow);opacity:0;animation:cm-wave .9s cubic-bezier(.1,.7,.3,1) 1.4s}
+.cm-wave.two{animation-delay:1.62s;border-color:var(--a)}
+
+.cm-sparks{position:absolute;inset:0;pointer-events:none}
+.cm-sparks i{position:absolute;left:var(--x);bottom:-10px;width:var(--s);height:var(--s);border-radius:50% 0;background:var(--b);box-shadow:0 0 10px 2px var(--glow);opacity:0;animation:cine-rise 2s ease-out var(--d) forwards}
+
+/* danh xưng */
+.cm-title{position:absolute;left:12px;right:12px;top:50%;translate:0 -50%;text-align:center;color:var(--b);text-shadow:0 2px 6px #000,0 0 24px #000;animation:cm-title 4.6s linear}
+.cm-title::before{content:"";position:absolute;inset:-48px -20px;z-index:-1;background:radial-gradient(ellipse closest-side,#000b,#0007 55%,transparent);animation:cine-fade .5s ease-out 2.2s backwards}
+.cm-title small{display:block;margin-bottom:12px;font-size:clamp(11px,3.3vw,17px);font-weight:700;letter-spacing:.26em;text-transform:uppercase;color:var(--a);animation:cine-track .8s ease-out 2.2s backwards}
+.cm-title strong{display:block;font:700 clamp(38px,11vw,92px)/1.3 'Playfair Display',Georgia,serif}
+.cm-title strong span{display:inline-block;white-space:nowrap}
+.cm-title strong b{display:inline-block;color:var(--a);text-shadow:0 0 18px var(--glow),0 3px 0 #3a1606;animation:cm-letter .5s cubic-bezier(.2,1.5,.35,1) calc(2.35s + var(--i)*.055s) backwards}
+.cm-title em{display:block;margin-top:14px;font-style:normal;font-size:clamp(13px,3.6vw,18px);animation:cm-up .5s ease-out 3.1s backwards}
+.cm-title u{display:inline-block;margin-top:18px;padding:8px 12px;text-decoration:none;font-weight:700;letter-spacing:.16em;color:#fff1e8;background:#a8201a;border:2px solid #ffd9c2;border-radius:6px;rotate:-5deg;text-shadow:none;animation:cine-stamp .25s cubic-bezier(.3,1.5,.5,1) 3.35s backwards}
+
+.cm-bar{position:absolute;left:0;right:0;height:8vh;background:#000;animation:cm-bar-top .5s ease-out backwards}
+.cm-bar.top{top:0}.cm-bar.bottom{bottom:0;animation-name:cm-bar-bottom}
+.cm-flash{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 55%,#fff,var(--b) 30%,transparent 75%);opacity:0;animation:cine-flash .55s ease-out 1.36s}
+.cm-white{position:absolute;inset:0;pointer-events:none;background:var(--b);opacity:0;animation:cine-flash .7s ease-in-out 3.95s}
+.cm-skip{position:absolute;right:14px;bottom:calc(8vh + 10px);font-size:11px;color:#fff9;letter-spacing:.08em}
+
+@keyframes cm-push{0%{scale:1}30%{scale:1.04}32%{scale:1.1;translate:-6px 4px}34%{translate:6px -3px}36%{translate:-3px 2px}38%{scale:1.04;translate:0 0}85%{scale:1.14}100%{scale:1.9}}
+@keyframes cm-moon{from{opacity:0;translate:-50% 30%;scale:.6}}
+@keyframes cm-rise{from{translate:0 70%}}
+@keyframes cm-mist{from{translate:-12% 0}to{translate:14% 0}}
+@keyframes cm-open-left{to{transform:rotateY(-104deg)}}
+@keyframes cm-open-right{to{transform:rotateY(104deg)}}
+@keyframes cm-seam{60%{opacity:1}100%{opacity:0;scale:12 1}}
+@keyframes cm-fly{0%{opacity:0;left:-20%;translate:0 60px}20%{opacity:1}100%{opacity:1;left:125%;translate:0 -90px}}
+@keyframes cm-plunge{from{translate:-50% -110vh;scale:1 1.5}}
+@keyframes cm-great-out{to{opacity:0;scale:3.4;filter:blur(8px)}}
+@keyframes cm-wave{0%{scale:.3;opacity:1}100%{scale:9;opacity:0}}
+@keyframes cm-letter{from{opacity:0;translate:0 34px;scale:2;filter:blur(8px)}}
+@keyframes cm-up{from{opacity:0;translate:0 14px}}
+@keyframes cm-title{0%,82%{scale:1;opacity:1}100%{scale:1.35;opacity:0}}
+@keyframes cm-bar-top{from{translate:0 -100%}}
+@keyframes cm-bar-bottom{from{translate:0 100%}}
+@keyframes cm-out{to{opacity:0}}

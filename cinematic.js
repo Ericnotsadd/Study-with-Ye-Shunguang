@@ -15,7 +15,7 @@ const cloud='<svg viewBox="0 0 120 60" aria-hidden="true"><path d="M4 44h68c12 0
 function sealCeremony(title){
  const wing=side=>'<div class="cine-wing '+side+'">'+cloud+cloud+cloud+'</div>';
  const scene=wing('left')+wing('right')+'<div class="cine-token"><small>Lệnh bài khai khảo</small><strong>'+esc(title)+'</strong><b>THI THẬT · ĐÃ NIÊM PHONG</b></div>';
- const el=mount('cine-seal','<div class="cine-half top" aria-hidden="true">'+scene+'</div><div class="cine-half bottom" aria-hidden="true">'+scene+'</div><i class="cine-slash"></i>',2300);
+ const el=mount('cine-seal','<div class="cine-half top" aria-hidden="true">'+scene+'</div><div class="cine-half bottom" aria-hidden="true">'+scene+'</div><i class="cine-slash"></i>',1150);
  el.setAttribute('role','status');el.setAttribute('aria-label','Thi thật, đề đã niêm phong');
  el.onclick=close;
 }
@@ -28,14 +28,31 @@ function scoreReveal(score){
  el.onclick=close;el.querySelector('button').focus({preventScroll:true});
 }
 
+/* Tập luyện 0.9s: thẻ trượt vào, viền sáng chạy quanh nút chính; không che màn hình */
+let warmTimer=null,hushDelay=null;
+function warmup(){
+ clearTimeout(warmTimer);document.body.classList.add('practice-in');
+ warmTimer=setTimeout(()=>document.body.classList.remove('practice-in'),900);
+}
 const cineStart=start;
 start=async function(mode){
  const before=active;
  await cineStart(mode);
- if(mode!=='exam'||!active||active===before||!allowed())return;
+ if(!active||active===before)return;
+ if(mode!=='exam'){if(allowed()){warmup();window.sfxWarmup?.();}return;}
+ /* nhạc nền tắt suốt bài thi, kể cả khi đã tắt hiệu ứng */
+ hushDelay=setTimeout(()=>window.hushMusic?.(true,550),allowed()?1150:0);
+ if(!allowed())return;
  /* bù lại thời gian chạy hiệu ứng để không mất giờ làm bài */
- if(active.end)active.end+=2000;
+ if(active.end)active.end+=1150;
  sealCeremony(active.exam.title);window.sfxSeal?.();
+};
+/* nộp, dừng hoặc bị hủy bài đều đi qua stop(): mở lại nhạc */
+const cineStop=stop;
+stop=function(){
+ clearTimeout(hushDelay);clearTimeout(warmTimer);document.body.classList.remove('practice-in');
+ document.querySelector('.cine-seal')?.remove();window.hushMusic?.(false);
+ cineStop();
 };
 const cineFinish=finish;
 finish=function(){
@@ -53,11 +70,11 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)close();});
 window.ysgLoginCelebrate=(name,admin)=>{
  window.sfxLogin?.(admin);
  if(!allowed())return;
- const enter=admin?450:320,hold=admin?1550:950,leave=admin?450:250;
- const el=mount('cine-login '+(admin?'admin':'guest'),(admin?'<i class="cine-array" aria-hidden="true"></i>':'')+
-  '<div class="cine-card"><small>'+(admin?'Tông chủ · Lệnh bài khai môn':'Môn đồ · Nhập tịch')+'</small><strong>'+esc(name)+'</strong></div>',enter+hold+leave);
+ const leaveAt=admin?1550:950,total=admin?2100:1350;
+ const el=mount('cine-login '+(admin?'admin':'guest'),(admin?'<i class="cine-array" aria-hidden="true"></i><i class="cine-embers" aria-hidden="true"></i>':'')+
+  '<div class="cine-card"><small>'+(admin?'Tông chủ · Lệnh bài khai môn':'Môn đồ · Nhập tịch')+'</small><strong>'+esc(name)+'</strong></div>',total);
  el.setAttribute('role','status');el.onclick=close;
- setTimeout(()=>el.classList.add('out'),enter+hold);
+ setTimeout(()=>el.classList.add('out'),leaveAt);
 };
 /* bọc bước gửi biểu mẫu cuối cùng: chỉ chạy khi thật sự vào được */
 function celebrateOnLogin(){

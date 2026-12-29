@@ -59,14 +59,30 @@ function brass(freqs,peak,len,wait=0){
 /* sound.js gọi khi kéo thanh âm lượng */
 window.applySfxVolume=()=>{if(master)master.gain.value=level();};
 /* cinematic.js gọi: niêm phong đề thi và chuông ngọc khi khai điểm cao */
-/* tiếng đăng nhập: giữ đúng cao độ ở cả chế độ tối */
-window.sfxLogin=admin=>{
- if(!enabled()||!audio())return;duck(admin?1800:900);
- const k=dark()?.8:1;
- if(admin)[220,330,440,880].forEach((f,i)=>{tone(f/k,.11,i<3?.4:.5,i*.15,'triangle');tone(f/2/k,.05,.4,i*.15);});
- else[523.25,783.99].forEach((f,i)=>tone(f/k,.05,.28,i*.14));
-};
-window.sfxSeal=()=>deploy();
+/* âm thanh nghi thức, các mốc thời gian khớp với cinematic.js (giây) */
+const ceremony=(ms,build)=>()=>{if(!enabled()||!audio())return;duck(ms);build();};
+/* Admin 2.1s: trống đại, hợp âm đồng, bốn tiếng chuông lệnh 220→880Hz, đuôi kim loại */
+const loginAdmin=ceremony(2100,()=>{
+ boom(120,.55,.6);boom(62,.45,.8);
+ brass([110,164.8,220],.045,1.35,.35);[.35,.62,.89,1.16].forEach(w=>boom(80,.16,.3,w));
+ [220,330,440,880].forEach((f,i)=>{tone(f,.09,.35,.45+i*.22,'triangle');steel(f*3,.014,.3,.45+i*.22);});
+ steel(660,.045,.55,1.5);
+});
+/* Thí sinh 1.35s: nhịp trống nhỏ, một lớp đệm trầm, hai nốt ngọc */
+const loginGuest=ceremony(1350,()=>{
+ boom(110,.14,.22);tone(130.8,.05,.65,.25);
+ const k=dark()?.8:1;tone(523.25/k,.05,.3,.3);tone(783.99/k,.05,.36,.46);
+});
+window.sfxLogin=admin=>(admin?loginAdmin:loginGuest)();
+/* Thi thật: hai tiếng taiko, vệt kiếm, cồng ngắn rồi tắt */
+window.sfxSeal=ceremony(1700,()=>{
+ boom(140,.5,.19);boom(150,.55,.22,.21);
+ sweep(900,10000,.2,.22,.45);boom(95,.35,.45,.56);steel(196,.09,.55,.56);
+});
+/* Tập luyện: whoosh mảnh, trống mềm, chuông nhỏ */
+window.sfxWarmup=ceremony(900,()=>{
+ sweep(2500,9000,.2,.07,0,5);boom(110,.1,.18,.03);tone(1568,.03,.32,.3);tone(2349,.012,.3,.34);
+});
 window.sfxJade=()=>{
  if(!enabled()||!audio())return;duck(2600);
  sweep(2500,12000,.45,.12,.55);
@@ -127,7 +143,7 @@ document.addEventListener('click',e=>{
 let opened=false;
 document.addEventListener('click',e=>{
  const el=e.target.closest('button,a,summary');
- if(el?.closest('.login-form')){opened=true;return;}
+ if(el?.closest('.login-form')||el?.matches('[onclick^="start("]')){opened=true;return;}
  const nav=el&&!el.disabled&&el.matches('.side button:not(#fx-toggle),[data-t],.main .card button.primary');
  if(nav&&page!=='quiz'){opened=true;play('tick');return;}
  /* nút sáng/tối dùng tiếng khai triển */

@@ -2,19 +2,19 @@
 .cine{position:fixed;inset:0;z-index:65;overflow:hidden;cursor:pointer}
 .cine svg{fill:none;stroke:#e8c56a;stroke-width:2;stroke-linecap:round}
 
-.cine-half{position:absolute;inset:0;animation:cine-split-up .55s cubic-bezier(.7,0,.3,1) 1.45s forwards}
+.cine-half{position:absolute;inset:0;animation:cine-split-up .55s cubic-bezier(.7,0,.3,1) .6s forwards}
 .cine-half.top{clip-path:inset(0 0 50% 0)}
 .cine-half.bottom{clip-path:inset(50% 0 0 0);animation-name:cine-split-down}
-.cine-wing{position:absolute;top:0;bottom:0;width:50.2%;display:flex;flex-direction:column;justify-content:space-around;background:linear-gradient(160deg,#16213f,#0c2a33 55%,#1b1238);animation:cine-left .38s cubic-bezier(.2,.9,.2,1) backwards}
+.cine-wing{position:absolute;top:0;bottom:0;width:50.2%;display:flex;flex-direction:column;justify-content:space-around;background:linear-gradient(160deg,#16213f,#0c2a33 55%,#1b1238);animation:cine-left .25s cubic-bezier(.2,.9,.2,1) backwards}
 .cine-wing.left{left:0;border-right:2px solid #e8c56a;align-items:flex-end;box-shadow:8px 0 30px #e8c56a55}
 .cine-wing.right{right:0;border-left:2px solid #e8c56a;align-items:flex-start;animation-name:cine-right;box-shadow:-8px 0 30px #e8c56a55}
 .cine-wing svg{width:min(60%,260px);opacity:.45}
 .cine-wing.right svg{transform:scaleX(-1)}
-.cine-token{position:absolute;left:50%;top:50%;translate:-50% -50%;width:min(88vw,430px);padding:58px 20px 30px;text-align:center;color:#fff3d0;background:#0f1730f2;border:3px double #e8c56a;border-radius:18px;box-shadow:0 0 40px #e8c56a66;animation:cine-stamp .35s cubic-bezier(.2,1.6,.4,1) .35s backwards}
+.cine-token{position:absolute;left:50%;top:50%;translate:-50% -50%;width:min(88vw,430px);padding:58px 20px 30px;text-align:center;color:#fff3d0;background:#0f1730f2;border:3px double #e8c56a;border-radius:18px;box-shadow:0 0 40px #e8c56a66;animation:cine-stamp .2s cubic-bezier(.2,1.6,.4,1) .12s backwards}
 .cine-token small{position:absolute;top:18px;left:0;right:0;letter-spacing:.24em;text-transform:uppercase;font-size:11px;color:#e8c56a}
 .cine-token strong{display:block;font:700 24px/1.35 'Playfair Display',Georgia,serif;margin-bottom:34px}
-.cine-token b{display:inline-block;padding:6px 14px;font-size:13px;letter-spacing:.08em;color:#ffd9d0;border:2px solid #e2564a;border-radius:6px;rotate:-3deg;animation:cine-stamp .25s ease-out .75s backwards}
-.cine-slash{position:absolute;left:-20%;top:50%;width:140%;height:4px;margin-top:-2px;background:linear-gradient(90deg,transparent,#e8c56a 30%,#fff 55%,#9ff0e0 75%,transparent);box-shadow:0 0 22px 4px #fff8;animation:cine-slash .5s ease-out 1.15s both}
+.cine-token b{display:inline-block;padding:6px 14px;font-size:13px;letter-spacing:.08em;color:#ffd9d0;border:2px solid #e2564a;border-radius:6px;rotate:-3deg;animation:cine-stamp .15s ease-out .25s backwards}
+.cine-slash{position:absolute;left:-20%;top:50%;width:140%;height:4px;margin-top:-2px;background:linear-gradient(90deg,transparent,#e8c56a 30%,#fff 55%,#9ff0e0 75%,transparent);box-shadow:0 0 22px 4px #fff8;animation:cine-slash .35s ease-out .45s both}
 
 .cine-score{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;background:radial-gradient(circle at 50% 42%,#27305cf2,#0a0f20fa 70%);animation:cine-fade .4s ease-out}
 .cine-score::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 42%,#fff,#ffe9a8aa 18%,transparent 55%);opacity:0;animation:cine-flash .7s ease-out .65s}
@@ -40,25 +40,43 @@
 @keyframes cine-gold{from{background-position:100% 0}to{background-position:-150% 0}}
 
 /* đăng nhập: lớp nền, khung lệnh bài */
-.cine-login{display:grid;place-items:center;padding:16px;animation:cine-fade .3s ease-out;transition:opacity .25s ease-in}
-.cine-login.out{opacity:0;pointer-events:none}
+.cine-login{display:grid;grid-template-columns:minmax(0,1fr);place-items:center;padding:16px}
+.cine-login.out{pointer-events:none}
 .cine-login>*{grid-area:1/1}
 .cine-card{position:relative;width:100%;text-align:center;border-radius:18px}
 .cine-card small{display:block;letter-spacing:.16em;text-transform:uppercase}
 .cine-card strong{display:block;font:700 30px/1.4 'Playfair Display',Georgia,serif;overflow-wrap:anywhere}
 
-/* Admin: chu sa và vàng kim */
-.cine-login.admin{background:radial-gradient(circle at 50% 50%,#c4311fcc,#5a0d10e6 38%,#100609f2 75%);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);transition-duration:.45s}
-.cine-array{width:340px;height:340px;max-width:none;border-radius:50%;border:1px solid #e8c56a;background:repeating-conic-gradient(#e8c56a 0 .6deg,transparent .6deg 10deg);-webkit-mask-image:radial-gradient(circle closest-side,transparent 90%,#000 91%);mask-image:radial-gradient(circle closest-side,transparent 90%,#000 91%);animation:cine-spin 18s linear infinite}
-.admin .cine-card{max-width:520px;padding:38px 22px;background:linear-gradient(160deg,#4a0b10f5,#1c070af5);border:3px double #e8c56a;box-shadow:0 0 50px #e2564a77;animation:cine-card-zoom .45s cubic-bezier(.2,.9,.2,1) backwards;transition:scale .45s ease-in}
+/* Admin 2.1s: 0–0.35 nén và dội, 0.35–1.55 khai ấn, 1.55–2.1 tan màn */
+.cine-login.admin{background:#141238f2;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);transition:opacity .55s ease-in}
+.cine-login.admin.out{opacity:0}
+.cine-login.admin::before{content:"";position:absolute;inset:0;background:radial-gradient(circle,#d4361fee,#6b0f12b0 38%,transparent 72%);animation:cine-burst .35s ease-out backwards}
+.cine-array{width:340px;height:340px;max-width:none;border-radius:50%;border:1px solid #e8c56a;background:repeating-conic-gradient(#e8c56a 0 .6deg,transparent .6deg 10deg);-webkit-mask-image:radial-gradient(circle closest-side,transparent 90%,#000 91%);mask-image:radial-gradient(circle closest-side,transparent 90%,#000 91%);animation:cine-fade .3s ease-out .35s backwards,cine-spin 18s linear infinite}
+.cine-embers{position:absolute;left:-10vw;top:calc(50% - 110px);width:120vw;height:220px;pointer-events:none;background:radial-gradient(circle,#ffe9a8 1.5px,transparent 2.5px) 0 0/73px 61px,radial-gradient(circle,#ff9a4a 1px,transparent 2px) 31px 17px/97px 83px;-webkit-mask-image:linear-gradient(transparent,#000 40% 60%,transparent);mask-image:linear-gradient(transparent,#000 40% 60%,transparent);animation:cine-drift 1.4s ease-out .35s both}
+.admin .cine-card{max-width:520px;padding:38px 22px;background:linear-gradient(160deg,#4a0b10f5,#1c070af5);border:3px double #e8c56a;box-shadow:0 0 50px #e2564a77;animation:cine-shake .3s linear,cine-card-zoom .45s cubic-bezier(.2,.9,.2,1) .35s backwards;transition:scale .55s ease-in}
 .admin.out .cine-card{scale:1.08}
 .admin .cine-card small{font-size:13px;font-weight:700;color:#ffe9a8;margin-bottom:14px}
-.admin .cine-card strong{font-size:clamp(28px,8vw,42px);background:linear-gradient(105deg,#e8c56a 35%,#fffdf0 50%,#e8c56a 65%);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:cine-gold 1.8s linear .25s both}
+.admin .cine-card strong{font-size:clamp(28px,8vw,42px);background:linear-gradient(105deg,#e8c56a 35%,#fffdf0 50%,#e8c56a 65%);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:cine-gold 1.2s linear .35s both}
 
-/* Thí sinh: ngọc lam và bạc nhạt */
-.cine-login.guest{background:#08161ac2}
-.guest .cine-card{max-width:370px;padding:26px 18px;background:#0f2a30f5;border:1px solid #7cc9bb;box-shadow:0 0 22px #7cc9bb44;animation:cine-card-up .32s ease-out backwards}
-.guest .cine-card small{font-size:11px;color:#9fe0d3;margin-bottom:8px}
-.guest .cine-card strong{font-size:24px;color:#dbe6e8}
-@keyframes cine-card-zoom{from{opacity:0;scale:.84}}
+/* Thí sinh 1.35s: 0–0.25 chạm nhịp, 0.25–0.95 đóng dấu, 0.95–1.35 rút lui */
+.cine-login.guest{background:#08161a99;animation:cine-fade .25s ease-out;transition:opacity .4s ease-in}
+.cine-login.guest.out{opacity:0}
+.guest .cine-card{max-width:370px;padding:26px 18px;background:#0f2a30f5;border:1px solid #7cc9bb66;animation:cine-card-up .25s ease-out backwards,cine-jade .7s ease-in-out .25s;transition:translate .4s ease-in,scale .4s ease-in}
+.guest.out .cine-card{translate:0 -28px;scale:.92}
+.guest .cine-card small{font-size:11px;color:#9fe0d3;margin-bottom:8px;animation:cine-fade .2s ease-out .25s backwards}
+.guest .cine-card strong{font-size:24px;color:#dbe6e8;animation:cine-fade .2s ease-out .3s backwards}
+
+/* Tập luyện 0.9s */
+.practice-in .quiz article.card{animation:cine-slide .25s ease-out}
+.practice-in .quiz article .actions .primary{position:relative}
+.practice-in .quiz article .actions .primary::after{content:"";position:absolute;inset:-4px;padding:3px;border-radius:13px;pointer-events:none;background:conic-gradient(from var(--cine-angle),transparent 0 65%,#e8a82e 85%,#fff3c4 95%,transparent);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:cine-lap .45s linear .25s both}
+@property --cine-angle{syntax:"<angle>";inherits:false;initial-value:0deg}
+
+@keyframes cine-burst{from{opacity:0;transform:scale(.15)}}
+@keyframes cine-shake{20%{translate:-2px 1px}40%{translate:2px -1px}60%{translate:-1px 1px}80%{translate:1px 0}}
+@keyframes cine-drift{0%{opacity:0;transform:translateX(-22%)}30%{opacity:1}100%{opacity:0;transform:translateX(22%)}}
+@keyframes cine-card-zoom{from{scale:.84}}
 @keyframes cine-card-up{from{opacity:0;translate:0 24px}}
+@keyframes cine-jade{50%{border-color:#aef5e4;box-shadow:0 0 30px #7cc9bbaa}}
+@keyframes cine-slide{from{opacity:0;translate:0 22px}}
+@keyframes cine-lap{0%{--cine-angle:0deg;opacity:1}90%{opacity:1}100%{--cine-angle:360deg;opacity:0}}

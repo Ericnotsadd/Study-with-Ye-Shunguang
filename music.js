@@ -2,8 +2,15 @@
 (()=>{
 const audio=new Audio('assets/nhac-nen.mp3');audio.loop=true;
 /* 50 là mức gốc (0.2); iPhone không cho chỉnh audio.volume nên mức 0 dùng muted */
-let ducked=false;
-function applyVolume(){const v=window.soundLevel('music');audio.muted=v===0;audio.volume=v/250*(ducked?.4:1);}
+let ducked=false,hush=1,hushTimer=null;
+function applyVolume(){const v=window.soundLevel('music');audio.muted=v===0||hush===0;audio.volume=v/250*(ducked?.4:1)*hush;}
+/* thi thật: hạ nhạc về 0 và giữ im đến khi rời bài */
+window.hushMusic=(on,ms=0)=>{
+ clearInterval(hushTimer);
+ if(!on||!ms){hush=on?0:1;applyVolume();return;}
+ const from=hush,began=performance.now();
+ hushTimer=setInterval(()=>{const t=Math.min(1,(performance.now()-began)/ms);hush=from*(1-t);applyVolume();if(t===1)clearInterval(hushTimer);},40);
+};
 window.applyMusicVolume=applyVolume;applyVolume();
 /* nhạc nền nhỏ lại trong lúc có âm thanh hiệu ứng lớn */
 let duckTimer=null;window.duckMusic=ms=>{ducked=true;applyVolume();clearTimeout(duckTimer);duckTimer=setTimeout(()=>{ducked=false;applyVolume();},ms);};audio.preload='none';

@@ -13,3 +13,15 @@ p.pre{font-size:16.5px;line-height:1.75;max-width:70ch;overflow-wrap:anywhere;wh
 #composer textarea{width:100%;font:inherit;font-size:16.5px;line-height:1.6;resize:vertical;background:var(--paper,#fff);color:inherit}
 .rt-preview{margin:12px 0;padding:10px 12px;border:1px dashed var(--line,#e4d4c7);border-radius:10px;line-height:1.7;overflow-wrap:anywhere}
 .rt-thumbs{display:flex;flex-wrap:wrap;gap:8px}.rt-thumbs figure{position:relative;margin:0}.rt-thumbs img{width:84px;height:84px;object-fit:cover;border-radius:8px}.rt-thumbs button{position:absolute;top:2px;right:2px;padding:0 6px}
+
+/* trả lời bình luận */
+.social .msg>div{min-width:0;flex:1}
+.social .msg.reply{margin-left:44px}
+.social .msg.reply .ava{width:28px;height:28px;font-size:12px}
+.cm-to{font-size:12px;font-weight:700;color:var(--rose,#a43a52)}
+.cm-actions{display:flex;gap:4px;margin-top:2px}
+.cm-actions button{padding:2px 8px;font-size:12px;border-color:transparent;background:transparent;color:var(--muted,#6c6068);box-shadow:none}
+.cm-actions button:hover,.cm-actions button:focus-visible{color:var(--rose,#a43a52);text-decoration:underline}
+.cm-reply{margin:4px 0 10px 44px;flex-wrap:nowrap}
+.cm-reply input{min-width:0;flex:1}
+@media(max-width:560px){.social .msg.reply,.cm-reply{margin-left:22px}.cm-reply{flex-wrap:wrap}.cm-reply input{flex-basis:100%}}

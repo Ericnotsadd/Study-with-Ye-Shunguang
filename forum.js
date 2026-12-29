@@ -73,19 +73,42 @@ function postsView(el){
 }
 
 const EMOJIS=['👍','❤️','😂','😮','😢'];
+/* bình luận gốc theo thời gian, các câu trả lời xếp thụt vào ngay dưới (một tầng) */
+function thread(list){
+ const roots=new Set(list.filter(m=>!m.parent).map(m=>m.id));
+ const one=(m,root)=>{const reply=!!root,top=list.find(x=>x.id===root);
+  /* ghi rõ đang trả lời ai khi không phải trả lời thẳng bình luận gốc, hoặc bình luận gốc đã bị xóa */
+  const label=m.replyTo&&m.replyTo!==top?.name?'<span class="cm-to">↩ '+showName(String(m.replyTo))+'</span>':'';
+  return '<div class="msg'+(reply?' reply':'')+'">'+avatar(String(m.name))+'<div><small>'+showName(String(m.name))+'</small> '+label+'<p class="pre">'+esc(m.text)+'</p>'
+   +'<div class="cm-actions"><button type="button" data-reply data-parent="'+esc(root||m.id)+'" data-to="'+esc(String(m.name))+'">Trả lời</button>'
+   +(m.uid===uidNow()||isRealAdmin()?'<button type="button" data-c="'+esc(m.id)+'">Xóa</button>':'')+'</div></div></div>';};
+ return list.filter(m=>!m.parent||!roots.has(m.parent)).map(m=>one(m,'')+list.filter(x=>x.parent===m.id).map(x=>one(x,m.id)).join('')).join('');
+}
 async function social(el,id){
  try{
   const post=(await db()).collection(F_POST).doc(id),reacts=post.collection('reactions'),comments=post.collection('comments');
-  const [r,c]=await Promise.all([reacts.get(),comments.orderBy('date').limit(50).get()]);
+  const [r,c]=await Promise.all([reacts.get(),comments.orderBy('date').limit(150).get()]);
   const all=r.docs.map(d=>({name:d.id,emoji:d.data().emoji})),mine=all.find(x=>x.name===user)?.emoji;
   el.innerHTML='<div class="actions">'+EMOJIS.map(e=>{const who=all.filter(x=>x.emoji===e);return '<button type="button" data-e="'+e+'" class="'+(mine===e?'primary':'')+'" title="'+esc(who.map(x=>x.name).join(', '))+'">'+e+(who.length?' '+who.length:'')+'</button>';}).join('')+'</div>'
-   +c.docs.map(d=>{const m=d.data();return '<div class="msg">'+avatar(String(m.name))+'<div><small>'+showName(String(m.name))+'</small><p class="pre">'+esc(m.text)+'</p></div>'+(m.uid===uidNow()||isRealAdmin()?'<button type="button" data-c="'+esc(d.id)+'">Xóa</button>':'')+'</div>';}).join('')
-   +'<form class="actions"><input maxlength="500" placeholder="Viết bình luận" autocomplete="off"><button class="primary">Gửi</button></form><p class="error"></p>';
+   +thread(c.docs.map(d=>({id:d.id,...d.data()})))
+   +'<form class="actions cm-new"><input maxlength="500" placeholder="Viết bình luận" autocomplete="off"><button class="primary">Gửi</button></form><p class="error"></p>';
   const run=async job=>{el.querySelectorAll('button').forEach(b=>b.disabled=true);
    try{await job();await social(el,id);}catch(err){el.querySelector('.error').textContent='Không thực hiện được: '+(err.code||err.message);el.querySelectorAll('button').forEach(b=>b.disabled=false);}};
   el.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>run(()=>reacts.doc(user).set({emoji:mine===b.dataset.e?'':b.dataset.e,uid:uidNow()})));
   el.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{if(confirm('Xóa bình luận này?'))run(()=>comments.doc(b.dataset.c).delete());});
-  el.querySelector('form').onsubmit=e=>{e.preventDefault();const text=el.querySelector('input').value.trim();if(text)run(()=>comments.add({name:user,uid:uidNow(),text,date:new Date().toISOString()}).then(()=>notify(text,'comment')));};
+  el.querySelector('.cm-new').onsubmit=e=>{e.preventDefault();const text=e.target.querySelector('input').value.trim();if(text)run(()=>comments.add({name:user,uid:uidNow(),text,date:new Date().toISOString()}).then(()=>notify(text,'comment')));};
+  /* trả lời: mở một ô ngay dưới bình luận được chọn, mỗi bài chỉ mở một ô */
+  el.querySelectorAll('[data-reply]').forEach(b=>b.onclick=()=>{
+   el.querySelector('.cm-reply')?.remove();
+   const to=b.dataset.to,parent=b.dataset.parent,form=document.createElement('form');
+   form.className='actions cm-reply';
+   form.innerHTML='<input maxlength="500" autocomplete="off"><button class="primary">Gửi</button><button type="button">Hủy</button>';
+   const input=form.querySelector('input');input.placeholder='Trả lời '+to;input.setAttribute('aria-label','Trả lời '+to);
+   form.querySelector('[type=button]').onclick=()=>form.remove();
+   input.onkeydown=e=>{if(e.key==='Escape')form.remove();};
+   form.onsubmit=e=>{e.preventDefault();const text=input.value.trim();if(text)run(()=>comments.add({name:user,uid:uidNow(),text,parent,replyTo:to,date:new Date().toISOString()}).then(()=>notifyReply(text,to)));};
+   b.closest('.msg').after(form);input.focus();
+  });
  }catch(err){fail(el,err);}
 }
 

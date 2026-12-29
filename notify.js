@@ -21,6 +21,16 @@ async function notify(text,where,dm){
  }catch(e){console.warn('Không gửi được lượt gắn thẻ:',e.code||e.message);}
 }
 
+/* trả lời bình luận: báo cho người được trả lời, và những người khác được gắn thẻ trong câu */
+async function notifyReply(text,to){
+ try{const list=targets(text,'comment').filter(n=>n!==to).map(t=>[t,'comment']);
+  if(to!==user)list.push([to,'reply']);
+  if(!list.length)return;
+  const col=(await db()).collection(F_MENTION);
+  await Promise.all(list.map(([t,where])=>col.add({to:t,from:user,uid:uidNow(),where,text:String(text).slice(0,160),date:new Date().toISOString()})));
+ }catch(e){console.warn('Không báo được câu trả lời:',e.code||e.message);}
+}
+
 /* mỗi tin chat tạo một bản ghi cho chuông; tin riêng không chép nội dung */
 async function notifyChat(text,dm){
  try{await (await db()).collection(F_MENTION).add({to:dm||'*',from:user,uid:uidNow(),where:dm?'dm':'chat',text:dm?'':String(text).slice(0,160),date:new Date().toISOString()});}
@@ -32,7 +42,7 @@ const bell=document.querySelector('#bell'),panel=document.querySelector('#bell-p
 let bellUser='',bellStops=[],bellNews=[],bellTags=[];
 const seenKey=()=>'sg-seen-'+bellUser;
 const seen=()=>{try{return localStorage.getItem(seenKey())||'';}catch(e){return '';}};
-const bellItems=()=>[...bellNews.map(n=>({date:n.date,title:'📢 '+n.title,body:n.body,page:'home'})),...bellTags.filter(m=>m.from!==bellUser||(m.to!=='*'&&m.where!=='dm')).map(m=>({date:m.date,from:m.from,where:m.where,title:m.where==='dm'?'💬 '+m.from+' đã nhắn riêng cho bạn':m.where==='chat'?'💬 '+m.from+(mentioned(m.text).includes(bellUser)?' đã nhắc đến bạn trong chat':' nhắn trong chat cả lớp'):'@ '+m.from+(m.to==='*'?' đã nhắc mọi người ':' đã nhắc đến bạn ')+({post:'trong một bài đăng',comment:'trong một bình luận',chat:'trong chat',news:'trong thông báo'}[m.where]||''),body:m.text,page:m.where==='news'?'home':'forum',tab:m.where==='news'?'':m.where==='chat'||m.where==='dm'?'chat':'posts'}))].sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,20);
+const bellItems=()=>[...bellNews.map(n=>({date:n.date,title:'📢 '+n.title,body:n.body,page:'home'})),...bellTags.filter(m=>m.from!==bellUser||(m.to!=='*'&&m.where!=='dm')).map(m=>({date:m.date,from:m.from,where:m.where,title:m.where==='reply'?'↩ '+m.from+' đã trả lời bình luận của bạn':m.where==='dm'?'💬 '+m.from+' đã nhắn riêng cho bạn':m.where==='chat'?'💬 '+m.from+(mentioned(m.text).includes(bellUser)?' đã nhắc đến bạn trong chat':' nhắn trong chat cả lớp'):'@ '+m.from+(m.to==='*'?' đã nhắc mọi người ':' đã nhắc đến bạn ')+({post:'trong một bài đăng',comment:'trong một bình luận',chat:'trong chat',news:'trong thông báo'}[m.where]||''),body:m.text,page:m.where==='news'?'home':'forum',tab:m.where==='news'?'':m.where==='chat'||m.where==='dm'?'chat':'posts'}))].sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,20);
 function drawBell(){
  const items=bellItems(),unread=items.filter(i=>i.date>seen()).length;
  badge.textContent=unread;badge.hidden=!unread;

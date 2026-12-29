@@ -58,6 +58,14 @@ function brass(freqs,peak,len,wait=0){
 }
 /* sound.js gọi khi kéo thanh âm lượng */
 window.applySfxVolume=()=>{if(master)master.gain.value=level();};
+/* cinematic.js gọi: niêm phong đề thi và chuông ngọc khi khai điểm cao */
+window.sfxSeal=()=>deploy();
+window.sfxJade=()=>{
+ if(!enabled()||!audio())return;duck(2600);
+ sweep(2500,12000,.45,.12,.55);
+ [1568,2093,2349,3136,4186].forEach((f,i)=>{tone(f,.045,1.8,.7+i*.14);tone(f*2.01,.012,.9,.7+i*.14);});
+ steel(784,.04,1.8,.62);
+};
 window.previewSfx=()=>play('tick');
 function duck(ms){window.duckMusic?.(ms);}
 function play(kind){

@@ -1,0 +1,40 @@
+/* màn niêm phong đề và màn khai điểm */
+.cine{position:fixed;inset:0;z-index:65;overflow:hidden;cursor:pointer}
+.cine svg{fill:none;stroke:#e8c56a;stroke-width:2;stroke-linecap:round}
+
+.cine-half{position:absolute;inset:0;animation:cine-split-up .55s cubic-bezier(.7,0,.3,1) 1.45s forwards}
+.cine-half.top{clip-path:inset(0 0 50% 0)}
+.cine-half.bottom{clip-path:inset(50% 0 0 0);animation-name:cine-split-down}
+.cine-wing{position:absolute;top:0;bottom:0;width:50.2%;display:flex;flex-direction:column;justify-content:space-around;background:linear-gradient(160deg,#16213f,#0c2a33 55%,#1b1238);animation:cine-left .38s cubic-bezier(.2,.9,.2,1) backwards}
+.cine-wing.left{left:0;border-right:2px solid #e8c56a;align-items:flex-end;box-shadow:8px 0 30px #e8c56a55}
+.cine-wing.right{right:0;border-left:2px solid #e8c56a;align-items:flex-start;animation-name:cine-right;box-shadow:-8px 0 30px #e8c56a55}
+.cine-wing svg{width:min(60%,260px);opacity:.45}
+.cine-wing.right svg{transform:scaleX(-1)}
+.cine-token{position:absolute;left:50%;top:50%;translate:-50% -50%;width:min(88vw,430px);padding:58px 20px 30px;text-align:center;color:#fff3d0;background:#0f1730f2;border:3px double #e8c56a;border-radius:18px;box-shadow:0 0 40px #e8c56a66;animation:cine-stamp .35s cubic-bezier(.2,1.6,.4,1) .35s backwards}
+.cine-token small{position:absolute;top:18px;left:0;right:0;letter-spacing:.24em;text-transform:uppercase;font-size:11px;color:#e8c56a}
+.cine-token strong{display:block;font:700 24px/1.35 'Playfair Display',Georgia,serif;margin-bottom:34px}
+.cine-token b{display:inline-block;padding:6px 14px;font-size:13px;letter-spacing:.08em;color:#ffd9d0;border:2px solid #e2564a;border-radius:6px;rotate:-3deg;animation:cine-stamp .25s ease-out .75s backwards}
+.cine-slash{position:absolute;left:-20%;top:50%;width:140%;height:4px;margin-top:-2px;background:linear-gradient(90deg,transparent,#e8c56a 30%,#fff 55%,#9ff0e0 75%,transparent);box-shadow:0 0 22px 4px #fff8;animation:cine-slash .5s ease-out 1.15s both}
+
+.cine-score{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;background:radial-gradient(circle at 50% 42%,#27305cf2,#0a0f20fa 70%);animation:cine-fade .4s ease-out}
+.cine-score::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 42%,#fff,#ffe9a8aa 18%,transparent 55%);opacity:0;animation:cine-flash .7s ease-out .65s}
+.cine-stage{position:relative;width:min(82vw,56vh,380px);aspect-ratio:1;display:grid;place-items:center}
+.cine-stage::before{content:"";position:absolute;inset:14%;border-radius:50%;background:radial-gradient(circle,#f2c14e55,transparent 70%);animation:cine-halo 2.4s ease-in-out infinite alternate}
+.cine-ring{position:absolute;inset:0;width:100%;height:100%;animation:cine-ring-in .9s cubic-bezier(.2,.8,.2,1),cine-spin 24s linear infinite}
+.cine-score .cine-ring path{fill:#e8c56a33;stroke-width:1.2}
+.cine-number{position:relative;font:700 clamp(56px,17vw,92px)/1.2 'Playfair Display',Georgia,serif;font-variant-numeric:lining-nums;background:linear-gradient(105deg,#9a6a16 0%,#f7d774 25%,#fffbe0 40%,#e0a82e 55%,#8c5c0f 70%,#f7d774 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 14px #f2c14e88);animation:cine-stamp .5s cubic-bezier(.2,1.6,.4,1) .55s backwards,cine-gold 2.6s linear .9s infinite}
+.cine-score p{margin:0;color:#fff3d0;letter-spacing:.18em;text-transform:uppercase;font-size:14px;text-align:center}
+.cine-score button{position:relative;z-index:1;background:#f2c14e;border-color:transparent;color:#241a08;font-weight:700;min-height:46px;padding:0 26px}
+
+@keyframes cine-left{from{transform:translateX(-100%)}}
+@keyframes cine-right{from{transform:translateX(100%)}}
+@keyframes cine-stamp{from{opacity:0;scale:1.6}}
+@keyframes cine-slash{0%{transform:scaleX(0) rotate(-2deg);opacity:1}55%{transform:scaleX(1) rotate(-1deg);opacity:1}100%{transform:scaleX(1) rotate(0);opacity:0}}
+@keyframes cine-split-up{to{transform:translateY(-52%)}}
+@keyframes cine-split-down{to{transform:translateY(52%)}}
+@keyframes cine-fade{from{opacity:0}}
+@keyframes cine-flash{30%{opacity:.9}}
+@keyframes cine-halo{to{transform:scale(1.14);opacity:.65}}
+@keyframes cine-ring-in{from{opacity:0;scale:.4}}
+@keyframes cine-spin{to{transform:rotate(360deg)}}
+@keyframes cine-gold{from{background-position:100% 0}to{background-position:-150% 0}}

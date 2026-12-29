@@ -1,7 +1,7 @@
 /* Âm thanh giao diện tổng hợp bằng Web Audio. Theo công tắc "Hiệu ứng"; chế độ tối trầm và vang hơn. */
 (()=>{
 let ctx=null,dry,echo,hall,master;const last={};
-const level=()=>(window.soundLevel?window.soundLevel('sfx'):50)/50;
+const level=()=>(window.soundLevel?window.soundLevel('sfx'):50)/50*1.6;
 const enabled=()=>document.documentElement.classList.contains('fx');
 const dark=()=>document.documentElement.dataset.theme==='dark';
 function audio(){
@@ -10,7 +10,8 @@ function audio(){
   /* bộ nén giữ cho nhiều lớp âm chồng nhau không bị rè */
   const limit=ctx.createDynamicsCompressor();limit.threshold.value=-10;limit.ratio.value=8;
   /* âm lượng người dùng chỉnh: 50 là mức gốc */
-  master=ctx.createGain();master.gain.value=level();limit.connect(master);master.connect(ctx.destination);
+  master=ctx.createGain();master.gain.value=level();limit.connect(master);
+  const guard=ctx.createDynamicsCompressor();guard.threshold.value=-3;guard.ratio.value=20;guard.attack.value=.002;master.connect(guard);guard.connect(ctx.destination);
   dry=ctx.createGain();dry.gain.value=1.5;dry.connect(limit);
   /* đại sảnh: tiếng vang dài tạo từ nhiễu tắt dần */
   hall=ctx.createConvolver();const len=Math.ceil(ctx.sampleRate*1.8),ir=ctx.createBuffer(2,len,ctx.sampleRate);
@@ -59,30 +60,32 @@ function brass(freqs,peak,len,wait=0){
 /* sound.js gọi khi kéo thanh âm lượng */
 window.applySfxVolume=()=>{if(master)master.gain.value=level();};
 /* cinematic.js gọi: niêm phong đề thi và chuông ngọc khi khai điểm cao */
-/* âm thanh nghi thức, các mốc thời gian khớp với cinematic.js (giây) */
-const ceremony=(ms,build)=>()=>{if(!enabled()||!audio())return;duck(ms);build();};
-/* Admin 2.1s: trống đại, hợp âm đồng, bốn tiếng chuông lệnh 220→880Hz, đuôi kim loại */
-const loginAdmin=ceremony(2100,()=>{
- boom(120,.55,.6);boom(62,.45,.8);
- brass([110,164.8,220],.045,1.35,.35);[.35,.62,.89,1.16].forEach(w=>boom(80,.16,.3,w));
- [220,330,440,880].forEach((f,i)=>{tone(f,.09,.35,.45+i*.22,'triangle');steel(f*3,.014,.3,.45+i*.22);});
- steel(660,.045,.55,1.5);
-});
-/* Thí sinh 1.35s: nhịp trống nhỏ, một lớp đệm trầm, hai nốt ngọc */
-const loginGuest=ceremony(1350,()=>{
- boom(110,.14,.22);tone(130.8,.05,.65,.25);
- const k=dark()?.8:1;tone(523.25/k,.05,.3,.3);tone(783.99/k,.05,.36,.46);
-});
+/* âm thanh nghi thức dài 3.2s: dồn trống và gió rít, nện ở 0.7s, ngân, rồi chém tan ở 2.5s (khớp cinematic.js) */
+const HIT=.7;
+function buildUp(peak){
+ sweep(150,7000,HIT,.2*peak,0,1.5);
+ [0,.2,.36,.49,.59,.65].forEach((w,i)=>boom(105+i*8,(.18+i*.05)*peak,.2,w));
+}
+function impact(peak){
+ boom(170,.6*peak,1.1,HIT);boom(58,.55*peak,1.4,HIT);sweep(5000,70,.9,.32*peak,HIT,.8);steel(196,.1*peak,1.6,HIT);
+}
+function finale(notes,peak){
+ sweep(600,12000,.35,.22*peak,2.4);boom(130,.35*peak,.6,2.55);
+ notes.forEach((f,i)=>tone(f,.04*peak,.8,2.5+i*.07,'triangle'));
+}
+const ceremony=(chord,bells,end,peak,extra)=>()=>{
+ if(!enabled()||!audio())return;duck(3300);
+ const k=dark()?.8:1;
+ buildUp(peak);impact(peak);
+ brass(chord,.06*peak,1.7,HIT);brass(chord.map(f=>f*2),.025*peak,1.3,HIT+.35);
+ bells.forEach((f,i)=>{tone(f/k,.085*peak,.6,1+i*.24,'triangle');tone(f*2/k,.02*peak,.45,1+i*.24);});
+ extra?.();finale(end,peak);
+};
+const loginAdmin=ceremony([110,164.8,220],[220,330,440,880],[880,1109,1319,1760,2217],1,()=>{steel(660,.05,1.2,1.9);[1.2,1.55,1.9].forEach(w=>boom(90,.25,.4,w));});
+const loginGuest=ceremony([130.8,196,261.6],[523.25,783.99,1046.5,1567.98],[1047,1319,1568,2093],.75);
 window.sfxLogin=admin=>(admin?loginAdmin:loginGuest)();
-/* Thi thật: hai tiếng taiko, vệt kiếm, cồng ngắn rồi tắt */
-window.sfxSeal=ceremony(1700,()=>{
- boom(140,.5,.19);boom(150,.55,.22,.21);
- sweep(900,10000,.2,.22,.45);boom(95,.35,.45,.56);steel(196,.09,.55,.56);
-});
-/* Tập luyện: whoosh mảnh, trống mềm, chuông nhỏ */
-window.sfxWarmup=ceremony(900,()=>{
- sweep(2500,9000,.2,.07,0,5);boom(110,.1,.18,.03);tone(1568,.03,.32,.3);tone(2349,.012,.3,.34);
-});
+window.sfxSeal=ceremony([98,146.8,233.1],[392,466,587,784],[784,932,1175,1568],1,()=>{[1.1,1.3,1.75,1.95].forEach(w=>boom(125,.38,.3,w));sweep(900,10000,.25,.25,2.3);});
+window.sfxWarmup=ceremony([146.8,220,293.7],[587,740,880,1175],[1175,1480,1760,2349],.85,()=>{[1.25,1.5,1.62,2].forEach(w=>boom(140,.22,.25,w));});
 window.sfxJade=()=>{
  if(!enabled()||!audio())return;duck(2600);
  sweep(2500,12000,.45,.12,.55);

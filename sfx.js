@@ -147,16 +147,21 @@ document.addEventListener('pointerover',e=>{
  const i=[...document.querySelectorAll(HOVER)].indexOf(el)%NOTES.length;
  tone(NOTES[i],.055,.4,0,'triangle');tone(NOTES[i]*2,.018,.25,.02);sweep(5000,9000,.07,.03);
 });
-/* hiệu ứng khi bấm cho mọi thành phần tương tác, cả chuột lẫn cảm ứng */
+/* hiệu ứng khi bấm ở mọi nơi trên trang, cả chuột lẫn cảm ứng */
 let lastBurst=0;
 document.addEventListener('click',e=>{
- const el=e.target.closest('button,a,summary,label,select,input,textarea,[onclick]');
  /* bấm vào nhãn sinh thêm một cú click trên ô bên trong, chỉ tính một lần */
- if(!el||el.disabled||performance.now()-lastBurst<80)return;
+ if(performance.now()-lastBurst<80)return;
+ const el=e.target.closest?.('button,a,summary,label,select,input,textarea,[onclick]');
+ const pointer=e.clientX||e.clientY||e.detail>0;
+ if(!pointer&&!el)return;
  lastBurst=performance.now();
- const box=el.getBoundingClientRect(),pointer=e.clientX||e.clientY;
+ const box=el?el.getBoundingClientRect():null;
+ const x=pointer?e.clientX:box.left+box.width/2;
+ const y=pointer?e.clientY:box.top+box.height/2;
  /* chỉ mở lại cả trang khi chuyển mục, tránh chớp màn hình lúc đang chọn đáp án hay gõ chữ */
- burst(pointer?e.clientX:box.left+box.width/2,pointer?e.clientY:box.top+box.height/2,page!=='quiz'&&el.matches('.side button:not(#fx-toggle),[data-t],.main .card button.primary'));
+ const unfold=!!(el&&!el.disabled&&page!=='quiz'&&el.matches('.side button:not(#fx-toggle),[data-t],.main .card button.primary'));
+ burst(x,y,unfold);
 },true);
 let opened=false;
 document.addEventListener('click',e=>{

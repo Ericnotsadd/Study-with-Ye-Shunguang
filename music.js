@@ -1,8 +1,12 @@
 /* Nhạc nền dạng đĩa than: bấm để bật/tắt, nhớ lựa chọn trên từng máy */
 (()=>{
-const audio=new Audio('assets/nhac-nen.mp3');audio.loop=true;const MUSIC=.2;audio.volume=MUSIC;
+const audio=new Audio('assets/nhac-nen.mp3');audio.loop=true;
+/* 50 là mức gốc (0.2); iPhone không cho chỉnh audio.volume nên mức 0 dùng muted */
+let ducked=false;
+function applyVolume(){const v=window.soundLevel('music');audio.muted=v===0;audio.volume=v/250*(ducked?.4:1);}
+window.applyMusicVolume=applyVolume;applyVolume();
 /* nhạc nền nhỏ lại trong lúc có âm thanh hiệu ứng lớn */
-let duckTimer=null;window.duckMusic=ms=>{audio.volume=MUSIC*.4;clearTimeout(duckTimer);duckTimer=setTimeout(()=>{audio.volume=MUSIC;},ms);};audio.preload='none';
+let duckTimer=null;window.duckMusic=ms=>{ducked=true;applyVolume();clearTimeout(duckTimer);duckTimer=setTimeout(()=>{ducked=false;applyVolume();},ms);};audio.preload='none';
 let off=false;try{off=localStorage.getItem('sg-music')==='off';}catch(e){}
 document.head.insertAdjacentHTML('beforeend','<style>'+
 '#vinyl{position:fixed;bottom:25px;right:150px;z-index:25;width:44px;height:44px;padding:0;border:0;border-radius:50%;cursor:pointer;box-shadow:0 4px 14px #0005;'+
@@ -16,7 +20,7 @@ document.head.insertAdjacentHTML('beforeend','<style>'+
 '#vinyl-fx b{position:absolute;left:14px;top:0;color:#f2c14e;font-size:18px;text-shadow:0 1px 3px #0009;animation:note 2.4s ease-out infinite}#vinyl-fx b+b{left:28px;animation-delay:1.2s}'+
 '@keyframes wave{from{opacity:.9;transform:scale(1)}to{opacity:0;transform:scale(1.7)}}@keyframes note{from{opacity:0;transform:translateY(0)}25%{opacity:1}to{opacity:0;transform:translate(-14px,-48px) rotate(-20deg)}}'+
 /* bảng tên nằm dưới đĩa: mép phải neo ở tâm đĩa, mở dần sang trái rồi rút lại vào đĩa */
-'#song{position:fixed;bottom:29px;right:172px;z-index:24;height:36px;line-height:34px;padding:0 32px 0 16px;border-radius:18px 0 0 18px;background:#221a29;color:#fff3d0;border:1px solid #f2c14e;font-size:14px;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(100vw - 186px);clip-path:inset(0 0 0 100%);opacity:0;visibility:hidden;transition:clip-path .6s ease,opacity .25s ease .35s,visibility 0s .6s}'+
+'#song{position:fixed;bottom:80px;right:150px;z-index:24;height:36px;line-height:34px;padding:0 16px;border-radius:18px;background:#221a29;color:#fff3d0;border:1px solid #f2c14e;font-size:14px;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(100vw - 186px);clip-path:inset(0 0 0 100%);opacity:0;visibility:hidden;transition:clip-path .6s ease,opacity .25s ease .35s,visibility 0s .6s}'+
 '#song.show{clip-path:inset(0);opacity:1;visibility:visible;transition:clip-path .6s ease,opacity .2s}</style>');
 const disc=document.createElement('button');disc.type='button';disc.id='vinyl';document.body.append(disc);
 document.body.insertAdjacentHTML('beforeend','<div id="vinyl-fx" aria-hidden="true"><i></i><i></i><b>♪</b><b>♫</b></div><a id="song" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=q3vi8oH7ACM">♫ ZZZ Suibian Temple OST - Theme 2</a>');

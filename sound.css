@@ -1,0 +1,11 @@
+/* nút và bảng chỉnh âm lượng */
+#sound-btn{position:fixed;right:204px;bottom:25px;z-index:25;width:44px;height:44px;padding:0;border-radius:50%;box-shadow:0 4px 14px #0003}
+#sound-panel{position:fixed;right:150px;bottom:80px;z-index:48;width:min(280px,calc(100vw - 24px));padding:14px 16px}
+#sound-panel[hidden]{display:none}
+#sound-panel label{display:grid;grid-template-columns:1fr auto;margin-top:12px}
+#sound-panel input{grid-column:1/-1;width:100%;height:32px;padding:0;border:0;background:transparent;accent-color:var(--rose)}
+#sound-panel small{display:block;margin-top:8px}
+@media(max-width:760px){
+ body #sound-btn{left:86px;right:auto;bottom:calc(8px + env(safe-area-inset-bottom));box-shadow:none}
+ #sound-panel{left:12px;right:auto;bottom:calc(68px + env(safe-area-inset-bottom))}
+}

@@ -1,13 +1,16 @@
 /* Âm thanh giao diện tổng hợp bằng Web Audio. Theo công tắc "Hiệu ứng"; chế độ tối trầm và vang hơn. */
 (()=>{
-let ctx=null,dry,echo,hall;const last={};
+let ctx=null,dry,echo,hall,master;const last={};
+const level=()=>(window.soundLevel?window.soundLevel('sfx'):50)/50;
 const enabled=()=>document.documentElement.classList.contains('fx');
 const dark=()=>document.documentElement.dataset.theme==='dark';
 function audio(){
  if(!ctx){const A=window.AudioContext||window.webkitAudioContext;if(!A)return null;
   ctx=new A();
   /* bộ nén giữ cho nhiều lớp âm chồng nhau không bị rè */
-  const limit=ctx.createDynamicsCompressor();limit.threshold.value=-10;limit.ratio.value=8;limit.connect(ctx.destination);
+  const limit=ctx.createDynamicsCompressor();limit.threshold.value=-10;limit.ratio.value=8;
+  /* âm lượng người dùng chỉnh: 50 là mức gốc */
+  master=ctx.createGain();master.gain.value=level();limit.connect(master);master.connect(ctx.destination);
   dry=ctx.createGain();dry.gain.value=1.5;dry.connect(limit);
   /* đại sảnh: tiếng vang dài tạo từ nhiễu tắt dần */
   hall=ctx.createConvolver();const len=Math.ceil(ctx.sampleRate*1.8),ir=ctx.createBuffer(2,len,ctx.sampleRate);
@@ -53,6 +56,9 @@ function brass(freqs,peak,len,wait=0){
  freqs.forEach(n=>[-6,6].forEach(cents=>{const o=ctx.createOscillator();o.type='sawtooth';o.frequency.value=n*(dark()?.8:1);o.detune.value=cents;o.connect(f);o.start(t);o.stop(t+len+.02);}));
  envelope(f,peak,t,len);
 }
+/* sound.js gọi khi kéo thanh âm lượng */
+window.applySfxVolume=()=>{if(master)master.gain.value=level();};
+window.previewSfx=()=>play('tick');
 function duck(ms){window.duckMusic?.(ms);}
 function play(kind){
  if(!enabled()||!audio())return;

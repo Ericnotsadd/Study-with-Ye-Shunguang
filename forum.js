@@ -117,6 +117,6 @@ render=function(){
  baseRender();
  const side=root.querySelector('.side');if(!side)return;
  const before=side.querySelector('small');
- [['forum','Diễn đàn'],['profile','Hồ sơ']].forEach(([p,label])=>{const b=document.createElement('button');b.textContent=label;if(page===p)b.className='active';b.onclick=()=>go(p);side.insertBefore(b,before);});
+ [['forum','Diễn đàn'],['profile','Cài đặt']].forEach(([p,label])=>{const b=document.createElement('button');b.textContent=label;if(page===p)b.className='active';b.onclick=()=>go(p);side.insertBefore(b,before);});
  if(mine){const box=root.querySelector('.main');box.dataset.page=page;(page==='forum'?forumPage:profilePage)(box);}
 };

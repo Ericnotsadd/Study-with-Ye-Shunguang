@@ -38,7 +38,7 @@ render=function(){
 };
 
 /* màu riêng cho từng mục menu, đánh dấu Thống kê lớp, co tên cho vừa nền đen */
-const MENU_COLORS={'Thư viện đề':'#b3162f','Lịch sử bài làm':'#c2364a','Thống kê lớp':'#a97f2a','Ai đã làm bài':'#b8923d','Xem bài làm của ai':'#8c6b2f','Diễn đàn':'#8e2f55','Hồ sơ':'#76486a','Thông báo':'#a3293f'};
+const MENU_COLORS={'Thư viện đề':'#b3162f','Lịch sử bài làm':'#c2364a','Thống kê lớp':'#a97f2a','Ai đã làm bài':'#b8923d','Xem bài làm của ai':'#8c6b2f','Diễn đàn':'#8e2f55','Cài đặt':'#76486a','Thông báo':'#a3293f'};
 function fitTitle(){
  const h=document.querySelector('.hero h1');if(!h)return;
  h.style.fontSize='';let size=parseFloat(getComputedStyle(h).fontSize);

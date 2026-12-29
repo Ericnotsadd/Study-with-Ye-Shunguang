@@ -10,7 +10,8 @@ function fxToggle(){
  fxOn=!fxOn;try{localStorage.setItem(FX_KEY,fxOn?'on':'off');}catch(e){}
  document.documentElement.classList.toggle('fx',fxOn);
  if(!fxOn)document.querySelector('#fx-confetti')?.remove();
- document.querySelector('#fx-toggle').textContent='Hiệu ứng: '+(fxOn?'Bật':'Tắt');
+ const toggle=document.querySelector('#fx-toggle');if(toggle)toggle.textContent='Hiệu ứng: '+(fxOn?'Bật':'Tắt');
+ const note=document.querySelector('[data-fx]');if(note)note.hidden=fxOn;
 }
 const fxRender=render;
 render=function(){
@@ -23,8 +24,6 @@ render=function(){
   if(fxOn){bar.style.transition='none';bar.style.width=fxBar+'%';bar.offsetWidth;bar.style.transition='';}
   bar.style.width=to;fxBar=parseFloat(to);
  }else fxBar=0;
- const small=root.querySelector('.side>small');
- if(small)small.insertAdjacentHTML('afterend','<button type="button" id="fx-toggle" onclick="fxToggle()">Hiệu ứng: '+(fxOn?'Bật':'Tắt')+'</button>');
  /* menu trượt vào một lần khi mở web */
  const side=root.querySelector('.side');
  if(side&&!fxSide){

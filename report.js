@@ -11,7 +11,7 @@ const isAdminNow=()=>!!user&&user===CONFIG.ADMIN&&typeof firebase!=='undefined'&
 /* ghi kèm nơi xảy ra lỗi để admin dễ tìm */
 function reportWhere(){
  if(page==='quiz'&&active)return 'Đang làm: '+active.exam.title+' · câu '+(active.index+1);
- return 'Trang: '+({home:'Trang chủ',subject:'Môn học',history:'Lịch sử bài làm',stats:'Thống kê lớp',students:'Xem bài làm',forum:'Diễn đàn',profile:'Hồ sơ',news:'Thông báo',upload:'Đăng đề'}[page]||(user?page:'Đăng nhập'));
+ return 'Trang: '+({home:'Trang chủ',subject:'Môn học',history:'Lịch sử bài làm',stats:'Thống kê lớp',students:'Xem bài làm',forum:'Diễn đàn',profile:'Cài đặt',news:'Thông báo',upload:'Đăng đề'}[page]||(user?page:'Đăng nhập'));
 }
 function drawReport(){
  if(reportBox.hidden)return;

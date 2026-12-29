@@ -41,6 +41,14 @@ function first(e){
 }
 audio.addEventListener('playing',stopWaiting);
 /* thử phát ngay khi vào web; trình duyệt chặn thì chờ lần bấm hoặc gõ phím đầu tiên */
-if(!off)play();
+/* trình duyệt chặn tự phát thì hiện màn chào: một chạm là vào web và nhạc phát */
+function gate(){
+ const g=document.createElement('button');g.type='button';g.id='music-gate';
+ g.innerHTML='<span>♫</span><strong>Chạm để vào</strong><small>Nhạc nền sẽ được bật</small>';
+ g.style.cssText='position:fixed;inset:0;width:100%;z-index:70;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border:0;border-radius:0;background:linear-gradient(135deg,#c8161d,#7d080e);color:#ffe9b0;font-size:22px';
+ g.querySelector('span').style.fontSize='56px';g.querySelector('small').style.cssText='color:#ffe9b0;opacity:.8;font-size:14px';
+ g.onclick=()=>g.remove();document.body.append(g);g.focus();
+}
+if(!off)audio.play().catch(e=>{console.warn('Chưa phát được nhạc nền:',e.name);if(e.name==='NotAllowedError')gate();});
 addEventListener('click',first,true);addEventListener('keydown',first,true);
 })();

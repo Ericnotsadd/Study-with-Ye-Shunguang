@@ -145,10 +145,23 @@ function tick(){if(!active||!active.end)return;let left=Math.max(0,Math.ceil((ac
 function quizView(){
  let a=active,q=a.exam.qs[a.index],v=a.answers[a.index];
  let fields=q.type==='[MC]'?q.options.map((o,i)=>'<label class="option"><input type="radio" name="ans" '+(v===i?'checked':'')+' onchange="setAnswer('+i+')"> '+String.fromCharCode(65+i)+'. '+esc(o)+'</label>').join(''):q.type==='[TF]'?q.statements.map((s,i)=>'<div class="statement"><p>'+esc(s.text)+'</p>'+[true,false].map(b=>'<label class="option"><input type="radio" name="tf'+i+'" '+(v?.[i]===b?'checked':'')+' onchange="setTF('+i+','+b+')"> '+(b?'Đúng':'Sai')+'</label>').join('')+'</div>').join(''):'<label>Câu trả lời<input value="'+esc(v??'')+'" oninput="setAnswer(this.value)" placeholder="Nhập đáp án"></label>';
- root.innerHTML='<main class="main quiz"><div class="kicker">'+esc(a.exam.subject)+' · '+(a.mode==='exam'?'Thi thật':'Luyện tập')+'</div><h2>'+esc(a.exam.title)+'</h2>'+(a.mode==='exam'?'<div class="monitor"><span class="timer" id="clock"></span><small>Đang giám sát rời màn hình thi</small></div>':'')+'<div class="bar"><i style="width:'+((a.index+1)/a.exam.qs.length*100)+'%"></i></div><article class="card"><div class="kicker">Câu '+(a.index+1)+' / '+a.exam.qs.length+'</div><h2>'+esc(q.text)+'</h2>'+examImageHtml(q)+fields+'<div class="actions"><button onclick="move(-1)" '+(!a.index?'disabled':'')+'>← Trước</button><button class="primary" onclick="'+(a.index===a.exam.qs.length-1?'submitQuiz()':'move(1)')+'">'+(a.index===a.exam.qs.length-1?'Nộp bài':'Tiếp →')+'</button></div></article><div class="pillnav">'+a.exam.qs.map((_,i)=>'<button class="'+(i===a.index?'current':'')+'" onclick="jump('+i+')">'+(i+1)+(a.answers[i]!==undefined?' ✓':'')+'</button>').join('')+'</div><div class="actions quiz-end"><button onclick="abandon()">Dừng bài</button><button class="primary" onclick="submitQuiz()">Nộp bài sớm</button></div></main>';
+ root.innerHTML='<main class="main quiz"><div class="kicker">'+esc(a.exam.subject)+' · '+(a.mode==='exam'?'Thi thật':'Luyện tập')+'</div><h2>'+esc(a.exam.title)+'</h2>'+(a.mode==='exam'?'<div class="monitor"><span class="timer" id="clock"></span><small>Đang giám sát rời màn hình thi</small></div>':'')+'<div class="bar"><i style="width:'+((a.index+1)/a.exam.qs.length*100)+'%"></i></div><article class="card"><div class="kicker">Câu '+(a.index+1)+' / '+a.exam.qs.length+'</div><h2>'+esc(q.text)+'</h2>'+examImageHtml(q)+fields+'<div class="actions"><button onclick="move(-1)" '+(!a.index?'disabled':'')+'>← Trước</button><button class="primary" onclick="'+(a.index===a.exam.qs.length-1?'submitQuiz()':'move(1)')+'">'+(a.index===a.exam.qs.length-1?'Nộp bài':'Tiếp →')+'</button></div></article>'+questionNav(a)+'<div class="actions quiz-end"><button onclick="abandon()">Dừng bài</button><button class="primary" onclick="submitQuiz()">Nộp bài sớm</button></div></main>';
  tick();
 }
-function setAnswer(v){active.answers[active.index]=v}
+/* danh sách câu: gập lại trên điện thoại, mở sẵn trên máy tính; nhớ lựa chọn khi chuyển câu */
+let navOpen=null;
+function isAnswered(q,v){return q.type==='[TF]'?q.statements.every((s,i)=>v?.[i]!==undefined):v!==undefined&&String(v).trim()!=='';}
+const doneCount=a=>a.exam.qs.filter((q,i)=>isAnswered(q,a.answers[i])).length;
+function questionNav(a){
+ const open=navOpen??innerWidth>760;
+ return '<details class="qnav"'+(open?' open':'')+'><summary onclick="navOpen=!this.parentNode.open">Danh sách câu <span>Đã làm '+doneCount(a)+'/'+a.exam.qs.length+'</span></summary><div class="qnav-grid">'+a.exam.qs.map((q,i)=>'<button class="'+[i===a.index?'current':'',isAnswered(q,a.answers[i])?'done':''].join(' ').trim()+'" onclick="jump('+i+')">'+(i+1)+'</button>').join('')+'</div></details>';
+}
+function setAnswer(v){
+ active.answers[active.index]=v;
+ const count=document.querySelector('.qnav summary span');if(!count)return;
+ count.textContent='Đã làm '+doneCount(active)+'/'+active.exam.qs.length;
+ document.querySelectorAll('.qnav-grid button')[active.index]?.classList.toggle('done',isAnswered(active.exam.qs[active.index],v));
+}
 function setTF(i,b){let v=active.answers[active.index]||[];v[i]=b;setAnswer(v)}
 function jump(i){if(i>=0&&i<active.exam.qs.length){active.index=i;render()}}
 function move(d){jump(active.index+d)}
@@ -165,7 +178,7 @@ function askConfirm(message,onYes){
 function abandon(){askConfirm('Dừng bài đang làm?',()=>{active=null;stop();page='home';render();});}
 function submitQuiz(){
  const a=active;if(!a)return;
- const left=a.exam.qs.filter((q,i)=>{const v=a.answers[i];return q.type==='[TF]'?q.statements.some((s,j)=>v?.[j]===undefined):v===undefined||String(v).trim()==='';}).length;
+ const left=a.exam.qs.length-doneCount(a);
  askConfirm((left?'Còn '+left+' câu chưa làm xong. ':'')+'Nộp bài và xem kết quả?',finish);
 }
 function norm(s){return String(s??'').trim().toLocaleLowerCase('vi').replace(/\s+/g,' ').replace(',', '.')}

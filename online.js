@@ -255,6 +255,6 @@ function drawStudents() {
   const avg = (rows.reduce((s, r) => s + Number(r.score), 0) / rows.length).toFixed(2);
   const cards = rows.map(r =>
     '<article class="card"><span class="tag">' + esc(r.mode) + '</span><h3>' + esc(r.title) + '</h3><p>' + esc(r.score) + '/10</p><small>' + esc(fmtDate(r.date)) + '</small></article>').join('');
-  el.innerHTML = '<div style="display:grid;grid-template-columns:minmax(200px,260px) 1fr;gap:16px;align-items:start"><div class="card">' + list + '</div><div><h2>' + showName(ysSelected) + '</h2><p class="muted">' + rows.length + ' bài · điểm trung bình ' + avg + '</p><section class="section grid">' + cards + '</section></div></div>';
+  el.innerHTML = '<div class="students" style="display:grid;grid-template-columns:minmax(200px,260px) minmax(0,1fr);gap:16px;align-items:start"><div class="card students-list">' + list + '</div><div><h2>' + showName(ysSelected) + '</h2><p class="muted">' + rows.length + ' bài · điểm trung bình ' + avg + '</p><section class="section grid">' + cards + '</section></div></div>';
 }
 function pickStudent(i) { ysSelected = ysNames[i]; drawStudents(); }

@@ -59,6 +59,13 @@ function brass(freqs,peak,len,wait=0){
 /* sound.js gọi khi kéo thanh âm lượng */
 window.applySfxVolume=()=>{if(master)master.gain.value=level();};
 /* cinematic.js gọi: niêm phong đề thi và chuông ngọc khi khai điểm cao */
+/* tiếng đăng nhập: giữ đúng cao độ ở cả chế độ tối */
+window.sfxLogin=admin=>{
+ if(!enabled()||!audio())return;duck(admin?1800:900);
+ const k=dark()?.8:1;
+ if(admin)[220,330,440,880].forEach((f,i)=>{tone(f/k,.11,i<3?.4:.5,i*.15,'triangle');tone(f/2/k,.05,.4,i*.15);});
+ else[523.25,783.99].forEach((f,i)=>tone(f/k,.05,.28,i*.14));
+};
 window.sfxSeal=()=>deploy();
 window.sfxJade=()=>{
  if(!enabled()||!audio())return;duck(2600);
@@ -120,6 +127,7 @@ document.addEventListener('click',e=>{
 let opened=false;
 document.addEventListener('click',e=>{
  const el=e.target.closest('button,a,summary');
+ if(el?.closest('.login-form')){opened=true;return;}
  const nav=el&&!el.disabled&&el.matches('.side button:not(#fx-toggle),[data-t],.main .card button.primary');
  if(nav&&page!=='quiz'){opened=true;play('tick');return;}
  /* nút sáng/tối dùng tiếng khai triển */

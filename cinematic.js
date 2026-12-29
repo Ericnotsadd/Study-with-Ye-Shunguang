@@ -48,4 +48,32 @@ finish=function(){
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
 /* rời trang giữa chừng thì gỡ ngay, không che cảnh báo giám sát */
 document.addEventListener('visibilitychange',()=>{if(document.hidden)close();});
+
+/* đăng nhập thành công: vào, giữ, tan. Admin và thí sinh có hình và tiếng khác nhau */
+window.ysgLoginCelebrate=(name,admin)=>{
+ window.sfxLogin?.(admin);
+ if(!allowed())return;
+ const enter=admin?450:320,hold=admin?1550:950,leave=admin?450:250;
+ const el=mount('cine-login '+(admin?'admin':'guest'),(admin?'<i class="cine-array" aria-hidden="true"></i>':'')+
+  '<div class="cine-card"><small>'+(admin?'Tông chủ · Lệnh bài khai môn':'Môn đồ · Nhập tịch')+'</small><strong>'+esc(name)+'</strong></div>',enter+hold+leave);
+ el.setAttribute('role','status');el.onclick=close;
+ setTimeout(()=>el.classList.add('out'),enter+hold);
+};
+/* bọc bước gửi biểu mẫu cuối cùng: chỉ chạy khi thật sự vào được */
+function celebrateOnLogin(){
+ const f=root.querySelector('.login-form');if(!f||!f.onsubmit||f.dataset.cine)return;
+ f.dataset.cine='1';
+ const next=f.onsubmit;
+ f.onsubmit=async e=>{
+  e.preventDefault();
+  if(f.dataset.busy)return;f.dataset.busy='1';
+  try{
+   await next.call(f,e);
+   if(user&&!f.isConnected)ysgLoginCelebrate(user,user===CONFIG.ADMIN);
+  }finally{delete f.dataset.busy;}
+ };
+}
+const cineLogin=login;
+login=function(){cineLogin();celebrateOnLogin();};
+celebrateOnLogin();
 })();

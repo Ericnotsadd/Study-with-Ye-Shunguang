@@ -6,6 +6,28 @@ const showName=n=>esc(n)+(n===CONFIG.ADMIN?' (Admin - Er!cN0tSadd)':'');
 const historyKey=()=> 'sg-results-'+user.toLocaleLowerCase('vi');
 /* mã ảnh = tên tệp bỏ đuôi, không phân biệt hoa thường */
 const imageCode=s=>String(s).normalize('NFC').trim().toLowerCase().replace(/\.(jpe?g|png|webp)$/,'');
+/* ảnh để sẵn trong thư mục de-anh trên GitHub: thử tên viết trong đề với các đuôi quen thuộc */
+const IMAGE_DIR='de-anh/', repoFound=new Map();
+const loads=src=>new Promise(done=>{const img=new Image();img.onload=()=>done(true);img.onerror=()=>done(false);img.src=encodeURI(src);});
+async function findRepoImage(name){
+ if(/[\/\\]|\.\./.test(name))return null;
+ const own=/\.(png|jpe?g|webp)$/i.test(name),base=name.replace(/\.(png|jpe?g|webp)$/i,'');
+ const list=own?[name,name.toLowerCase()]:[];
+ for(const b of new Set([base,base.toLowerCase()]))for(const x of ['png','jpg','jpeg','webp','PNG','JPG'])list.push(b+'.'+x);
+ for(const f of new Set(list))if(await loads(IMAGE_DIR+f))return IMAGE_DIR+f;
+ return null;
+}
+/* tìm ảnh cho các mã chưa gắn ảnh tải lên; retry: tìm lại cả mã lần trước không thấy */
+async function findRepoImages(exam,uploaded,retry){
+ const jobs=[];
+ exam.qs.forEach(q=>q.imageCodes.forEach((code,i)=>{
+  if(uploaded['@'+code]||repoFound.get(code)||(!retry&&repoFound.has(code)))return;
+  repoFound.set(code,null);
+  jobs.push(findRepoImage(q.imageNames[i].normalize('NFC')).then(path=>repoFound.set(code,path)));
+ }));
+ await Promise.all(jobs);
+ return jobs.length;
+}
 /* trộn câu cho mỗi lượt làm; chỉ đổi chỗ các câu cùng loại nên thứ tự các phần được giữ nguyên */
 function shuffleExam(exam){
  if(!exam.shuffle)return exam;
@@ -24,13 +46,13 @@ function parseExam(text,file){
  const qs=blocks.map((block,index)=>{
   let lines=block.split('\n').map(s=>s.trim()).filter(Boolean), type=(lines.shift()||'').toUpperCase();
   if(!['[MC]','[TF]','[SHORT]'].includes(type))throw Error(file+' · Sai loại câu '+(index+1));
-  let answer='',explain='', body=[], imageCodes=[];
+  let answer='',explain='', body=[], imageCodes=[], imageNames=[];
   lines.forEach(l=>{const img=l.normalize('NFC').match(/^(?:IMAGE|ẢNH)\s*:\s*(.*)$/i);
-   if(img)imageCodes.push(...img[1].split(/[,;]/).map(imageCode).filter(Boolean));
+   if(img)img[1].split(/[,;]/).map(x=>x.trim()).filter(Boolean).forEach(x=>{imageNames.push(x);imageCodes.push(imageCode(x));});
    else if(/^ANSWER:/i.test(l))answer=l.slice(7).trim();else if(/^EXPLAIN:/i.test(l))explain=l.slice(8).trim();else body.push(l);});
   /* câu chỉ có ảnh: dòng đầu đã là phương án hoặc mệnh đề thì không lấy làm nội dung câu */
   const noStem=imageCodes.length&&(type==='[MC]'?/^A[.)]/i.test(body[0]||''):type==='[TF]'&&/\|\s*(Đ|S|Đúng|Sai)$/i.test(body[0]||''));
-  let q={type,text:noStem?'':body.shift()||'',answer,explain,imageCodes};
+  let q={type,text:noStem?'':body.shift()||'',answer,explain,imageCodes,imageNames};
   if(type==='[MC]'){q.options=body.map(l=>l.replace(/^[A-Z][.)]\s*/i,''));q.correct=answer.toUpperCase().charCodeAt(0)-65;if(q.options.length<2||q.correct<0||q.correct>=q.options.length||answer.length!==1)throw Error('Sai đáp án câu '+(index+1));}
   if(type==='[TF]'){q.statements=body.map(l=>{let m=l.match(/^(.+?)\s*\|\s*(Đ|S|Đúng|Sai)$/i);if(!m)throw Error('Sai mệnh đề câu '+(index+1));return {text:m[1].replace(/^[a-z][.)]\s*/i,''),correct:/^đ/i.test(m[2])};});if(!q.statements.length)throw Error('Thiếu mệnh đề');}
   if(type==='[SHORT]'&&!answer)throw Error('Thiếu đáp án ngắn');
@@ -43,7 +65,7 @@ async function load(){
  /* file đề thiếu hoặc lỗi thì bỏ qua file đó, web vẫn chạy */
  let list=[];
  try{list=await (await fetch('exams.json')).json();}catch(e){console.warn('Không đọc được exams.json:',e.message);}
- const loaded=await Promise.all(list.map(async f=>{try{const r=await fetch(f);if(!r.ok)throw Error('không tìm thấy');return parseExam(await r.text(),f);}catch(e){console.warn('Bỏ qua đề',f,e.message);return null;}}));
+ const loaded=await Promise.all(list.map(async f=>{try{const r=await fetch(f);if(!r.ok)throw Error('không tìm thấy');const exam=parseExam(await r.text(),f);await findRepoImages(exam,{});exam.qs.forEach(q=>{q.images=q.imageCodes.map(c=>repoFound.get(c)).filter(Boolean);});return exam;}catch(e){console.warn('Bỏ qua đề',f,e.message);return null;}}));
  exams=loaded.filter(Boolean);
  if(!exams.length&&location.protocol==='file:'&&window.DEMO_TEXT)exams=[parseExam(window.DEMO_TEXT,'Deonthi.txt')];
  render();
@@ -123,7 +145,7 @@ function tick(){if(!active||!active.end)return;let left=Math.max(0,Math.ceil((ac
 function quizView(){
  let a=active,q=a.exam.qs[a.index],v=a.answers[a.index];
  let fields=q.type==='[MC]'?q.options.map((o,i)=>'<label class="option"><input type="radio" name="ans" '+(v===i?'checked':'')+' onchange="setAnswer('+i+')"> '+String.fromCharCode(65+i)+'. '+esc(o)+'</label>').join(''):q.type==='[TF]'?q.statements.map((s,i)=>'<div class="statement"><p>'+esc(s.text)+'</p>'+[true,false].map(b=>'<label class="option"><input type="radio" name="tf'+i+'" '+(v?.[i]===b?'checked':'')+' onchange="setTF('+i+','+b+')"> '+(b?'Đúng':'Sai')+'</label>').join('')+'</div>').join(''):'<label>Câu trả lời<input value="'+esc(v??'')+'" oninput="setAnswer(this.value)" placeholder="Nhập đáp án"></label>';
- root.innerHTML='<main class="main quiz"><div class="kicker">'+esc(a.exam.subject)+' · '+(a.mode==='exam'?'Thi thật':'Luyện tập')+'</div><h2>'+esc(a.exam.title)+'</h2>'+(a.mode==='exam'?'<div class="monitor"><span class="timer" id="clock"></span><small>Đang giám sát rời màn hình thi</small></div>':'')+'<div class="bar"><i style="width:'+((a.index+1)/a.exam.qs.length*100)+'%"></i></div><article class="card"><div class="kicker">Câu '+(a.index+1)+' / '+a.exam.qs.length+'</div><h2>'+esc(q.text)+'</h2>'+examImageHtml(q)+fields+'<div class="actions"><button onclick="move(-1)" '+(!a.index?'disabled':'')+'>← Trước</button><button class="primary" onclick="'+(a.index===a.exam.qs.length-1?'submitQuiz()':'move(1)')+'">'+(a.index===a.exam.qs.length-1?'Nộp bài':'Tiếp →')+'</button></div></article><div class="pillnav">'+a.exam.qs.map((_,i)=>'<button class="'+(i===a.index?'current':'')+'" onclick="jump('+i+')">'+(i+1)+(a.answers[i]!==undefined?' ✓':'')+'</button>').join('')+'</div><button onclick="abandon()">Dừng bài</button></main>';
+ root.innerHTML='<main class="main quiz"><div class="kicker">'+esc(a.exam.subject)+' · '+(a.mode==='exam'?'Thi thật':'Luyện tập')+'</div><h2>'+esc(a.exam.title)+'</h2>'+(a.mode==='exam'?'<div class="monitor"><span class="timer" id="clock"></span><small>Đang giám sát rời màn hình thi</small></div>':'')+'<div class="bar"><i style="width:'+((a.index+1)/a.exam.qs.length*100)+'%"></i></div><article class="card"><div class="kicker">Câu '+(a.index+1)+' / '+a.exam.qs.length+'</div><h2>'+esc(q.text)+'</h2>'+examImageHtml(q)+fields+'<div class="actions"><button onclick="move(-1)" '+(!a.index?'disabled':'')+'>← Trước</button><button class="primary" onclick="'+(a.index===a.exam.qs.length-1?'submitQuiz()':'move(1)')+'">'+(a.index===a.exam.qs.length-1?'Nộp bài':'Tiếp →')+'</button></div></article><div class="pillnav">'+a.exam.qs.map((_,i)=>'<button class="'+(i===a.index?'current':'')+'" onclick="jump('+i+')">'+(i+1)+(a.answers[i]!==undefined?' ✓':'')+'</button>').join('')+'</div><div class="actions quiz-end"><button onclick="abandon()">Dừng bài</button><button class="primary" onclick="submitQuiz()">Nộp bài sớm</button></div></main>';
  tick();
 }
 function setAnswer(v){active.answers[active.index]=v}
@@ -141,7 +163,11 @@ function askConfirm(message,onYes){
  document.body.append(box);no.focus();
 }
 function abandon(){askConfirm('Dừng bài đang làm?',()=>{active=null;stop();page='home';render();});}
-function submitQuiz(){askConfirm('Nộp bài và xem kết quả?',finish)}
+function submitQuiz(){
+ const a=active;if(!a)return;
+ const left=a.exam.qs.filter((q,i)=>{const v=a.answers[i];return q.type==='[TF]'?q.statements.some((s,j)=>v?.[j]===undefined):v===undefined||String(v).trim()==='';}).length;
+ askConfirm((left?'Còn '+left+' câu chưa làm xong. ':'')+'Nộp bài và xem kết quả?',finish);
+}
 function norm(s){return String(s??'').trim().toLocaleLowerCase('vi').replace(/\s+/g,' ').replace(',', '.')}
 function credit(q,v){if(q.type==='[MC]')return v===q.correct?1:0;if(q.type==='[TF]')return q.statements.filter((s,i)=>v?.[i]===s.correct).length/q.statements.length;return q.answer.split('|').some(x=>norm(x)===norm(v))?1:0}
 function finish(){

@@ -44,7 +44,7 @@ function watchExams(){
 function drawExamList(){
  const list=root.querySelector('#exam-list');if(!list)return;
  list.innerHTML=cloudExams.map(e=>'<li><span><strong>'+esc(e.title)+'</strong> <small>'+esc(e.subject)+' · '+e.qs.length+' câu</small></span><span><button type="button" data-edit="'+esc(e.cloud)+'">Sửa</button> <button type="button" data-del="'+esc(e.cloud)+'">Xóa</button></span></li>').join('')||'<li class="muted">Chưa có đề nào đăng trên web.</li>';
- list.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{draftId=b.dataset.edit;draft=cloudExams.find(e=>e.cloud===draftId).text;draftImages=copyExamImages(cloudExams.find(e=>e.cloud===draftId).images);render();scrollTo(0,0);});
+ list.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{draftId=b.dataset.edit;draft=cloudExams.find(e=>e.cloud===draftId).text;draftImages=Object.fromEntries(Object.entries(copyExamImages(cloudExams.find(e=>e.cloud===draftId).images)).filter(([k,v])=>!(typeof v==='string'&&v.startsWith(IMAGE_DIR))));render();scrollTo(0,0);});
  list.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{
   if(!confirm('Xóa đề này?'))return;
   try{await fbDb().collection(F_EXAM).doc(b.dataset.del).delete();if(draftId===b.dataset.del)draftId='';}
@@ -63,6 +63,7 @@ function uploadPage(box){
   catch(x){$('#exam-preview').innerHTML='<p class="error">'+esc(x.message)+'</p>';return null;}
   syncImages(e);
   $('#exam-preview').innerHTML='<h3>'+esc(e.title)+'</h3><p class="muted">'+esc(e.subject)+' · '+e.minutes+' phút · '+e.qs.length+' câu · '+(e.shuffle?'có trộn câu':'không trộn')+'</p>'+e.qs.map((q,i)=>'<div class="review"><strong>Câu '+(i+1)+'</strong><p>'+esc(q.text)+'</p>'+examImageHtml(q)+(q.missing.length?'<p class="error">Chưa có ảnh: '+esc(q.missing.join(', '))+'</p>':'')+(q.options||[]).map((o,j)=>'<p>'+(j===q.correct?'✅ ':'')+String.fromCharCode(65+j)+'. '+esc(o)+'</p>').join('')+(q.statements||[]).map(s=>'<p>'+esc(s.text)+' — <b>'+(s.correct?'Đúng':'Sai')+'</b></p>').join('')+(q.type==='[SHORT]'?'<p>Đáp án: '+esc(q.answer)+'</p>':'')+(q.explain?'<small>'+esc(q.explain)+'</small>':'')+'</div>').join('');
+  findRepoImages(e,draftImages).then(n=>{if(n&&box.isConnected&&area.isConnected)preview();});
   return e;
  };
  const syncImages=mountExamImages(box,()=>{note.textContent='';preview();});
@@ -75,11 +76,14 @@ function uploadPage(box){
   try{
    if(!isRealAdmin())throw Error('Cần đăng nhập admin bằng mật khẩu.');
    const exam=parseExam(area.value,'đề');
+   await findRepoImages(exam,draftImages,true);
    const missing=[...new Set(withExamImages(exam,draftImages).qs.flatMap(q=>q.missing))];
    if(missing.length)throw Error('Còn thiếu ảnh: '+missing.join(', '));
    /* chỉ lưu ảnh mà đề có dùng */
    const used=new Set(exam.qs.flatMap(q=>q.imageCodes.map(c=>'@'+c)));
    const images=Object.fromEntries(Object.entries(copyExamImages(draftImages)).filter(([k])=>!k.startsWith('@')||used.has(k)));
+   /* ảnh trong thư mục chỉ lưu đường dẫn, không tốn dung lượng Firebase */
+   used.forEach(k=>{if(!images[k])images[k]=repoFound.get(k.slice(1));});
    if(Object.keys(images).some(k=>Number(k)>exam.qs.length))throw Error('Có ảnh gắn với số câu không còn trong đề.');
    if(new TextEncoder().encode(area.value+JSON.stringify(images)).length>900000)throw Error('Đề và ảnh vượt giới hạn lưu trữ. Hãy giảm số ảnh.');
    const id=draftId||crypto.randomUUID(),old=cloudExams.find(e=>e.cloud===id);
@@ -113,14 +117,15 @@ function withExamImages(exam,images){
  exam.images=map;
  exam.qs.forEach((q,i)=>{
   const codes=q.imageCodes||[];
-  q.images=[...(Array.isArray(map[i+1])?map[i+1]:[]),...codes.map(c=>map['@'+c]).filter(Boolean)];
-  q.missing=codes.filter(c=>!map['@'+c]);
+  const src=c=>map['@'+c]||repoFound.get(c);
+  q.images=[...(Array.isArray(map[i+1])?map[i+1]:[]),...codes.map(src).filter(Boolean)];
+  q.missing=codes.filter(c=>!src(c));
  });
  return exam;
 }
 function examImageHtml(q){
- return (q.images||[]).filter(x=>typeof x==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(x))
-  .map((x,i)=>'<figure class="exam-figure"><img src="'+x+'" alt="Hình minh họa '+(i+1)+'" loading="lazy"></figure>').join('');
+ return (q.images||[]).filter(x=>typeof x==='string'&&(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(x)||(x.startsWith(IMAGE_DIR)&&!x.includes('..')&&/\.(png|jpe?g|webp)$/i.test(x))))
+  .map((x,i)=>'<figure class="exam-figure"><img src="'+(x.startsWith('data:')?x:esc(encodeURI(x)))+'" alt="Hình minh họa '+(i+1)+'" loading="lazy"></figure>').join('');
 }
 function examImageSize(map){return JSON.stringify(map).length;}
 /* nén đến khi ảnh không vượt limit ký tự: giảm chất lượng trước, sau đó giảm kích thước */
@@ -146,10 +151,24 @@ function compressExamImage(file,limit=180000){
  });
 }
 const IMAGE_BUDGET=700000;
+/* mở tệp .zip, chỉ lấy ảnh, bỏ tên thư mục bên trong */
+async function unzipImages(files){
+ const out=[];
+ for(const file of files){
+  if(!/\.zip$/i.test(file.name)){out.push(file);continue;}
+  if(typeof JSZip==='undefined')throw Error('Không tải được thư viện đọc zip. Hãy tắt trình chặn rồi tải lại trang.');
+  let zip;try{zip=await JSZip.loadAsync(file);}catch(e){throw Error('Không mở được tệp zip: '+file.name);}
+  const entries=Object.values(zip.files).filter(x=>!x.dir&&/\.(png|jpe?g|webp)$/i.test(x.name)&&!/(^|\/)(\.|__MACOSX\/)/.test(x.name));
+  if(!entries.length)throw Error('Tệp zip không có ảnh: '+file.name);
+  if(entries.length>60)throw Error('Tệp zip có quá nhiều ảnh (tối đa 60).');
+  for(const x of entries)out.push(new File([await x.async('blob')],x.name.split('/').pop()));
+ }
+ return out;
+}
 function mountExamImages(box,refresh){
  const area=box.querySelector('#exam-text'),save=box.querySelector('#exam-save');
  const panel=document.createElement('section');panel.className='exam-image-editor';
- panel.innerHTML='<h3>Ảnh của đề</h3><p class="muted">Trong đề ghi <code>IMAGE: hinh1</code> thì chọn ảnh tên <code>hinh1.png</code> (hoặc .jpg, .webp). Có thể chọn nhiều ảnh một lần. <a href="mau-de.txt" download>Tải tệp đề mẫu</a></p><label>Chọn ảnh theo tên mã<input type="file" id="exam-coded" accept="image/png,image/jpeg,image/webp" multiple></label><details><summary>Gắn theo số câu</summary><label>Số câu<input type="number" min="1" value="1" class="exam-image-index"></label><label>Chọn ảnh<input type="file" id="exam-numbered" accept="image/png,image/jpeg,image/webp" multiple></label></details><p class="exam-image-status" role="status"></p><div class="exam-image-list"></div>';
+ panel.innerHTML='<h3>Ảnh của đề</h3><p class="muted">Trong đề ghi <code>IMAGE: hinh1</code> thì chọn ảnh tên <code>hinh1.png</code> (hoặc .jpg, .webp). Có thể chọn nhiều ảnh hoặc một tệp .zip. Ảnh đã để trong thư mục <code>de-anh</code> trên GitHub thì không cần chọn ở đây. <a href="mau-de.txt" download>Tải tệp đề mẫu</a></p><label>Chọn ảnh hoặc .zip<input type="file" id="exam-coded" accept="image/png,image/jpeg,image/webp,.zip,application/zip" multiple></label><details><summary>Gắn theo số câu</summary><label>Số câu<input type="number" min="1" value="1" class="exam-image-index"></label><label>Chọn ảnh<input type="file" id="exam-numbered" accept="image/png,image/jpeg,image/webp" multiple></label></details><p class="exam-image-status" role="status"></p><div class="exam-image-list"></div>';
  area.closest('label').after(panel);
  const index=panel.querySelector('.exam-image-index'),status=panel.querySelector('.exam-image-status'),list=panel.querySelector('.exam-image-list');
  let used=null;
@@ -171,10 +190,11 @@ function mountExamImages(box,refresh){
   });
  }
  async function add(input,put){
-  const files=[...input.files];input.value='';
+  let files=[...input.files];input.value='';
   if(!files.length)return;
   input.disabled=save.disabled=true;status.textContent='Đang xử lý ảnh…';
   try{
+   files=await unzipImages(files);
    const next=copyExamImages(draftImages);
    /* chia phần dung lượng còn lại cho các ảnh đang chọn */
    const limit=Math.max(45000,Math.min(180000,Math.floor((IMAGE_BUDGET-examImageSize(next))/files.length)-100));

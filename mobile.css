@@ -1,0 +1,31 @@
+/* Giao diện điện thoại. Nạp sau cùng để ghi đè các tệp trước. */
+.quiz-end{justify-content:space-between}
+#dock-bg{display:none}
+@media(max-width:760px){
+ body{padding-bottom:calc(62px + env(safe-area-inset-bottom))}
+ /* gom các nút nổi vào một thanh dưới đáy để không che đề */
+ #dock-bg{display:block;position:fixed;left:0;right:0;bottom:0;height:calc(60px + env(safe-area-inset-bottom));z-index:19;background:var(--paper);border-top:2px solid var(--gold);box-shadow:0 -4px 14px #0002}
+ body #theme-toggle,body.has-chat #theme-toggle{left:10px;right:auto;bottom:calc(8px + env(safe-area-inset-bottom));height:44px;box-shadow:none}
+ body #chat-bubble{right:10px;bottom:calc(8px + env(safe-area-inset-bottom));width:44px;height:44px;font-size:20px;box-shadow:none}
+ body #report-dock,body.has-chat #report-dock{right:66px;bottom:calc(8px + env(safe-area-inset-bottom))}
+ body #report-btn{width:44px;height:44px;box-shadow:none}
+ body #report-dock p,body.in-quiz #report-dock p{display:none}
+ body #vinyl,body #vinyl-fx{right:122px;bottom:calc(8px + env(safe-area-inset-bottom))}
+ body #song{right:10px;bottom:calc(70px + env(safe-area-inset-bottom));max-width:calc(100vw - 20px);padding:0 14px;border-radius:18px}
+ body #chat-panel,body #report-panel,body.has-chat #report-panel,body.in-quiz #report-panel{right:12px;bottom:calc(68px + env(safe-area-inset-bottom));max-height:calc(100dvh - 90px)}
+ #bell{position:absolute}
+ body.in-quiz .main{padding-bottom:20px}
+ /* banner gọn hơn để thấy nội dung sớm */
+ .tet-banner{padding:10px 24px;margin-bottom:14px}
+ .tet-banner h2{font-size:21px;margin:0}
+ .tet-banner p,.tet-banner span{font-size:12px}
+ .hero{padding-bottom:132px;min-height:0}
+ .hero::after{height:116px}
+ h1{font-size:24px}
+ .card{padding:16px}
+ /* nút và ô nhập đủ lớn để bấm; chữ 16px để iPhone không tự phóng to */
+ input,select,textarea,#exam-text{font-size:16px}
+ .option{min-height:48px}
+ .pillnav button{min-width:44px;min-height:44px}
+ .quiz .actions>button{flex:1;min-height:46px}
+}

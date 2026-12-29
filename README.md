@@ -52,9 +52,11 @@ Lưu ý: kết quả lưu trước khi đổi quy tắc có thể không có mã
 
 Xem cấu trúc trong `mau-de.txt`. Đăng đề tại mục **Đăng đề** (tài khoản quản trị): chọn file `.txt`, rồi chọn ảnh.
 
-- **Ảnh:** dòng `IMAGE: hinh1` trong một câu sẽ lấy ảnh tên `hinh1.png`, `.jpg` hoặc `.webp`. Không phân biệt chữ hoa, chữ thường.
+- **Ảnh:** dòng `IMAGE: hinh1` trong một câu sẽ lấy ảnh tên `hinh1.png`, `.jpg` hoặc `.webp`.
+- **Ảnh trên GitHub (không tốn dung lượng Firebase):** bỏ ảnh vào thư mục `de-anh/`, đẩy lên GitHub, chờ trang cập nhật rồi đăng đề. Đặt tên chữ thường, không dấu.
+- **Ảnh tải qua web (lưu trong Firebase):** chọn nhiều ảnh hoặc một tệp `.zip`. Ảnh chọn ở đây được ưu tiên hơn ảnh trong `de-anh/`.
 - **Trộn câu:** mặc định trộn mỗi lượt làm, chỉ đổi chỗ các câu cùng loại. Thêm `SHUFFLE: NO` ở đầu đề để tắt.
-- **Dung lượng:** tổng ảnh của một đề tối đa khoảng 700 KB sau khi nén.
+- **Dung lượng:** tổng ảnh tải qua web của một đề tối đa khoảng 700 KB sau khi nén.
 
 ## Lưu ý
 

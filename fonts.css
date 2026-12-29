@@ -1,0 +1,17 @@
+/* Phông theo vai trò. Nạp sau cùng để ghi đè các tệp trước. */
+/* nội dung, nút, số liệu */
+body,button,input,select,textarea{font-family:'Be Vietnam Pro',"Segoe UI",sans-serif}
+body{font-variant-numeric:tabular-nums lining-nums}
+/* tiêu đề, banner, tên mục lớn */
+h1,h2,h3,.brand{font-family:'Playfair Display','Noto Serif',Georgia,serif;font-weight:700;letter-spacing:0}
+/* đoạn chào, lời nhắn, hướng dẫn: nét thường, giãn dòng thoáng */
+.main p,.login p{font-weight:400;line-height:1.7}
+.hero p{font-size:16px}
+/* số điểm trong ô thống kê: phông không chân để thẳng cột */
+.stats b{font-family:'Be Vietnam Pro',"Segoe UI",sans-serif;font-weight:700}
+/* banner Tết */
+.tet-banner h2{font-weight:700;letter-spacing:0;line-height:1.35}
+.tet-banner p{letter-spacing:.02em}
+/* chữ phụ trên nền tối sáng hơn một chút */
+:root[data-theme="dark"]{--muted:rgba(238,242,255,.78)}
+@media(max-width:760px){.hero p{font-size:15px}}

@@ -11,7 +11,7 @@
  body #report-btn{width:44px;height:44px;box-shadow:none}
  body #report-dock p,body.in-quiz #report-dock p{display:none}
  body #vinyl,body #vinyl-fx{right:122px;bottom:calc(8px + env(safe-area-inset-bottom))}
- body #song{right:10px;bottom:calc(70px + env(safe-area-inset-bottom));max-width:calc(100vw - 20px);padding:0 14px;border-radius:18px}
+ body #song{right:144px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:calc(100vw - 154px)}
  body #chat-panel,body #report-panel,body.has-chat #report-panel,body.in-quiz #report-panel{right:12px;bottom:calc(68px + env(safe-area-inset-bottom));max-height:calc(100dvh - 90px)}
  #bell{position:absolute}
  body.in-quiz .main{padding-bottom:20px}

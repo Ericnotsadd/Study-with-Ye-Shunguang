@@ -114,3 +114,33 @@
 @keyframes cine-token-breathe{0%,100%{filter:drop-shadow(0 0 0 transparent)}50%{filter:drop-shadow(0 0 22px var(--glow))}}
 @media(max-width:580px){.cm-bar{min-height:22px;height:5vh}.cm-skip{bottom:calc(5vh + 8px)}}
 @media(prefers-reduced-motion:reduce){.cine,.cine *{animation-duration:.01ms!important;animation-delay:0ms!important;transition-duration:.01ms!important}}
+
+
+/* ── Đại lễ đăng nhập V2: hai nghi thức có nhịp dựng riêng ── */
+.cine-cinema .cm-frame{position:absolute;inset:2.5vh 2vw;z-index:1;pointer-events:none;border:1px solid #ffffff18;opacity:.55}
+.cine-cinema .cm-frame::before,.cine-cinema .cm-frame::after{content:"";position:absolute;left:50%;width:min(44vw,420px);height:1px;translate:-50% 0;background:linear-gradient(90deg,transparent,var(--a),#fff, var(--a),transparent);box-shadow:0 0 18px var(--glow)}
+.cine-cinema .cm-frame::before{top:0}.cine-cinema .cm-frame::after{bottom:0}
+.cine-cinema.admin{background:radial-gradient(ellipse at 50% 45%,#381019 0%,#160711 48%,#050309 100%)}
+.cine-cinema.admin::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;background:repeating-linear-gradient(90deg,transparent 0 9.9%,#e8bd5b08 10% 10.08%),radial-gradient(ellipse at center,transparent 38%,#0009 100%);mix-blend-mode:screen}
+.cine-cinema.admin .cm-frame{inset:1.5vh 1vw;border:2px solid #d9a84a55;box-shadow:inset 0 0 55px #b52a1e18,0 0 30px #e8bd5b12}
+.cine-cinema.admin .cm-frame::before,.cine-cinema.admin .cm-frame::after{height:2px;width:min(68vw,760px);box-shadow:0 0 26px #f6c86c}
+.cine-cinema.admin .cm-title-bg{width:min(96vw,980px);height:390px;background:radial-gradient(ellipse closest-side,#16060de8,#16060d99 58%,transparent)}
+.cine-cinema.admin .cm-name{font-size:clamp(38px,9.8vw,100px);letter-spacing:.025em}
+.cine-cinema.admin .cm-seal{padding:11px 28px;border-width:2px;border-color:#ffe3a0;background:linear-gradient(135deg,#d94725,#86130d 58%,#4a090d);box-shadow:0 0 38px #ff573b99,inset 0 0 18px #ffe7b755;letter-spacing:.28em}
+.cine-cinema.guest{background:radial-gradient(ellipse at 50% 45%,#10313a 0%,#07171e 55%,#02070b 100%)}
+.cine-cinema.guest .cm-frame{inset:4vh 4vw;border-color:#9ce9e044;opacity:.4}
+.cine-cinema.guest .cm-title-bg{width:min(88vw,700px);height:270px;background:radial-gradient(ellipse closest-side,#041a20d9,#041a2080 58%,transparent)}
+.cine-cinema.guest .cm-name{font-size:clamp(34px,8vw,76px);letter-spacing:.01em}
+.cine-cinema.guest .cm-seal{padding:7px 18px;border-width:1px;background:linear-gradient(135deg,#187f82,#07515b 65%,#06333d);box-shadow:0 0 22px #38d6d055,inset 0 0 12px #c8ffff33;letter-spacing:.2em}
+.cine-cinema .cm-title{z-index:2}
+.cine-cinema .cm-phase{z-index:2}
+.cine-cinema .cm-skip{z-index:4}
+.cine-cinema .cm-load{z-index:4}
+.cine-cinema .cm-bar{z-index:3}
+.cine-cinema.cine-exit .cm-frame{opacity:0;transition:opacity .55s ease}
+@media(max-width:650px){
+ .cine-cinema.admin .cm-frame{inset:1vh 1vw}
+ .cine-cinema.admin .cm-name{font-size:clamp(32px,9vw,66px)}
+ .cine-cinema.guest .cm-frame{inset:3vh 2vw}
+ .cine-cinema .cm-phase{letter-spacing:.18em;text-indent:.18em}
+}

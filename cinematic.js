@@ -25,7 +25,7 @@ const close=(immediate=false)=>{
 /* âm thanh đăng nhập (assets/dang-nhap.mp3), độ lớn theo thanh "Hiệu ứng" */
 let loginSound=null,soundLive=false;
 function loginAudio(){
- if(!loginSound){loginSound=new Audio('dang-nhap.mp3');loginSound.preload='auto';}
+ if(!loginSound){loginSound=new Audio('dang-nhap.mp3?v=20261230-ceremony');loginSound.preload='auto';}
  return loginSound;
 }
 /* iPhone chỉ cho phát tiếng ngay trong cú bấm: phát câm một nhịp để mở khóa */
@@ -34,7 +34,7 @@ function unlockLoginSound(){
  a.play().then(()=>{if(!soundLive){a.pause();a.currentTime=0;}}).catch(()=>{});
 }
 function endLoginSound(){
- soundLive=false;loginSound?.pause();window.hushMusic?.(false);
+ soundLive=false;if(loginSound){loginSound.pause();loginSound.playbackRate=1;loginSound.currentTime=0;}window.hushMusic?.(false);
 }
 /* bỏ qua giữa chừng thì tiếng nhỏ dần theo hình, không tắt phụt */
 function fadeLoginSound(ms){
@@ -45,7 +45,7 @@ function fadeLoginSound(ms){
   /* một cảnh mới đã dùng lại tiếng thì thôi */
   if(soundLive)return;
   const t=Math.min(1,(now-start)/ms);a.volume=Math.max(0,from*(1-t));
-  if(t<1)requestAnimationFrame(step);else{a.pause();window.hushMusic?.(false);}
+  if(t<1)requestAnimationFrame(step);else{a.pause();a.playbackRate=1;window.hushMusic?.(false);}
  };
  requestAnimationFrame(step);
 }
@@ -119,10 +119,10 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)close(true);});
 
 /* đăng nhập thành công: vào, giữ, tan. Admin và thí sinh có hình và tiếng khác nhau */
-/* Đăng nhập: một cảnh Canvas 2D dài 10.527s, mọi thứ chạy theo cùng một đồng hồ nên không bị đứt nhịp.
-   0 linh khí hội tụ · 3.58 đại kiếm giáng, sơn môn mở (khớp tiếng nổ trong dang-nhap.mp3)
-   4.2 hiện danh · 6.4 đóng ấn · cuối cảnh mờ dần vào web (exitOverlay lo) */
-const LOGIN_LENGTH=10527,HIT=3.58,TAU=Math.PI*2;
+/* Đăng nhập: dựng theo bản nhạc 16.039s. Admin chạy trọn nhạc; thí sinh tăng tốc đồng bộ.
+   3.72s kiếm giáng, các đợt chấn động tiếp theo bám những cao trào 4.5 / 5.9 / 8.8s.
+   Admin khai danh ở 8.8s; thí sinh khai danh sớm hơn ở 5.9s; cuối cảnh thu ấn và mờ vào web. */
+const LOGIN_LENGTH=16039,HIT=3.72,TAU=Math.PI*2;
 const clamp=v=>v<0?0:v>1?1:v;
 const span=(t,a,b)=>clamp((t-a)/(b-a));
 const easeOut=p=>1-Math.pow(1-p,3);
@@ -138,13 +138,14 @@ const swordSprite=(blade,edge,glow)=>sprite(120,480,x=>{
  x.shadowBlur=0;x.strokeStyle=glow;x.stroke(new Path2D('M20 70v132'));
  x.shadowBlur=14;x.fillStyle=edge;x.fill(new Path2D('M2 56h36v10H2zM15 16h10v40H15zM20 2l8 8-8 8-8-8z'));
 });
-function cinemaLogin(name,admin){
+function cinemaLogin(name,admin,speed=1){
  let n=0;
  const letters=name.normalize('NFC').split(' ').map(word=>'<span class="cm-word">'+Array.from(word).map(c=>(n++,'<b class="cm-char">'+esc(c)+'</b>')).join('')+'</span>').join(' ');
+ const duration=LOGIN_LENGTH/speed;
  const el=mount('cine-cinema '+(admin?'admin':'guest'),
-  '<canvas class="cm-canvas" aria-hidden="true"></canvas><div class="cm-vignette"></div><p class="cm-phase"></p>'+
-  '<div class="cm-title"><i class="cm-title-bg"></i><small class="cm-kicker">'+(admin?'Tông chủ · Lệnh bài khai môn':'Môn đồ · Nhập tịch')+'</small><strong class="cm-name">'+letters+'</strong><em class="cm-sub">'+(admin?'Vân Quy Sơn mở cửa đón tông chủ':'Sơn môn đã mở, mời nhập học')+'</em><u class="cm-seal">'+(admin?'TÔNG CHỦ':'NHẬP MÔN')+'</u></div>'+
-  '<i class="cm-bar top"></i><i class="cm-bar bottom"></i><i class="cm-load"></i><span class="cm-skip">Chạm để bỏ qua</span>',LOGIN_LENGTH);
+  '<canvas class="cm-canvas" aria-hidden="true"></canvas><div class="cm-vignette"></div><div class="cm-frame" aria-hidden="true"></div><p class="cm-phase"></p>'+
+  '<div class="cm-title"><i class="cm-title-bg"></i><small class="cm-kicker">'+(admin?'Tông chủ · Đại lễ khai môn':'Môn đồ · Ngọc ấn nhập tịch')+'</small><strong class="cm-name">'+letters+'</strong><em class="cm-sub">'+(admin?'Vân Quy Sơn nghênh đón tông chủ':'Sơn môn mở lối, mời nhập môn')+'</em><u class="cm-seal">'+(admin?'ĐẠI ẤN · TÔNG CHỦ':'NGỌC ẤN · NHẬP MÔN')+'</u></div>'+
+  '<i class="cm-bar top"></i><i class="cm-bar bottom"></i><i class="cm-load"></i><span class="cm-skip">Chạm để bỏ qua</span>',duration);
  el.setAttribute('role','status');el.setAttribute('aria-label',(admin?'Chào mừng tông chủ ':'Chào mừng ')+name);
  el.onclick=()=>exitOverlay(el);
  const $=s=>el.querySelector(s),canvas=$('.cm-canvas'),x=canvas.getContext('2d');
@@ -156,9 +157,9 @@ function cinemaLogin(name,admin){
  const rand=(a,b)=>a+Math.random()*(b-a);
  const stars=list(small?40:90,()=>({x:Math.random(),y:Math.random()*.7,r:rand(.6,1.8),d:rand(0,TAU)}));
  const streaks=list(small?44:90,(i,c)=>({a:rand(0,TAU),at:(HIT-.9)*Math.sqrt(i/c),len:rand(30,110)}));
- const flyers=list(admin?14:8,i=>({y:rand(.08,.8),at:3.75+i*.2,s:rand(.6,1.25),back:i%2}));
- const works=[[.22,.24,3.75],[.78,.2,4.2],[.14,.62,4.8],[.85,.58,5.4],[.5,.13,6.1],[.3,.78,6.8],[.72,.76,7.4]].slice(0,admin?7:5);
- const embers=list(small?30:(admin?70:46),()=>({x:Math.random(),at:rand(3.7,8.6),r:rand(2,6),w:rand(-60,60),life:rand(2,3)}));
+ const flyers=list(admin?26:7,i=>({y:rand(.08,.8),at:3.75+i*(admin?.28:.22),s:rand(.6,admin?1.5:1.15),back:i%2}));
+ const works=[[.22,.24,3.75],[.78,.2,4.2],[.14,.62,4.8],[.85,.58,5.4],[.5,.13,6.1],[.3,.78,6.8],[.72,.76,7.4],[.1,.4,9.2],[.9,.38,10.1],[.5,.82,11.1],[.25,.15,12.2],[.76,.16,13.1]].slice(0,admin?12:6);
+ const embers=list(small?(admin?54:24):(admin?150:38),()=>({x:Math.random(),at:rand(3.7,admin?14.2:9.5),r:rand(2,admin?7:4),w:rand(-60,60),life:rand(2,3)}));
  let W=0,H=0,R=0,door=null;
  /* một cánh cửa: vẽ cánh trái, cánh phải là bản lật gương nên hai nửa khớp đúng tâm */
  const resize=()=>{
@@ -183,7 +184,7 @@ function cinemaLogin(name,admin){
  function scenery(t){
   const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,C.sky[0]);g.addColorStop(.68,C.sky[1]);g.addColorStop(1,C.sky[2]);x.fillStyle=g;x.fillRect(-20,-20,W+40,H+40);
   x.fillStyle=C.light;stars.forEach(s=>{x.globalAlpha=.35+.45*Math.sin(t*3+s.d);x.beginPath();x.arc(s.x*W,s.y*H,s.r,0,TAU);x.fill();});x.globalAlpha=1;
-  const up=easeOut(span(t,HIT,HIT+3)),my=H*(.3+.2*(1-up)),mr=Math.min(W*.3,H*.24,170);
+  const up=easeOut(span(t,HIT,HIT+(admin?5.2:3.2))),my=H*(.3+.2*(1-up)),mr=Math.min(W*(admin?.34:.3),H*(admin?.28:.24),admin?210:170);
   dot(glow,W/2,my,mr*4.4,up*.9);
   const m=x.createRadialGradient(W/2-mr*.25,my-mr*.3,0,W/2,my,mr);m.addColorStop(0,'#fff');m.addColorStop(.55,C.moon);m.addColorStop(1,C.glow);
   x.globalAlpha=up;x.fillStyle=m;x.beginPath();x.arc(W/2,my,mr,0,TAU);x.fill();x.globalAlpha=1;
@@ -198,7 +199,7 @@ function cinemaLogin(name,admin){
    const d=(1-p*p)*Math.max(W,H)*.6+24,c=Math.cos(s.a),k=Math.sin(s.a);
    x.strokeStyle=C.gold;x.globalAlpha=Math.sin(p*Math.PI);x.lineWidth=2;x.beginPath();x.moveTo(cx+c*d,cy+k*d);x.lineTo(cx+c*(d+s.len*(1-p*.6)),cy+k*(d+s.len*(1-p*.6)));x.stroke();});
   x.globalAlpha=1;
-  const count=admin?12:8,shrink=span(t,HIT-1,HIT),radius=R*(1-.95*shrink*shrink),turn=t*.5+Math.pow(t/HIT,4)*6;
+  const count=admin?20:8,shrink=span(t,HIT-1,HIT),radius=R*(1-.95*shrink*shrink),turn=t*.5+Math.pow(t/HIT,4)*6;
   for(let i=0;i<count;i++){const a=i*TAU/count+turn;blade(cx+Math.sin(a)*radius,cy-Math.cos(a)*radius,a,Math.min(130,R*.62)*(1-.6*shrink),span(t,.15,.9)*(1-span(t,HIT-.12,HIT)));}
   const core=span(t,.2,HIT-.1);
   dot(glow,cx,cy,70+260*core*core,core);dot(gold,cx,cy,40+120*core,core);
@@ -218,6 +219,18 @@ function cinemaLogin(name,admin){
   [0,.24,.6].forEach((delay,i)=>{const p=span(t,HIT+delay,HIT+delay+1.2);if(!p||p===1)return;
    x.strokeStyle=i===1?C.gold:C.light;x.lineWidth=4*(1-p)+1;x.globalAlpha=1-p;x.beginPath();x.ellipse(cx,cy,40+W*.7*easeOut(p),(40+W*.7*easeOut(p))*.34,0,0,TAU);x.stroke();});
   x.globalAlpha=1;
+ }
+ function impactRings(t){
+  const beats=admin?[4.5,5.9,8.8,11.6,13.2]:[4.5,5.9,8.8];
+  beats.forEach((at,i)=>{
+   const p=span(t,at,at+(admin?.95:.72));
+   if(p<=0||p>=1)return;
+   x.save();x.translate(W/2,H*.52);x.scale(1, .38);
+   x.globalAlpha=(1-p)*(admin?.85:.55);x.strokeStyle=i%2?C.light:C.gold;
+   x.lineWidth=admin?4-2*p:2.5-1.2*p;x.shadowColor=C.glow;x.shadowBlur=admin?28:16;
+   x.beginPath();x.arc(0,0,24+Math.max(W,H)*.72*easeOut(p),0,TAU);x.stroke();
+   x.restore();x.globalAlpha=1;
+  });
  }
  function festival(t){
   works.forEach(([wx,wy,at],k)=>{const p=span(t,at,at+1.3);if(!p||p===1)return;
@@ -243,25 +256,31 @@ function cinemaLogin(name,admin){
  /* chữ: cùng đồng hồ với hình */
  const show=(node,p,transform)=>{node.style.opacity=p;if(transform!==undefined)node.style.transform=transform;};
  function words(t){
-  const first=t<1.9,a=first?.35:1.9,b=first?1.85:3.45,p=span(t,a,b),text=first?'Linh khí hội tụ':'Kiếm ý thức tỉnh';
+  const first=t<2.15,a=first?.45:2.15,b=first?2.05:3.55,p=span(t,a,b);
+  const text=first?(admin?'Chu sa tụ linh':'Ngọc quang hội tụ'):(admin?'Đại trận khai môn':'Sơn môn khai ấn');
   if(phase.textContent!==text)phase.textContent=text;
   show(phase,p&&p<1?clamp(Math.min(p,1-p)*4):0,'scale('+(.94+.1*p)+')');
-  show(title,t>=4.1?1:0,'translateY(-50%) scale('+(.97+.08*span(t,4.1,LOGIN_LENGTH/1000))+')');
-  show(kicker,easeOut(span(t,4.2,5)));
-  chars.forEach((c,i)=>{const at=4.45+i*Math.min(.07,1.1/chars.length),q=easeOut(span(t,at,at+.6));
-   show(c,q,q<1?'translateY('+(34*(1-q))+'px) scale('+(1+(1-q))+')':'none');});
-  show(sub,easeOut(span(t,5.7,6.4)),'translateY('+14*(1-easeOut(span(t,5.7,6.4)))+'px)');
-  const s=span(t,6.4,6.75);show(seal,s,'rotate(-4deg) scale('+(2.4-1.4*backOut(s))+')');
+  const reveal=admin?8.8:5.9;
+  show(title,t>=reveal?1:0,'translateY(-50%) scale('+(.97+.08*span(t,reveal,LOGIN_LENGTH/1000))+')');
+  show(kicker,easeOut(span(t,reveal+.12,reveal+.82)));
+  chars.forEach((c,i)=>{const at=reveal+.35+i*Math.min(.075,1.25/chars.length),q=easeOut(span(t,at,at+.68));
+   show(c,q,q<1?'translateY('+(38*(1-q))+'px) scale('+(1+(1-q)*.8)+')':'none');});
+  const subP=easeOut(span(t,reveal+1.35,reveal+2.15));
+  show(sub,subP,'translateY('+16*(1-subP)+'px)');
+  const s=span(t,reveal+2.15,reveal+2.65);
+  show(seal,s,'rotate(-4deg) scale('+(2.4-1.4*backOut(s))+')');
  }
  const start=performance.now();
  function frame(now){
   if(!el.isConnected){removeEventListener('resize',resize);return;}
-  const t=Math.max(0,(now-start)/1000),cx=W/2,cy=H/2;
-  const since=t-HIT,shake=since>0&&since<.8?14*Math.pow(1-since/.8,2):0;
+  const t=Math.max(0,(now-start)/1000)*speed,cx=W/2,cy=H/2;
+  const beats=admin?[HIT,4.5,5.9,8.8,11.6,13.2]:[HIT,4.5,5.9,8.8];
+  let shake=0;
+  for(const beat of beats){const dt=t-beat;if(dt>=0&&dt<.72)shake=Math.max(shake,(admin?18:8)*Math.pow(1-dt/.72,2));}
   const zoom=1+.05*span(t,0,HIT)+.08*span(t,HIT+2,LOGIN_LENGTH/1000);
   x.clearRect(0,0,W,H);x.save();
-  x.translate(cx+shake*Math.sin(since*70),cy+shake*Math.cos(since*55));x.scale(zoom,zoom);x.translate(-cx,-cy);
-  scenery(t);gate(t);gathering(t,cx,cy);strike(t,cx,cy);festival(t);
+  x.translate(cx+shake*Math.sin(t*70),cy+shake*Math.cos(t*55));x.scale(zoom,zoom);x.translate(-cx,-cy);
+  scenery(t);gate(t);gathering(t,cx,cy);strike(t,cx,cy);impactRings(t);festival(t);
   x.restore();
   lanterns(t);
   const flash=t<HIT?span(t,HIT-.05,HIT):1-span(t,HIT,HIT+.55);
@@ -275,12 +294,13 @@ function cinemaLogin(name,admin){
 window.ysgLoginCelebrate=(name,admin)=>{
  if(!allowed())return;
  const a=loginAudio(),level=window.soundLevel?window.soundLevel('sfx'):50;
- soundLive=true;a.muted=level===0;a.volume=Math.min(1,level/50*.7);
+ /* Admin nghe trọn bản nhạc 16s; thí sinh có bản dựng gọn hơn, cùng nhạc nhưng nhịp hình/âm được tăng tốc đồng bộ. */
+ const speed=admin?1:1.45;
+ soundLive=true;a.muted=level===0;a.volume=Math.min(1,level/50*.7);a.playbackRate=speed;
  try{a.currentTime=0;}catch(e){}
  window.hushMusic?.(true,350);
- /* hình chỉ bắt đầu khi tiếng đã phát, để hai bên khớp nhau; chờ tối đa 0.7s */
  let begun=false;
- const begin=()=>{if(!begun){begun=true;cinemaLogin(name,admin);}};
+ const begin=()=>{if(!begun){begun=true;cinemaLogin(name,admin,speed);}};
  a.play().then(begin,begin);setTimeout(begin,700);
 };
 /* bọc bước gửi biểu mẫu cuối cùng: chỉ chạy khi thật sự vào được */

@@ -12,15 +12,36 @@ let ysAuthError = '';
 let ysRows = [], ysSelected = null, ysNames = [];
 
 
-const nrm = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/\s+/g, ' ').trim();
+const nrm = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+
+/* So khớp tên đã chuẩn hóa:
+   - Tên đầy đủ luôn được ưu tiên.
+   - Viết tắt bằng chữ đầu của từng thành phần: NTD.
+   - Từ hai thành phần trở lên, theo đúng thứ tự, không bắt buộc liền nhau.
+   - Chỉ trả về khi duy nhất một người khớp; trùng lặp phải nhập đầy đủ tên. */
 function rosterMatch(input) {
   const typed = nrm(input);
   if (!typed) return null;
   const exact = STUDENTS.find(st => nrm(st) === typed);
   if (exact) return exact;
-  /* gõ tắt: mọi chữ đã gõ phải có trong tên, và chỉ khớp đúng một người */
-  const words = typed.split(' ');
-  const found = STUDENTS.filter(st => { const sw = nrm(st).split(' '); return words.every(w => sw.includes(w)); });
+  const words = typed.split(' ').filter(Boolean);
+  const found = STUDENTS.filter(st => {
+    const sw = nrm(st).split(' ').filter(Boolean);
+    if (words.length === 1 && words[0].length >= 2) {
+      return sw.length >= 2 && sw.map(w => w[0]).join('') === words[0];
+    }
+    if (words.length >= 2 && words.every(w => w.length === 1)) {
+      return sw.map(w => w[0]).join('') === words.join('');
+    }
+    if (words.length < (CONFIG.MIN_MATCH || 2)) return false;
+    let at = 0;
+    for (const word of words) {
+      const next = sw.indexOf(word, at);
+      if (next < 0) return false;
+      at = next + 1;
+    }
+    return true;
+  });
   return found.length === 1 ? found[0] : null;
 }
 
@@ -60,7 +81,8 @@ function ysInitAuth() {
 ysInitAuth();
 
 /* gõ tắt ra tên quản trị cũng phải nhập mật khẩu */
-const isAdminName = v => rosterMatch(v) === CONFIG.ADMIN;
+/* Chỉ nhận diện Admin bằng tên chuẩn ở lớp này. Viết tắt phải được Firestore giải quyết trước để phát hiện trùng tên. */
+const isAdminName = v => nrm(v) === nrm(CONFIG.ADMIN);
 
 /* Đăng nhập: học viên theo danh sách; tên quản trị phải nhập thêm mật khẩu */
 const _login0 = login;
@@ -70,6 +92,9 @@ login = function () {
   if (!f) return;
   const submit0 = f.onsubmit;
   const nameBox = f.elements.namedItem('name');
+  nameBox.placeholder = 'Ví dụ: Nguyễn Dũng hoặc NTD';
+  const intro = f.querySelector('.muted');
+  if (intro) intro.textContent = 'Nhập ít nhất hai thành phần tên hoặc chữ cái đầu của từng thành phần. Nếu trùng tên, hãy nhập đầy đủ họ tên. Một số tài khoản cần mật khẩu.';
   nameBox.closest('label').insertAdjacentHTML('afterend',
     '<label id="ysPwl" hidden>Mật khẩu<input type="password" name="pw" autocomplete="current-password"></label><p class="error" id="ysErr" hidden></p>');
   const pwl = document.querySelector('#ysPwl'), errEl = document.querySelector('#ysErr');

@@ -11,7 +11,9 @@ const close=()=>{
 /* âm thanh đăng nhập (assets/dang-nhap.mp3), độ lớn theo thanh "Hiệu ứng" */
 let loginSound=null,soundLive=false;
 function loginAudio(){
- if(!loginSound){loginSound=new Audio('assets/dang-nhap.mp3');loginSound.preload='auto';}
+ if(!loginSound){loginSound=new Audio('assets/dang-nhap.mp3');loginSound.preload='auto';
+  /* tệp nhạc để ngoài thư mục assets thì vẫn tìm được */
+  loginSound.addEventListener('error',()=>{loginSound.src='dang-nhap.mp3';loginSound.load();},{once:true});}
  return loginSound;
 }
 /* iPhone chỉ cho phát tiếng ngay trong cú bấm: phát câm một nhịp để mở khóa */
@@ -31,7 +33,7 @@ function mount(cls,html,life){
 /* mây cuộn ánh kim trên mỗi cánh cửa */
 const cloud='<svg viewBox="0 0 120 60" aria-hidden="true"><path d="M4 44h68c12 0 12-18 0-18-4-16-28-16-32-2-12-6-24 6-16 14m28-6c0-10 16-10 16 0s-12 8-10 2M48 52h64M14 56h24"/></svg>';
 /* một khung nghi thức chung, mỗi loại chỉ khác màu và chữ */
-const LENGTH=1700;
+const LENGTH=3200;
 function epic(kind,small,title,seal){
  const sparks=Array.from({length:46},()=>'<i style="--x:'+(Math.random()*100).toFixed(1)+'%;--d:'+(Math.random()*1.6).toFixed(2)+'s;--s:'+(3+Math.random()*6).toFixed(1)+'px;--w:'+(Math.random()*80-40).toFixed(0)+'px"></i>').join('');
  const wing=side=>'<div class="cine-wing '+side+'">'+cloud+cloud+cloud+'</div>';
@@ -43,9 +45,8 @@ function epic(kind,small,title,seal){
   '<div class="cine-token"><small>'+small+'</small><strong>'+esc(title)+'</strong>'+(seal?'<b>'+seal+'</b>':'')+'</div>';
  /* thi thật: dựng hai nửa giống nhau để vệt kiếm chém đôi màn hình */
  const halves=kind==='seal';
- const life=kind==='seal'?1700:900;
  const el=mount('cine-epic '+kind,(halves?'<div class="cine-half top" aria-hidden="true">'+scene+'</div><div class="cine-half bottom" aria-hidden="true">'+scene+'</div>':'<div class="cine-scene" aria-hidden="true">'+scene+'</div>')+
-  '<i class="cine-slash"></i><i class="cine-slash cross"></i><i class="cine-flash"></i>',life);
+  '<i class="cine-slash"></i><i class="cine-slash cross"></i><i class="cine-flash"></i>',LENGTH);
  el.setAttribute('role','status');el.setAttribute('aria-label',small+', '+title);
  el.onclick=close;return el;
 }
@@ -90,27 +91,62 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
 /* rời trang giữa chừng thì gỡ ngay, không che cảnh báo giám sát */
 document.addEventListener('visibilitychange',()=>{if(document.hidden)close();});
 
-/* Nghi thức đăng nhập: Admin 5.5s, thí sinh 1.35s. Âm thanh được tạo riêng trong sfx.js. */
+/* đăng nhập thành công: vào, giữ, tan. Admin và thí sinh có hình và tiếng khác nhau */
+/* Đăng nhập dựng như một cảnh phim 10.5s, khớp từng nhịp với dang-nhap.mp3:
+   0 linh khí hội tụ trước sơn môn (tiếng dâng) · 3.6 đại kiếm giáng, cửa mở (tiếng nổ)
+   3.8–6 kiếm bay, pháo hoa, hiện danh · 6–8.8 đóng ấn, lắng lại · 8.8–10.5 bước vào ánh sáng */
+const LOGIN_LENGTH=10530;
+const sword='<svg viewBox="0 0 40 220"><path class="blade" d="M20 218L10 186V66h20v120z"/><path class="spine" d="M20 70v132"/><path class="hilt" d="M2 56h36v10H2zM15 16h10v40H15zM20 2l8 8-8 8-8-8z"/></svg>';
+const ridge=(cls,d)=>'<svg class="cm-ridge '+cls+'" viewBox="0 0 400 160" preserveAspectRatio="none"><path d="'+d+'"/></svg>';
 function cinemaLogin(name,admin){
- const life=admin?5500:1350;
- const el=document.createElement('div');
- el.className='cine cine-login-scene '+(admin?'admin':'guest');
- const safeName=esc(name);
- el.innerHTML='<div class="cl-backdrop" aria-hidden="true"></div>'+
-  (admin?'<div class="cl-sigil" aria-hidden="true"><i></i><i></i><i></i><b>✦</b></div>':'')+
-  '<div class="cl-token"><small>'+(admin?'TÔNG CHỦ · LỆNH BÀI KHAI MÔN':'MÔN ĐỒ · NHẬP TỊCH')+'</small><strong>'+safeName+'</strong><em>'+(admin?'YUNKUI SUMMIT · KHAI ẤN':'SƠN MÔN · NHẬP MÔN')+'</em></div>'+
-  '<div class="cl-cloud" aria-hidden="true"></div><span class="cl-skip">Chạm để bỏ qua</span>';
- document.body.append(el);
+ const rand=(a,b)=>(a+Math.random()*(b-a)).toFixed(2);
+ const many=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
+ const small=innerWidth<761;
+ const stars=many(small?30:60,()=>'<i style="left:'+rand(0,100)+'%;top:'+rand(0,70)+'%;--d:'+rand(0,2.5)+'s"></i>');
+ /* tia linh khí hút về tâm, càng gần lúc nổ càng dày */
+ const streaks=many(small?30:54,i=>{const n=small?30:54;return '<i style="--r:'+rand(0,360)+'deg;--d:'+(2.7*Math.sqrt(i/n)).toFixed(2)+'s"></i>';});
+ const ringSwords=many(admin?12:8,i=>'<i style="--r:'+(i*360/(admin?12:8))+'deg">'+sword+'</i>');
+ const flyers=many(admin?14:8,i=>'<i class="cm-flyer'+(i%2?' back':'')+'" style="--top:'+rand(5,82)+'%;--d:'+(3.7+i*.16).toFixed(2)+'s;--size:'+rand(.6,1.3)+'">'+sword+'</i>');
+ const works=[[22,24,3.75],[78,20,4.15],[14,62,4.75],[85,58,5.3],[50,14,6.05],[30,78,6.7],[72,76,7.3]]
+  .slice(0,admin?7:5).map(([x,y,d],k)=>'<div class="cm-work'+(k%2?' alt':'')+'" style="left:'+x+'%;top:'+y+'%;--d:'+d+'s">'+many(small?12:18,i=>'<i style="--r:'+(i*360/(small?12:18))+'deg"></i>')+'</div>').join('');
+ const sparks=many(small?30:(admin?64:44),()=>'<i style="--x:'+rand(0,100)+'%;--d:'+rand(3.7,7.8)+'s;--s:'+rand(2,7)+'px;--w:'+rand(-60,60)+'px"></i>');
+ /* mỗi chữ cái hiện lần lượt, giữ nguyên từng từ khi xuống dòng */
+ let n=0;
+ const letters=name.normalize('NFC').split(' ').map(word=>'<span>'+Array.from(word).map(c=>'<b style="--i:'+(n++)+'">'+esc(c)+'</b>').join('')+'</span>').join(' ');
+ const door=side=>'<div class="cm-door '+side+'"><i></i></div>';
+ const lantern=(side,word)=>'<i class="cm-lantern '+side+'"><b>'+word+'</b></i>';
+ const el=mount('cine-cinema '+(admin?'admin':'guest'),
+  '<div class="cm-shake" aria-hidden="true">'+
+   '<div class="cm-camera">'+
+    '<div class="cm-sky"></div><div class="cm-stars">'+stars+'</div><div class="cm-rays"></div><div class="cm-moon"></div>'+
+    ridge('far','M0 160V96L40 60 70 88 118 30 160 86 205 52 250 92 300 24 345 80 400 48V160z')+
+    ridge('mid','M0 160V122L55 78 92 112 140 70 196 124 248 84 292 118 352 66 400 104V160z')+
+    ridge('near','M0 160V140L48 116 100 142 160 120 220 148 285 118 340 138 400 122V160z')+
+    '<div class="cm-mist"></div>'+door('left')+door('right')+'<div class="cm-seam"></div>'+
+   '</div>'+
+   '<div class="cm-gather">'+streaks+'</div><div class="cm-circle">'+ringSwords+'</div><b class="cm-core"></b>'+
+   '<p class="cm-call one">Linh khí hội tụ</p><p class="cm-call two">Kiếm ý thức tỉnh</p>'+
+   '<i class="cm-great">'+sword+'</i><b class="cm-wave"></b><b class="cm-wave two"></b><b class="cm-wave three"></b>'+
+   works+flyers+lantern('left','福')+lantern('right','春')+
+  '</div>'+
+  '<div class="cm-sparks" aria-hidden="true">'+sparks+'</div>'+
+  '<div class="cm-title"><small>'+(admin?'Tông chủ · Lệnh bài khai môn':'Môn đồ · Nhập tịch')+'</small><strong>'+letters+'</strong><em>'+(admin?'Vân Quy Sơn mở cửa đón tông chủ':'Sơn môn đã mở, mời nhập học')+'</em><u>'+(admin?'TÔNG CHỦ':'NHẬP MÔN')+'</u></div>'+
+  '<i class="cm-bar top"></i><i class="cm-bar bottom"></i><i class="cm-load"></i><i class="cm-flash"></i><i class="cm-white"></i><span class="cm-skip">Chạm để bỏ qua</span>',LOGIN_LENGTH);
  el.setAttribute('role','status');el.setAttribute('aria-label',(admin?'Chào mừng tông chủ ':'Chào mừng ')+name);
- el.onclick=()=>el.remove();
- const finish=()=>{if(el.isConnected)el.remove();endLoginSound();};
- setTimeout(finish,life);
- window.sfxLogin?.(admin);
+ el.onclick=close;
+ /* hết cảnh thì trả lại nhạc nền */
+ setTimeout(()=>{if(el.isConnected)endLoginSound();},LOGIN_LENGTH-30);
 }
 window.ysgLoginCelebrate=(name,admin)=>{
  if(!allowed())return;
- window.hushMusic?.(true,admin?5600:1500);
- cinemaLogin(name,admin);
+ const a=loginAudio(),level=window.soundLevel?window.soundLevel('sfx'):50;
+ soundLive=true;a.muted=level===0;a.volume=Math.min(1,level/50*.7);
+ try{a.currentTime=0;}catch(e){}
+ window.hushMusic?.(true,350);
+ /* hình chỉ bắt đầu khi tiếng đã phát, để hai bên khớp nhau; chờ tối đa 0.7s */
+ let begun=false;
+ const begin=()=>{if(!begun){begun=true;cinemaLogin(name,admin);}};
+ a.play().then(begin,begin);setTimeout(begin,700);
 };
 /* bọc bước gửi biểu mẫu cuối cùng: chỉ chạy khi thật sự vào được */
 function celebrateOnLogin(){

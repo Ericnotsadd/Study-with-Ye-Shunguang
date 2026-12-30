@@ -58,6 +58,10 @@ Xem cấu trúc trong `mau-de.txt`. Đăng đề tại mục **Đăng đề** (t
 - **Trộn câu:** mặc định trộn mỗi lượt làm, chỉ đổi chỗ các câu cùng loại. Thêm `SHUFFLE: NO` ở đầu đề để tắt.
 - **Dung lượng:** tổng ảnh tải qua web của một đề tối đa khoảng 700 KB sau khi nén.
 
+## Đề đặt sẵn trên GitHub (thư mục `de-thi/`)
+
+Bỏ tệp vào `de-thi/`, đẩy lên GitHub, chờ trang cập nhật (thường 1–2 phút). Xem `de-thi/HUONG-DAN.md`.
+
 ## Lưu ý
 
 - Ai đã mở được web đều xem được bài làm và điểm của mọi học viên, vì đây là chủ ý của thiết kế này.

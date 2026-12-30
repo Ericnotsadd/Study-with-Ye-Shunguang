@@ -1,0 +1,4 @@
+---
+layout: null
+---
+[{% assign first = true %}{% for f in site.static_files %}{% if f.path contains '/de-thi/' %}{% assign ext = f.extname | downcase %}{% if ext == '.txt' or ext == '.zip' %}{% unless first %},{% endunless %}{{ f.path | jsonify }}{% assign first = false %}{% endif %}{% endif %}{% endfor %}]

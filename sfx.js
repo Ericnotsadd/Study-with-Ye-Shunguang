@@ -107,33 +107,6 @@ window.sfxJade=()=>{
  [1568,2093,2349,3136,4186].forEach((f,i)=>{tone(f,.045,1.8,.7+i*.14);tone(f*2.01,.012,.9,.7+i*.14);});
  steel(784,.04,1.8,.62);
 };
-/* Four compact ceremony sound cues. All levels follow the existing SFX slider. */
-window.sfxLogin=admin=>{
- if(!enabled()||!audio())return;
- const p=admin?1:.48;duck(admin?5600:1500);
- if(admin){
-  /* 0-2s: deep cinnabar impact; 2-5.5s: brass bed and decisive seal bell */
-  boom(92,.52*p,.72,0);boom(48,.34*p,.95,.08);sweep(180,3200,.8,.12*p,.05,1);
-  brass([110,164.8,220],.045*p,2.9,1.65);
-  steel(392,.07*p,1.15,2.35);tone(659,.045*p,.85,2.55,'triangle');tone(880,.035*p,.9,3.1,'triangle');
-  sweep(500,6200,.48,.1*p,3.8,2);steel(784,.055*p,1.2,4.05);
- }else{
-  /* brief low pulse and two clear jade notes */
-  boom(105,.2*p,.3,0);sweep(800,3600,.22,.045*p,.08,2);
-  tone(783.99,.045*p,.42,.35,'triangle');tone(1046.5,.04*p,.42,.62,'triangle');
- }
-};
-window.sfxSeal=()=>{
- if(!enabled()||!audio())return;duck(1850);
- boom(112,.3,.34,0);boom(92,.32,.35,.28);
- sweep(1100,7200,.3,.12,.58,1.6);steel(196,.075,.75,.72);
- brass([98,146.8,196],.04,.7,.78);
-};
-window.sfxWarmup=()=>{
- if(!enabled()||!audio())return;duck(950);
- sweep(2400,500,.22,.055,0,2);boom(135,.16,.2,.12);
- tone(880,.035,.36,.42,'triangle');steel(1175,.025,.32,.5);
-};
 window.previewSfx=()=>play('tick');
 function duck(ms){window.duckMusic?.(ms);}
 function play(kind){
@@ -156,12 +129,12 @@ function deploy(){
 /* hiệu ứng nhìn: vòng kiếm khí nở từ chỗ bấm, trang mở ra từ giữa */
 function burst(x,y,unfold){
  if(!enabled())return;
- const layer=(css,frames,ms)=>{const d=document.createElement('div');d.setAttribute('aria-hidden','true');d.style.cssText='position:fixed;pointer-events:none;z-index:50;'+css;document.body.append(d);d.animate(frames,{duration:ms,easing:'cubic-bezier(.2,.8,.2,1)',fill:'forwards'}).onfinish=()=>d.remove();};
+ const layer=(css,frames,ms)=>{const d=document.createElement('div');d.setAttribute('aria-hidden','true');d.style.cssText='position:fixed;pointer-events:none;z-index:2147483000;'+css;document.body.append(d);d.animate(frames,{duration:ms,easing:'cubic-bezier(.2,.8,.2,1)',fill:'forwards'}).onfinish=()=>d.remove();};
  const at='left:'+(x-30)+'px;top:'+(y-30)+'px;width:60px;height:60px;';
  layer(at+'border:3px solid #f2c14e;border-radius:50%;box-shadow:0 0 18px #c8161d',[{transform:'scale(.2)',opacity:1},{transform:'scale(4)',opacity:0}],520);
  layer(at+'border:2px solid #fff3d0;transform:rotate(45deg)',[{transform:'rotate(45deg) scale(.2)',opacity:1},{transform:'rotate(225deg) scale(2.6)',opacity:0}],600);
  layer('left:0;width:100%;top:'+y+'px;height:2px;background:linear-gradient(90deg,transparent,#f2c14e,#fff,#f2c14e,transparent)',[{transform:'scaleX(0)',opacity:1},{transform:'scaleX(1.2)',opacity:0}],420);
-  if(unfold)setTimeout(()=>root.querySelector('.main')?.animate([{clipPath:'inset(48% 0 48% 0)'},{clipPath:'inset(0% 0 0% 0)'}],{duration:480,easing:'cubic-bezier(.2,.8,.2,1)'}),0);
+  if(unfold)setTimeout(()=>root.querySelector('.main')?.animate([{clipPath:'inset(48% 0 48% 0)'},{clipPath:'inset(0% 0 0% 0)'}],{duration:480,easing:'cubic-bezier(.2,.8,.2,1)'}),40);
 }
 /* lướt chuột qua mục: tiếng dây ngân, mỗi mục một nốt ngũ cung */
 const NOTES=[880,988,1109,1319,1480,1760,1976,2217,2637,2960];
@@ -174,21 +147,29 @@ document.addEventListener('pointerover',e=>{
  const i=[...document.querySelectorAll(HOVER)].indexOf(el)%NOTES.length;
  tone(NOTES[i],.055,.4,0,'triangle');tone(NOTES[i]*2,.018,.25,.02);sweep(5000,9000,.07,.03);
 });
-/* hiệu ứng khi bấm ở mọi nơi trên trang, cả chuột lẫn cảm ứng */
-let lastBurst=0;
-document.addEventListener('click',e=>{
- /* bấm vào nhãn sinh thêm một cú click trên ô bên trong, chỉ tính một lần */
- if(performance.now()-lastBurst<80)return;
- const el=e.target.closest?.('button,a,summary,label,select,input,textarea,[onclick]');
- const pointer=e.clientX||e.clientY||e.detail>0;
- if(!pointer&&!el)return;
- lastBurst=performance.now();
- const box=el?el.getBoundingClientRect():null;
- const x=pointer?e.clientX:box.left+box.width/2;
- const y=pointer?e.clientY:box.top+box.height/2;
+/* hiệu ứng khi bấm ở mọi nơi trên trang, kể cả chỗ trống, cả chuột lẫn cảm ứng.
+   Dùng pointerup vì iPhone không phát sự kiện click khi chạm vào vùng không có chức năng. */
+function clickBurst(el,x,y){
  /* chỉ mở lại cả trang khi chuyển mục, tránh chớp màn hình lúc đang chọn đáp án hay gõ chữ */
  const unfold=!!(el&&!el.disabled&&page!=='quiz'&&el.matches('.side button:not(#fx-toggle),[data-t],.main .card button.primary'));
  burst(x,y,unfold);
+}
+const CLICKABLE='button,a,summary,label,select,input,textarea,[onclick]';
+let down=null;
+document.addEventListener('pointerdown',e=>{if(e.isPrimary&&e.button===0)down={id:e.pointerId,x:e.clientX,y:e.clientY};},true);
+document.addEventListener('pointercancel',()=>{down=null;},true);
+document.addEventListener('pointerup',e=>{
+ const from=down;down=null;
+ /* kéo để bôi đen hoặc vuốt cuộn trang thì không tính là bấm */
+ if(!from||from.id!==e.pointerId||Math.hypot(e.clientX-from.x,e.clientY-from.y)>12)return;
+ clickBurst(e.target.closest?.(CLICKABLE),e.clientX,e.clientY);
+},true);
+/* bấm bằng bàn phím: không có tọa độ nên nổ ở giữa nút */
+document.addEventListener('click',e=>{
+ if(e.detail>0||e.clientX||e.clientY)return;
+ const el=e.target.closest?.(CLICKABLE);if(!el)return;
+ const box=el.getBoundingClientRect();
+ clickBurst(el,box.left+box.width/2,box.top+box.height/2);
 },true);
 let opened=false;
 document.addEventListener('click',e=>{

@@ -186,13 +186,13 @@
 
 /* Shunguang Live: four concise ceremony sequences */
 .cine-login-scene{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;overflow:hidden;isolation:isolate;cursor:pointer;animation:cl-scene-out .55s ease-in both;animation-delay:calc(var(--cl-life,5.5s) - .55s)}
-.cine-login-scene.admin{--cl-life:5.5s;--cl-gold:#f6d477;--cl-glow:#bd2928;--cl-bg:#10112c;--cl-mid:#681c2c}
-.cine-login-scene.guest{--cl-life:1.35s;--cl-gold:#b8e8e9;--cl-glow:#55c8d0;--cl-bg:#101d31;--cl-mid:#17485a}
+.cine-login-scene.admin{--cl-life:7s;--cl-gold:#f6d477;--cl-glow:#bd2928;--cl-bg:#10112c;--cl-mid:#681c2c}
+.cine-login-scene.guest{--cl-life:2.3s;--cl-gold:#b8e8e9;--cl-glow:#55c8d0;--cl-bg:#101d31;--cl-mid:#17485a}
 .cl-backdrop{position:absolute;inset:0;background:radial-gradient(ellipse at center, color-mix(in srgb,var(--cl-glow) 32%,transparent),transparent 58%),linear-gradient(135deg,var(--cl-bg),var(--cl-mid));animation:cl-bg-in .55s ease-out both}
-.admin .cl-backdrop{animation:cl-admin-pulse 5.5s ease-out both}
+.admin .cl-backdrop{animation:cl-admin-pulse 7s ease-out both}
 .cl-token{position:relative;z-index:2;width:min(78vw,560px);min-height:170px;padding:34px 42px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:13px;text-align:center;color:var(--cl-gold);border:1px solid color-mix(in srgb,var(--cl-gold) 80%,transparent);background:linear-gradient(145deg,#170e20eF,#11162beF);box-shadow:0 0 35px color-mix(in srgb,var(--cl-glow) 42%,transparent),inset 0 0 35px #ffffff0b;clip-path:polygon(8% 0,92% 0,100% 14%,100% 86%,92% 100%,8% 100%,0 86%,0 14%);animation:cl-token-in .65s cubic-bezier(.2,.8,.2,1) both}
-.admin .cl-token{animation:cl-admin-token 5.5s cubic-bezier(.2,.7,.2,1) both}
-.guest .cl-token{width:min(78vw,390px);min-height:120px;padding:22px 25px;border-color:#a9e5e9;box-shadow:0 0 22px #55c8d055;animation:cl-guest-token 1.35s ease-out both}
+.admin .cl-token{animation:cl-admin-token 7s cubic-bezier(.2,.7,.2,1) both}
+.guest .cl-token{width:min(78vw,390px);min-height:120px;padding:22px 25px;border-color:#a9e5e9;box-shadow:0 0 22px #55c8d055;animation:cl-guest-token 2.3s ease-out both}
 .cl-token small{font-size:clamp(10px,1.5vw,13px);letter-spacing:.28em;color:var(--cl-gold)}
 .cl-token strong{font-family:'Playfair Display',serif;font-size:clamp(24px,5vw,42px);letter-spacing:.06em;text-shadow:0 0 18px var(--cl-glow)}
 .cl-token em{font-style:normal;font-size:10px;letter-spacing:.3em;opacity:.72}
@@ -203,7 +203,7 @@
 .cl-sigil i:nth-child(2){transform:rotate(120deg)}.cl-sigil i:nth-child(3){transform:rotate(180deg)}
 .cl-sigil b{position:absolute;inset:0;display:grid;place-items:center;font-size:52px;color:var(--cl-gold);text-shadow:0 0 24px var(--cl-glow)}
 .cl-cloud{position:absolute;left:-30%;right:-30%;height:2px;top:50%;background:linear-gradient(90deg,transparent,var(--cl-gold),#fff, var(--cl-gold),transparent);filter:drop-shadow(0 0 9px var(--cl-glow));animation:cl-cloud 1.1s ease-out .35s both}
-.admin .cl-cloud{animation-duration:2.5s;animation-delay:2.2s}
+.admin .cl-cloud{animation-duration:3.2s;animation-delay:2.8s}
 .cl-skip{position:absolute;bottom:22px;right:22px;font-size:11px;letter-spacing:.08em;color:#fff8}
 @keyframes cl-scene-out{to{opacity:0;visibility:hidden}}
 @keyframes cl-bg-in{from{opacity:0}to{opacity:1}}
@@ -220,3 +220,11 @@
 .cine-epic.seal .cine-half{animation-duration:1.7s!important}
 .cine-epic.warm .cine-scene{animation-duration:.9s!important}
 @media(prefers-reduced-motion:reduce){.cine-login-scene,.cine-login-scene *,.cine-epic,.cine-epic *{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+
+/* Extended ceremonial pacing: longer pressure build, heavier seal and controlled release. */
+.cine-epic.seal .cine-half.top{animation-delay:3.05s;animation-duration:.85s}
+.cine-epic.seal .cine-half.bottom{animation-delay:3.05s;animation-duration:.85s}
+.cine-epic.seal .cine-slash{animation-delay:2.75s;animation-duration:.62s}
+.cine-epic.warm .cine-scene{animation:cine-leave .55s cubic-bezier(.6,0,.8,.4) 1.75s forwards}
+.cine-epic.warm .cine-token{animation:cine-token-in .7s cubic-bezier(.2,1.5,.35,1) .72s backwards,cine-quake .45s linear 1.15s}
+.cine-epic.warm .cine-token b{animation-delay:1.45s}

@@ -13,38 +13,31 @@ let ysRows = [], ysSelected = null, ysNames = [];
 
 
 const nrm = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/\s+/g, ' ').trim();
-const getInitials = s => nrm(s).split(' ').filter(Boolean).map(w => w[0]).join('');
-function hasAllWords(studentWords, typedWords) {
-  const pool = [...studentWords];
-  for (const w of typedWords) {
-    const i = pool.indexOf(w);
-    if (i === -1) return false;
-    pool.splice(i, 1);
-  }
-  return true;
+/* Gõ tắt: chữ cái đầu của cả họ tên (ntd, NTD), hoặc từ 2 thành phần tên trở lên (Tuấn Dũng, Nguyễn Dũng).
+   Mỗi cách gõ là một "bí danh" bắt đầu bằng dấu ~; các từ được xếp lại nên gõ đảo thứ tự vẫn nhận. */
+function aliasKey(input) {
+  const words = nrm(input).split(' ');
+  return '~' + words.sort().join(' ');
 }
-function rosterMatchInfo(input) {
-  const typed = nrm(input);
-  if (!typed) return { status: 'none', name: null, matches: [] };
-  const exact = STUDENTS.find(st => nrm(st) === typed);
-  if (exact) return { status: 'ok', name: exact, matches: [exact] };
-  const words = typed.split(' ').filter(Boolean);
-  /* Nhập 1 từ không dấu cách: kiểm tra chữ cái đầu (vd: ntd / NTD -> Nguyễn Tuấn Dũng) */
-  if (words.length === 1) {
-    const initMatches = STUDENTS.filter(st => getInitials(st) === typed);
-    if (initMatches.length === 1) return { status: 'ok', name: initMatches[0], matches: initMatches };
-    if (initMatches.length > 1) return { status: 'ambiguous', name: null, matches: initMatches };
-    return { status: 'short', name: null, matches: [] };
+function aliasesOf(name) {
+  const words = nrm(name).split(' ').slice(0, 8);
+  if (words.length < 2) return [];
+  const out = new Set(['~' + words.map(w => w[0]).join('')]);
+  for (let mask = 1; mask < (1 << words.length); mask++) {
+    const part = words.filter((w, i) => mask & (1 << i));
+    if (part.length >= 2) out.add('~' + part.sort().join(' '));
   }
-  /* Nhập từ 2 thành phần tên trở lên: khớp mọi từ đã nhập (không phân biệt dấu/thứ tự) */
-  const found = STUDENTS.filter(st => hasAllWords(nrm(st).split(' ').filter(Boolean), words));
-  if (found.length === 1) return { status: 'ok', name: found[0], matches: found };
-  if (found.length > 1) return { status: 'ambiguous', name: null, matches: found };
-  return { status: 'none', name: null, matches: [] };
+  return [...out];
 }
+/* đúng cả họ tên thì nhận ngay; gõ tắt chỉ nhận khi khớp đúng một người */
 function rosterMatch(input) {
-  const res = rosterMatchInfo(input);
-  return res.status === 'ok' ? res.name : null;
+  const typed = nrm(input);
+  if (!typed) return null;
+  const exact = STUDENTS.find(st => nrm(st) === typed);
+  if (exact) return exact;
+  const key = aliasKey(typed);
+  const found = STUDENTS.filter(st => aliasesOf(st).includes(key));
+  return found.length === 1 ? found[0] : null;
 }
 
 /* Firebase và tài khoản */
@@ -111,11 +104,9 @@ login = function () {
       submit0(e);
       return;
     }
-    const res = rosterMatchInfo(typed);
-    if (res.status === 'ambiguous') { err('Có nhiều người trùng tên hoặc chữ cái đầu. Hãy nhập từ 2 thành phần đến đầy đủ họ tên để vào.'); return; }
-    if (res.status === 'short') { err('Vui lòng nhập ít nhất 2 thành phần tên hoặc nhập chữ cái đầu (ví dụ: ntd / NTD).'); return; }
-    if (res.status !== 'ok') { err('Tên không có trong danh sách. Hãy kiểm tra lại họ tên hoặc chữ cái đầu.'); return; }
-    nameBox.value = res.name;
+    const st = rosterMatch(typed);
+    if (!st) { err('Tên không có trong danh sách hoặc trùng với nhiều người. Hãy nhập đầy đủ họ tên.'); return; }
+    nameBox.value = st;
     submit0(e);
   };
 };

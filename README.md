@@ -12,7 +12,8 @@
 
 ## Vào web
 
-- Học viên nhập họ và tên có trong danh sách. Không có mật khẩu.
+- Học viên nhập một trong ba cách: đầy đủ họ tên; từ 2 thành phần tên trở lên (ví dụ "Tuấn Dũng"); hoặc chữ cái đầu của họ tên (ví dụ "ntd", "NTD"). Trùng nhiều người thì phải nhập thêm.
+- Sau khi cập nhật, admin cần đăng nhập một lần để tạo dữ liệu gõ tắt cho học viên.
 - Tên "Nguyễn Tuấn Dũng" yêu cầu nhập mật khẩu quản trị.
 
 Nếu trang báo "Không đăng nhập được Firebase" thì chưa bật Anonymous. Nếu báo "Firestore từ chối đọc" thì quy tắc chưa được Publish.

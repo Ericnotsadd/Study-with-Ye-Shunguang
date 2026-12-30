@@ -107,6 +107,33 @@ window.sfxJade=()=>{
  [1568,2093,2349,3136,4186].forEach((f,i)=>{tone(f,.045,1.8,.7+i*.14);tone(f*2.01,.012,.9,.7+i*.14);});
  steel(784,.04,1.8,.62);
 };
+/* Four compact ceremony sound cues. All levels follow the existing SFX slider. */
+window.sfxLogin=admin=>{
+ if(!enabled()||!audio())return;
+ const p=admin?1:.48;duck(admin?5600:1500);
+ if(admin){
+  /* 0-2s: deep cinnabar impact; 2-5.5s: brass bed and decisive seal bell */
+  boom(92,.52*p,.72,0);boom(48,.34*p,.95,.08);sweep(180,3200,.8,.12*p,.05,1);
+  brass([110,164.8,220],.045*p,2.9,1.65);
+  steel(392,.07*p,1.15,2.35);tone(659,.045*p,.85,2.55,'triangle');tone(880,.035*p,.9,3.1,'triangle');
+  sweep(500,6200,.48,.1*p,3.8,2);steel(784,.055*p,1.2,4.05);
+ }else{
+  /* brief low pulse and two clear jade notes */
+  boom(105,.2*p,.3,0);sweep(800,3600,.22,.045*p,.08,2);
+  tone(783.99,.045*p,.42,.35,'triangle');tone(1046.5,.04*p,.42,.62,'triangle');
+ }
+};
+window.sfxSeal=()=>{
+ if(!enabled()||!audio())return;duck(1850);
+ boom(112,.3,.34,0);boom(92,.32,.35,.28);
+ sweep(1100,7200,.3,.12,.58,1.6);steel(196,.075,.75,.72);
+ brass([98,146.8,196],.04,.7,.78);
+};
+window.sfxWarmup=()=>{
+ if(!enabled()||!audio())return;duck(950);
+ sweep(2400,500,.22,.055,0,2);boom(135,.16,.2,.12);
+ tone(880,.035,.36,.42,'triangle');steel(1175,.025,.32,.5);
+};
 window.previewSfx=()=>play('tick');
 function duck(ms){window.duckMusic?.(ms);}
 function play(kind){

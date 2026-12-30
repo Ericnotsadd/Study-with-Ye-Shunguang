@@ -89,13 +89,13 @@
 .cm-mist{position:absolute;left:-60%;right:-60%;bottom:12%;height:22%;background:radial-gradient(ellipse at 25% 50%,#fff3,transparent 45%),radial-gradient(ellipse at 70% 60%,#fff2,transparent 40%);animation:cm-mist 10.5s linear}
 
 /* hai cánh sơn môn, đóng kín đến lúc đại kiếm giáng */
-.cm-door{position:absolute;top:0;bottom:0;width:50.3%;background:repeating-linear-gradient(90deg,#0000 0 46px,#0006 46px 49px),linear-gradient(160deg,var(--m1),var(--m3));border:3px solid var(--a);transform-origin:left;animation:cm-open-left 1.6s cubic-bezier(.65,0,.25,1) 3.68s forwards}
+.cm-door{position:absolute;top:0;bottom:0;width:50%;box-sizing:border-box;background:repeating-linear-gradient(90deg,#0000 0 46px,#0006 46px 49px),linear-gradient(160deg,var(--m1),var(--m3));border:3px solid var(--a);transform-origin:left;animation:cm-open-left 1.6s cubic-bezier(.65,0,.25,1) 3.68s forwards}
 .cm-door.left{left:0}
 .cm-door.right{right:0;transform-origin:right;animation-name:cm-open-right}
 .cm-door i{position:absolute;inset:8% 10%;border:1px solid var(--a);opacity:.6;background:radial-gradient(circle,var(--a) 0 3px,transparent 4px) 0 0/34px 70px}
-.cm-door::after{content:"";position:absolute;top:50%;width:92px;height:92px;margin-top:-46px;border-radius:50%;border:6px double var(--a);box-shadow:0 0 22px var(--glow)}
-.cm-door.left::after{right:-49px;clip-path:inset(0 50% 0 0)}
-.cm-door.right::after{left:-49px;clip-path:inset(0 0 0 50%)}
+.cm-door::after{content:"";position:absolute;box-sizing:border-box;top:50%;width:92px;height:92px;margin-top:-46px;border-radius:50%;border:6px double var(--a);box-shadow:0 0 22px var(--glow)}
+.cm-door.left::after{right:-49px;clip-path:inset(-30px 50% -30px -30px)}
+.cm-door.right::after{left:-49px;clip-path:inset(-30px -30px -30px 50%)}
 .cm-seam{position:absolute;left:50%;top:0;bottom:0;width:6px;margin-left:-3px;background:#fff;box-shadow:0 0 40px 18px var(--glow);opacity:0;animation:cm-seam 3.9s cubic-bezier(.7,0,1,.6) .1s}
 
 /* tụ khí: tia hút vào tâm, trận kiếm xoay siết dần, lõi sáng phình to */
@@ -105,7 +105,7 @@
 .cm-circle>i{position:absolute;left:-11px;top:-60px;width:22px;height:120px;transform:rotate(var(--r)) translateY(calc(-1*min(36vw,27vh,220px)));filter:drop-shadow(0 0 8px var(--glow));animation:cine-fade .8s ease-out .2s backwards}
 .cm-circle svg{display:block;width:100%}
 .cm-core{position:absolute;left:50%;top:50%;width:80px;height:80px;margin:-40px;border-radius:50%;background:radial-gradient(circle,#fff,var(--a) 35%,var(--glow) 55%,transparent 70%);opacity:0;animation:cm-core 3.75s cubic-bezier(.6,0,.9,.6) forwards}
-.cm-call{position:absolute;left:0;right:0;top:calc(50% + min(36vw,27vh,220px) + 72px);margin:0;text-align:center;font:700 clamp(15px,4.4vw,24px)/1.4 'Playfair Display',Georgia,serif;letter-spacing:.34em;text-transform:uppercase;color:var(--a);text-shadow:0 0 14px var(--glow),0 2px 4px #000;opacity:0;animation:cm-call 1.5s ease-in-out .35s}
+.cm-call{position:absolute;left:0;right:0;top:calc(50% + min(36vw,27vh,220px) + 72px);margin:0;text-align:center;font:700 clamp(15px,4.4vw,24px)/1.4 'Playfair Display',Georgia,serif;letter-spacing:.34em;text-transform:uppercase;text-indent:.34em;color:var(--a);text-shadow:0 0 14px var(--glow),0 2px 4px #000;opacity:0;animation:cm-call 1.5s ease-in-out .35s}
 .cm-call.two{animation-delay:1.9s}
 
 /* kiếm */
@@ -149,13 +149,13 @@
 
 .cm-bar{position:absolute;left:0;right:0;height:8vh;background:#000;animation:cm-bar-top .6s ease-out backwards}
 .cm-bar.top{top:0}.cm-bar.bottom{bottom:0;animation-name:cm-bar-bottom}
-.cm-load{position:absolute;left:20%;right:20%;bottom:4vh;height:3px;background:linear-gradient(90deg,var(--glow),var(--a),var(--b));box-shadow:0 0 10px var(--glow);transform-origin:left;animation:cm-load 3.6s cubic-bezier(.4,0,.8,.6) backwards,cine-fade .6s ease-in 3.7s reverse forwards}
+.cm-load{position:absolute;left:20%;right:20%;bottom:4vh;height:3px;background:linear-gradient(90deg,var(--glow),var(--a),var(--b));box-shadow:0 0 10px var(--glow);transform-origin:center;animation:cm-load 3.6s cubic-bezier(.4,0,.8,.6) backwards,cine-fade .6s ease-in 3.7s reverse forwards}
 .cm-flash{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 55%,#fff,var(--b) 35%,transparent 80%);opacity:0;animation:cine-flash .8s ease-out 3.56s}
 .cm-white{position:absolute;inset:0;pointer-events:none;background:var(--b);opacity:0;animation:cine-flash 1.5s ease-in-out 9s}
 .cm-skip{position:absolute;right:14px;bottom:calc(8vh + 10px);font-size:11px;color:#fff9;letter-spacing:.08em}
 
 @keyframes cm-shake{0%,100%{translate:0 0}8%{translate:-14px 9px}18%{translate:12px -8px}30%{translate:-9px -5px}44%{translate:7px 5px}60%{translate:-4px 2px}78%{translate:2px -1px}}
-@keyframes cm-push{0%{scale:1}34%{scale:1.06}37%{scale:1.13}46%{scale:1.04}83%{scale:1.14}100%{scale:1.9}}
+@keyframes cm-push{0%{scale:1}34%{scale:1.06}37%{scale:1.13}46%{scale:1.04}83%{scale:1.14}100%{scale:1.32}}
 @keyframes cm-twinkle{from{opacity:.15}}
 @keyframes cm-gather{0%{opacity:0;transform:rotate(var(--r)) translateY(-70vmax)}30%{opacity:1}100%{opacity:0;transform:rotate(var(--r)) translateY(-20px) scaleY(.2)}}
 @keyframes cm-circle{0%{rotate:0deg;scale:1}85%{opacity:1;scale:.8}100%{rotate:620deg;scale:.05;opacity:0}}
@@ -184,26 +184,12 @@
 @keyframes cm-out{to{opacity:0}}
 
 
-/* ── V7: outro có chủ đích cho mọi nghi thức ─────────────────────────────── */
-.cine{isolation:isolate;will-change:opacity,transform}
-.cine::after{content:"";position:absolute;inset:0;z-index:100;pointer-events:none;opacity:0;background:
- radial-gradient(ellipse at 50% 50%,transparent 18%,rgba(0,0,0,.72) 100%),
- linear-gradient(180deg,rgba(0,0,0,.92),transparent 24%,transparent 76%,rgba(0,0,0,.92));}
-.cine.cine-exit{pointer-events:none;animation:cine-outro-root 1.05s cubic-bezier(.65,0,.35,1) forwards}
-.cine.cine-exit::after{animation:cine-outro-veil 1.05s ease-in forwards}
-.cine.cine-exit .cine-scene,
-.cine.cine-exit .cine-half,
-.cine.cine-exit .cm-camera,
-.cine.cine-exit .cm-title{animation:cine-outro-scene 1.05s cubic-bezier(.65,0,.35,1) forwards!important}
-.cine.cine-exit .cine-token{animation:cine-outro-token 1.05s cubic-bezier(.55,0,.8,.2) forwards!important}
-.cine.cine-exit .cm-door{animation:cine-door-close .9s cubic-bezier(.7,0,.25,1) forwards!important}
-.cine.cine-exit .cm-sparks i{animation-play-state:paused}
-.cine.cine-exit .cm-lantern{animation:cm-lantern-out .75s ease-in forwards!important}
-.cine-epic{animation:none}
-.cine-epic:not(.seal) .cine-scene{animation:cine-scene-hold 3.6s ease-out forwards}
-.cine-epic.seal .cine-half.top{animation:cine-half-hold-top 3.6s ease-in forwards}
-.cine-epic.seal .cine-half.bottom{animation:cine-half-hold-bottom 3.6s ease-in forwards}
-.cine-epic .cine-token{animation:cine-token-in .7s cubic-bezier(.2,1.5,.35,1) .72s backwards,cine-quake .48s linear 1.1s,cine-token-breathe 1.5s ease-in-out 2.0s 2}
+/* ── nhịp giữ hình và kết cảnh ─────────────────────────────── */
+/* phần mờ dần khi kết thúc do cinematic.js điều khiển; không thay animation đang chạy để hình khỏi nhảy */
+.cine.cine-exit{pointer-events:none}
+.cine-epic:not(.seal) .cine-scene{animation:cine-scene-hold 4.7s ease-out forwards}
+.cine-epic.seal .cine-half{animation:none}
+.cine-epic .cine-token{animation:cine-token-in .7s cubic-bezier(.2,1.5,.35,1) .72s backwards,cine-quake .48s linear 1.1s,cine-token-breathe 1.5s ease-in-out 2s 2}
 .cine-epic .cine-shock{animation-duration:1.45s}
 .cine-epic .cine-shock.two{animation-delay:1.15s}
 .cine-epic .cine-shock.three{animation-delay:1.65s}
@@ -211,21 +197,10 @@
 .cine-epic .cine-slash.cross{animation-delay:2.95s}
 .cine-epic .cine-flash{animation-delay:1.05s}
 .cine-cinema{animation:none}
-.cine-cinema .cm-title{animation:cm-title-hold 9.2s linear forwards}
-.cine-cinema .cm-white{animation-delay:8.9s}
-.cine-cinema .cm-door{animation-delay:3.68s}
-.cine-cinema.cine-exit .cm-door.left{transform-origin:left center}
-.cine-cinema.cine-exit .cm-door.right{transform-origin:right center;animation-name:cine-door-close-right!important}
-@keyframes cine-outro-root{0%{opacity:1;filter:none}55%{opacity:1;filter:brightness(1.35)}100%{opacity:0;filter:brightness(1.8)}}
-@keyframes cine-outro-veil{0%{opacity:0;transform:scaleY(.08)}38%{opacity:.82;transform:scaleY(1)}100%{opacity:1;transform:scaleY(1)}}
-@keyframes cine-outro-scene{0%{opacity:1;transform:scale(1);filter:blur(0)}42%{opacity:1;transform:scale(1.035);filter:blur(0)}100%{opacity:0;transform:scale(1.16);filter:blur(10px)}}
-@keyframes cine-outro-token{0%{opacity:1;transform:scale(1)}32%{transform:scale(1.06)}100%{opacity:0;transform:scale(.72) translateY(-8vh);filter:blur(12px)}}
-@keyframes cine-door-close{0%{transform:rotateY(-104deg)}100%{transform:rotateY(0)}}
-@keyframes cine-door-close-right{0%{transform:rotateY(104deg)}100%{transform:rotateY(0)}}
-@keyframes cm-lantern-out{to{opacity:0;transform:translateY(-24px) scale(.7);filter:blur(5px)}}
-@keyframes cine-scene-hold{0%{opacity:1;transform:scale(1)}70%{opacity:1;transform:scale(1.025)}100%{opacity:1;transform:scale(1.035)}}
-@keyframes cine-half-hold-top{0%,100%{transform:translateY(0)}}
-@keyframes cine-half-hold-bottom{0%,100%{transform:translateY(0)}}
+/* danh xưng phóng rất chậm, đều một nhịp đến hết cảnh */
+.cine-cinema .cm-title{animation:cm-title-hold 10.53s linear forwards}
+.cine-cinema .cm-white{display:none}
+@keyframes cine-scene-hold{from{transform:scale(1)}to{transform:scale(1.04)}}
 @keyframes cine-token-breathe{0%,100%{filter:drop-shadow(0 0 0 transparent)}50%{filter:drop-shadow(0 0 22px var(--glow))}}
-@keyframes cm-title-hold{0%{opacity:0;transform:scale(.94)}45%{opacity:1;transform:scale(1)}82%{opacity:1;transform:scale(1.025)}100%{opacity:1;transform:scale(1.035)}}
+@keyframes cm-title-hold{from{transform:scale(.97)}to{transform:scale(1.05)}}
 @media(prefers-reduced-motion:reduce){.cine,.cine *{animation-duration:.01ms!important;animation-delay:0ms!important;transition-duration:.01ms!important}}

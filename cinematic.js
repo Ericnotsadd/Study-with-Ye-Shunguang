@@ -3,15 +3,23 @@
 const SHOW_FROM=9;
 /* tắt công tắc Hiệu ứng hoặc hệ máy yêu cầu giảm chuyển động thì bỏ qua */
 const allowed=()=>document.documentElement.classList.contains('fx')&&!matchMedia('(prefers-reduced-motion:reduce)').matches;
-const EXIT_MS=1050;
+/* mọi cảnh kết thúc theo một kiểu: mờ dần cả lớp phủ, hiệu ứng bên trong vẫn chạy tiếp nên không bị giật */
+const EXIT_MS=900,CINEMA_EXIT_MS=1400;
 const exitOverlay=el=>{
  if(!el||!el.isConnected||el.classList.contains('cine-exit'))return;
  el.classList.add('cine-exit');
- if(el.classList.contains('cine-cinema'))endLoginSound();
- setTimeout(()=>el.remove(),EXIT_MS+80);
+ const cinema=el.classList.contains('cine-cinema'),ms=cinema?CINEMA_EXIT_MS:EXIT_MS;
+ if(cinema)fadeLoginSound(ms);
+ /* thi thật: hai nửa màn tách ra theo vết chém, để lộ đề bên dưới */
+ [['.cine-half.top',-100],['.cine-half.bottom',100]].forEach(([part,to])=>el.querySelector(part)?.animate([{transform:'translateY(0)'},{transform:'translateY('+to+'%)'}],{duration:ms,easing:'cubic-bezier(.65,0,.35,1)',fill:'forwards'}));
+ el.animate([{opacity:1},{opacity:1,offset:el.querySelector('.cine-half')?.55:0},{opacity:0}],{duration:ms,easing:'ease-in-out',fill:'forwards'}).onfinish=()=>el.remove();
 };
 const close=(immediate=false)=>{
- document.querySelectorAll('.cine').forEach(el=>immediate?el.remove():exitOverlay(el));
+ document.querySelectorAll('.cine').forEach(el=>{
+  if(!immediate){exitOverlay(el);return;}
+  if(el.classList.contains('cine-cinema'))endLoginSound();
+  el.remove();
+ });
 };
 
 /* âm thanh đăng nhập (assets/dang-nhap.mp3), độ lớn theo thanh "Hiệu ứng" */
@@ -28,12 +36,24 @@ function unlockLoginSound(){
 function endLoginSound(){
  soundLive=false;loginSound?.pause();window.hushMusic?.(false);
 }
+/* bỏ qua giữa chừng thì tiếng nhỏ dần theo hình, không tắt phụt */
+function fadeLoginSound(ms){
+ const a=loginSound;if(!a||!soundLive){window.hushMusic?.(false);return;}
+ soundLive=false;
+ const from=a.volume,start=performance.now();
+ const step=now=>{
+  /* một cảnh mới đã dùng lại tiếng thì thôi */
+  if(soundLive)return;
+  const t=Math.min(1,(now-start)/ms);a.volume=Math.max(0,from*(1-t));
+  if(t<1)requestAnimationFrame(step);else{a.pause();window.hushMusic?.(false);}
+ };
+ requestAnimationFrame(step);
+}
 function mount(cls,html,life){
  close(true);
  const el=document.createElement('div');el.className='cine '+cls;el.innerHTML=html;document.body.append(el);
- const exitAt=Math.max(500,life-EXIT_MS);
- setTimeout(()=>exitOverlay(el),exitAt);
- setTimeout(()=>el.remove(),life+100);
+ const ms=cls.startsWith('cine-cinema')?CINEMA_EXIT_MS:EXIT_MS;
+ setTimeout(()=>exitOverlay(el),Math.max(500,life-ms));
  return el;
 }
 
@@ -92,7 +112,7 @@ finish=function(){
  close();
  cineFinish();
  const score=records().at(-1)?.score;
- if(Number(score)>=SHOW_FROM&&allowed()){setTimeout(()=>{scoreReveal(score);window.sfxJade?.();},EXIT_MS);}
+ if(Number(score)>=SHOW_FROM&&allowed()){setTimeout(()=>{scoreReveal(score);window.sfxJade?.();},300);}
 };
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
 /* rời trang giữa chừng thì gỡ ngay, không che cảnh báo giám sát */
@@ -102,7 +122,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)close(true)
 /* Đăng nhập dựng như một cảnh phim 10.5s, khớp từng nhịp với dang-nhap.mp3:
    0 linh khí hội tụ trước sơn môn (tiếng dâng) · 3.6 đại kiếm giáng, cửa mở (tiếng nổ)
    3.8–6 kiếm bay, pháo hoa, hiện danh · 6–8.8 đóng ấn, lắng lại · 8.8–10.5 bước vào ánh sáng */
-const LOGIN_LENGTH=11200;
+const LOGIN_LENGTH=10530;
 const sword='<svg viewBox="0 0 40 220"><path class="blade" d="M20 218L10 186V66h20v120z"/><path class="spine" d="M20 70v132"/><path class="hilt" d="M2 56h36v10H2zM15 16h10v40H15zM20 2l8 8-8 8-8-8z"/></svg>';
 const ridge=(cls,d)=>'<svg class="cm-ridge '+cls+'" viewBox="0 0 400 160" preserveAspectRatio="none"><path d="'+d+'"/></svg>';
 function cinemaLogin(name,admin){
@@ -141,9 +161,6 @@ function cinemaLogin(name,admin){
   '<i class="cm-bar top"></i><i class="cm-bar bottom"></i><i class="cm-load"></i><i class="cm-flash"></i><i class="cm-white"></i><span class="cm-skip">Chạm để bỏ qua</span>',LOGIN_LENGTH);
  el.setAttribute('role','status');el.setAttribute('aria-label',(admin?'Chào mừng tông chủ ':'Chào mừng ')+name);
  el.onclick=()=>exitOverlay(el);
- /* Giữ nhịp khai ấn, sau đó đóng cổng bằng một outro riêng trước khi trả giao diện. */
- setTimeout(()=>exitOverlay(el),LOGIN_LENGTH-EXIT_MS);
- setTimeout(()=>{if(el.isConnected){el.remove();endLoginSound();}},LOGIN_LENGTH+80);
 }
 window.ysgLoginCelebrate=(name,admin)=>{
  if(!allowed())return;

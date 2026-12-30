@@ -12,37 +12,39 @@ let ysAuthError = '';
 let ysRows = [], ysSelected = null, ysNames = [];
 
 
-const nrm = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
-
-/* So khớp tên đã chuẩn hóa:
-   - Tên đầy đủ luôn được ưu tiên.
-   - Viết tắt bằng chữ đầu của từng thành phần: NTD.
-   - Từ hai thành phần trở lên, theo đúng thứ tự, không bắt buộc liền nhau.
-   - Chỉ trả về khi duy nhất một người khớp; trùng lặp phải nhập đầy đủ tên. */
-function rosterMatch(input) {
+const nrm = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/\s+/g, ' ').trim();
+const getInitials = s => nrm(s).split(' ').filter(Boolean).map(w => w[0]).join('');
+function hasAllWords(studentWords, typedWords) {
+  const pool = [...studentWords];
+  for (const w of typedWords) {
+    const i = pool.indexOf(w);
+    if (i === -1) return false;
+    pool.splice(i, 1);
+  }
+  return true;
+}
+function rosterMatchInfo(input) {
   const typed = nrm(input);
-  if (!typed) return null;
+  if (!typed) return { status: 'none', name: null, matches: [] };
   const exact = STUDENTS.find(st => nrm(st) === typed);
-  if (exact) return exact;
+  if (exact) return { status: 'ok', name: exact, matches: [exact] };
   const words = typed.split(' ').filter(Boolean);
-  const found = STUDENTS.filter(st => {
-    const sw = nrm(st).split(' ').filter(Boolean);
-    if (words.length === 1 && words[0].length >= 2) {
-      return sw.length >= 2 && sw.map(w => w[0]).join('') === words[0];
-    }
-    if (words.length >= 2 && words.every(w => w.length === 1)) {
-      return sw.map(w => w[0]).join('') === words.join('');
-    }
-    if (words.length < (CONFIG.MIN_MATCH || 2)) return false;
-    let at = 0;
-    for (const word of words) {
-      const next = sw.indexOf(word, at);
-      if (next < 0) return false;
-      at = next + 1;
-    }
-    return true;
-  });
-  return found.length === 1 ? found[0] : null;
+  /* Nhập 1 từ không dấu cách: kiểm tra chữ cái đầu (vd: ntd / NTD -> Nguyễn Tuấn Dũng) */
+  if (words.length === 1) {
+    const initMatches = STUDENTS.filter(st => getInitials(st) === typed);
+    if (initMatches.length === 1) return { status: 'ok', name: initMatches[0], matches: initMatches };
+    if (initMatches.length > 1) return { status: 'ambiguous', name: null, matches: initMatches };
+    return { status: 'short', name: null, matches: [] };
+  }
+  /* Nhập từ 2 thành phần tên trở lên: khớp mọi từ đã nhập (không phân biệt dấu/thứ tự) */
+  const found = STUDENTS.filter(st => hasAllWords(nrm(st).split(' ').filter(Boolean), words));
+  if (found.length === 1) return { status: 'ok', name: found[0], matches: found };
+  if (found.length > 1) return { status: 'ambiguous', name: null, matches: found };
+  return { status: 'none', name: null, matches: [] };
+}
+function rosterMatch(input) {
+  const res = rosterMatchInfo(input);
+  return res.status === 'ok' ? res.name : null;
 }
 
 /* Firebase và tài khoản */
@@ -81,8 +83,7 @@ function ysInitAuth() {
 ysInitAuth();
 
 /* gõ tắt ra tên quản trị cũng phải nhập mật khẩu */
-/* Chỉ nhận diện Admin bằng tên chuẩn ở lớp này. Viết tắt phải được Firestore giải quyết trước để phát hiện trùng tên. */
-const isAdminName = v => nrm(v) === nrm(CONFIG.ADMIN);
+const isAdminName = v => rosterMatch(v) === CONFIG.ADMIN;
 
 /* Đăng nhập: học viên theo danh sách; tên quản trị phải nhập thêm mật khẩu */
 const _login0 = login;
@@ -92,9 +93,6 @@ login = function () {
   if (!f) return;
   const submit0 = f.onsubmit;
   const nameBox = f.elements.namedItem('name');
-  nameBox.placeholder = 'Ví dụ: Nguyễn Dũng hoặc NTD';
-  const intro = f.querySelector('.muted');
-  if (intro) intro.textContent = 'Nhập ít nhất hai thành phần tên hoặc chữ cái đầu của từng thành phần. Nếu trùng tên, hãy nhập đầy đủ họ tên. Một số tài khoản cần mật khẩu.';
   nameBox.closest('label').insertAdjacentHTML('afterend',
     '<label id="ysPwl" hidden>Mật khẩu<input type="password" name="pw" autocomplete="current-password"></label><p class="error" id="ysErr" hidden></p>');
   const pwl = document.querySelector('#ysPwl'), errEl = document.querySelector('#ysErr');
@@ -113,9 +111,11 @@ login = function () {
       submit0(e);
       return;
     }
-    const st = rosterMatch(typed);
-    if (!st) { err('Tên không có trong danh sách hoặc trùng với nhiều người. Hãy nhập đầy đủ họ tên.'); return; }
-    nameBox.value = st;
+    const res = rosterMatchInfo(typed);
+    if (res.status === 'ambiguous') { err('Có nhiều người trùng tên hoặc chữ cái đầu. Hãy nhập từ 2 thành phần đến đầy đủ họ tên để vào.'); return; }
+    if (res.status === 'short') { err('Vui lòng nhập ít nhất 2 thành phần tên hoặc nhập chữ cái đầu (ví dụ: ntd / NTD).'); return; }
+    if (res.status !== 'ok') { err('Tên không có trong danh sách. Hãy kiểm tra lại họ tên hoặc chữ cái đầu.'); return; }
+    nameBox.value = res.name;
     submit0(e);
   };
 };

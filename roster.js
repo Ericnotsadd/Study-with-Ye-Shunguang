@@ -1,44 +1,78 @@
 /* Danh sách lớp lưu trong Firestore.
-   names/{khóa}: tra cứu tên đầy đủ, cụm từ gồm từ 2 thành phần trở lên và chữ cái đầu.
-   Mỗi khóa có thể trỏ tới nhiều người; khi trùng, bắt buộc nhập đầy đủ tên. */
+   names/{tên không dấu}: kiểm tra một họ tên hoặc bí danh (chữ cái đầu / tổ hợp từ 2 thành phần), không liệt kê được.
+   list/all: cả danh sách, chỉ thành viên hoặc admin đọc được. */
 const F_NAMES='ye_shunguang_roster_names',F_LIST='ye_shunguang_roster_list',F_MEMBER='ye_shunguang_members';
+const ALIAS_INIT='init__',ALIAS_PART='part__';
 
 function setRoster(names){STUDENTS.splice(0,STUDENTS.length,...new Set([CONFIG.ADMIN,...names]));}
 async function readRoster(){
  const d=await fbDb().collection(F_LIST).doc('all').get();
- if(d.exists)setRoster(d.data().names||[]);
+ if(d.exists)setRoster(d.data().names);
 }
-function rosterTokens(name){return nrm(name).split(' ').filter(Boolean);}
-function rosterAliasKeys(name){
- const words=rosterTokens(name),keys=new Set();
- if(words.length<2)return keys;
- /* Mọi tổ hợp có từ hai thành phần trở lên, giữ nguyên thứ tự. */
- function choose(start,picked){
-  if(picked.length>=2)keys.add(picked.join(' '));
-  for(let i=start;i<words.length;i++)choose(i+1,[...picked,words[i]]);
- }
- choose(0,[]);
- keys.add(words.map(w=>w[0]).join(''));
+
+/* tạo các khóa tra cứu: chữ cái đầu (init__ntd) và tổ hợp 2..n thành phần tên (part__dung_nguyen) */
+function partKey(words){return ALIAS_PART+[...words].sort().join('_');}
+function namePartKeys(name){
+ const w=nrm(name).split(' ').filter(Boolean);
+ const keys=new Set();
+ if(w.length<2)return keys;
+ const maxK=Math.min(w.length,4);
+ const pick=(start,k,cur)=>{
+  if(cur.length===k){keys.add(partKey(cur));return;}
+  for(let i=start;i<w.length;i++)pick(i+1,k,[...cur,w[i]]);
+ };
+ for(let k=2;k<=maxK;k++)pick(0,k,[]);
  return keys;
 }
-/* trả về {name} nếu duy nhất, {ambiguous:true} nếu khóa trùng, hoặc null nếu không tồn tại */
+function buildAliasMap(names){
+ const map=new Map();
+ const add=(k,n,fullKey)=>{
+  if(!k||k.includes('/'))return;
+  if(!map.has(k))map.set(k,{name:n,key:fullKey,ambiguous:false});
+  else if(map.get(k).key!==fullKey)map.set(k,{ambiguous:true});
+ };
+ for(const n of names){
+  const fullKey=nrm(n);
+  if(!fullKey||fullKey.includes('/'))continue;
+  const init=getInitials(n);
+  if(init.length>=2)add(ALIAS_INIT+init,n,fullKey);
+  for(const pk of namePartKeys(n))add(pk,n,fullKey);
+ }
+ return map;
+}
+
+/* trả về { status: 'ok'|'ambiguous'|'short'|'none', name } */
 async function joinClass(typed){
  await ysInitAuth();
  const key=nrm(typed);
- if(!key||key.includes('/'))return null;
- const found=await fbDb().collection(F_NAMES).doc(key).get();
- if(!found.exists)return null;
- const data=found.data()||{};
- /* Khóa họ tên đầy đủ luôn có độ ưu tiên cao nhất. */
- const name=typeof data.name==='string'&&data.name?data.name:
-  Array.isArray(data.matches)&&data.matches.length===1?data.matches[0]:null;
- if(!name){
-  if(Array.isArray(data.matches)&&data.matches.length>1)return {ambiguous:true};
-  return null;
+ if(!key||key.includes('/'))return {status:'none',name:null};
+ const words=key.split(' ').filter(Boolean);
+ /* nếu trình duyệt đã có danh sách lớp, ưu tiên khớp cục bộ để phản hồi tức thì */
+ if(STUDENTS.length>1){
+  const local=rosterMatchInfo(typed);
+  if(local.status==='ok'&&local.name!==CONFIG.ADMIN){
+   const memberKey=nrm(local.name);
+   await fbDb().collection(F_MEMBER).doc(uidNow()).set({key:memberKey});
+   await readRoster();
+   return {status:'ok',name:local.name};
+  }
+  if(local.status==='ambiguous'||local.status==='short')return {status:local.status,name:null};
  }
- await fbDb().collection(F_MEMBER).doc(uidNow()).set({key:nrm(name)});
- await readRoster();
- return {name};
+ const col=fbDb().collection(F_NAMES);
+ const candidates=[key];
+ if(words.length===1)candidates.push(ALIAS_INIT+key);
+ else candidates.push(partKey(words));
+ for(const k of candidates){
+  const found=await col.doc(k).get();
+  if(!found.exists)continue;
+  const data=found.data();
+  if(data.ambiguous)return {status:'ambiguous',name:null};
+  const name=data.name,memberKey=data.key||nrm(name);
+  await fbDb().collection(F_MEMBER).doc(uidNow()).set({key:memberKey});
+  await readRoster();
+  return {status:'ok',name};
+ }
+ return {status:words.length===1?'short':'none',name:null};
 }
 const redraw=()=>{if(user&&page!=='quiz'&&page!=='forum'&&page!=='profile')render();};
 
@@ -50,23 +84,13 @@ login=function(){
  const say=m=>{err.textContent=m;err.hidden=!m;};
  f.onsubmit=async e=>{
   e.preventDefault();say('');
-  /* Tên Admin chuẩn được xử lý trực tiếp bởi lớp xác thực Firebase. */
   if(isAdminName(nameBox.value))return next(e);
   try{
-   const result=await joinClass(nameBox.value);
-   if(!result){
-    say('Không tìm thấy tên phù hợp. Hãy nhập ít nhất hai thành phần tên hoặc chữ cái đầu của từng thành phần.');
-    return;
-   }
-   if(result.ambiguous){
-    say('Có nhiều người trùng cách viết này. Vui lòng nhập đầy đủ họ và tên để tiếp tục.');
-    return;
-   }
-   nameBox.value=result.name;
-   if(result.name===CONFIG.ADMIN){
-    const pwl=f.querySelector('#ysPwl');
-    if(pwl)pwl.hidden=false;
-   }
+   const res=await joinClass(nameBox.value);
+   if(res.status==='ambiguous'){say('Có nhiều người trùng tên hoặc chữ cái đầu. Hãy nhập từ 2 thành phần đến đầy đủ họ tên để vào.');return;}
+   if(res.status==='short'){say('Vui lòng nhập ít nhất 2 thành phần tên hoặc nhập chữ cái đầu (ví dụ: ntd / NTD).');return;}
+   if(res.status!=='ok'){say('Tên không có trong danh sách. Hãy nhập ít nhất 2 thành phần tên hoặc chữ cái đầu.');return;}
+   nameBox.value=res.name;
    return next(e);
   }catch(x){say('Chưa kiểm tra được danh sách lớp: '+(x.code||x.message));}
  };
@@ -75,62 +99,49 @@ login=function(){
 /* admin đăng nhập xong thì nạp danh sách */
 if(fbAuth())fbAuth().onAuthStateChanged(async u=>{
  if(u?.email!==CONFIG.ADMIN_EMAIL)return;
- try{
-  const list=await fbDb().collection(F_LIST).doc('all').get();
-  if(list.exists&&!Array.isArray(list.data().aliasKeys))await saveRoster(list.data().names||[]);
-  await readRoster();redraw();
- }catch(e){console.warn('Chưa nạp được danh sách lớp:',e.code||e.message);}
+ try{await readRoster();redraw();}catch(e){console.warn('Chưa nạp được danh sách lớp:',e.code||e.message);}
 });
 
 /* tên đã nhớ trên máy: nạp lại danh sách, không còn trong lớp thì đăng nhập lại */
 (async()=>{
  const name=user;if(!name||name===CONFIG.ADMIN)return;
  try{
-  const result=await joinClass(name);
-  if(result?.name)redraw();
+  const res=await joinClass(name);
+  if(res&&res.status==='ok')redraw();
   else if(user===name){stop();active=null;logout();}
  }catch(e){console.warn('Chưa nạp được danh sách lớp:',e.code||e.message);}
 })();
 
-/* Admin cập nhật tên và toàn bộ khóa tra cứu tương ứng. */
-async function saveRoster(names){
- const db=fbDb();
- const clean=[...new Set([CONFIG.ADMIN,...names.map(n=>String(n).trim().replace(/\s+/g,' ')).filter(Boolean)])];
- const fullKeys=new Map(),aliases=new Map();
- for(const name of clean){
-  const key=nrm(name);
-  if(!key||key.includes('/'))throw Error('Tên không được chứa dấu "/" hoặc để trống: '+name);
-  if(fullKeys.has(key))throw Error('Hai tên trùng nhau khi bỏ dấu: '+fullKeys.get(key)+' và '+name);
-  fullKeys.set(key,name);
-  for(const alias of rosterAliasKeys(name)){
-   if(!aliases.has(alias))aliases.set(alias,new Set());
-   aliases.get(alias).add(name);
-  }
- }
- const old=await db.collection(F_LIST).doc('all').get();
- const oldData=old.exists?old.data():{};
- const oldKeys=new Set([...(oldData.aliasKeys||[]),...(oldData.names||[]).map(nrm)]);
- const newKeys=new Set([...fullKeys.keys(),...aliases.keys()]);
- const writes=[];
- for(const key of oldKeys)if(!newKeys.has(key))writes.push({type:'delete',key});
- for(const key of newKeys){
-  const matches=aliases.get(key)||new Set();
-  const exactName=fullKeys.get(key)||null;
-  const all=[...new Set([...(exactName?[exactName]:[]),...matches])];
-  /* Giữ trường name tương thích dữ liệu cũ; khóa trùng có name rỗng và mảng matches để bắt buộc nhập tên đầy đủ. */
-  writes.push({type:'set',key,data:{name:exactName||(all.length===1?all[0]:''),matches:all}});
- }
- /* Firestore giới hạn 500 thao tác mỗi batch, dùng 450 để chừa khoảng an toàn. */
- for(let i=0;i<writes.length;i+=450){
+/* chia nhỏ batch Firestore tối đa 450 thao tác mỗi lượt */
+async function commitChunks(db,ops){
+ for(let i=0;i<ops.length;i+=450){
   const batch=db.batch();
-  for(const w of writes.slice(i,i+450)){
-   const ref=db.collection(F_NAMES).doc(w.key);
-   if(w.type==='delete')batch.delete(ref);else batch.set(ref,w.data);
-  }
+  ops.slice(i,i+450).forEach(fn=>fn(batch));
   await batch.commit();
  }
- await db.collection(F_LIST).doc('all').set({names:clean,aliasKeys:[...newKeys]});
- setRoster(clean);
+}
+
+/* admin sửa danh sách ngay trên web, trang Hồ sơ */
+async function saveRoster(names){
+ const db=fbDb(),keys=new Map();
+ for(const n of names){
+  const k=nrm(n);
+  if(k.includes('/'))throw Error('Tên không được chứa dấu "/": '+n);
+  if(keys.has(k))throw Error('Hai tên trùng nhau khi bỏ dấu: '+keys.get(k)+' và '+n);
+  keys.set(k,n);
+ }
+ const old=await db.collection(F_LIST).doc('all').get();
+ const oldNames=old.exists?old.data().names:[];
+ const oldAliases=buildAliasMap(oldNames);
+ const newAliases=buildAliasMap(names);
+ const ops=[];
+ oldNames.filter(n=>!keys.has(nrm(n))).forEach(n=>ops.push(b=>b.delete(db.collection(F_NAMES).doc(nrm(n)))));
+ oldAliases.forEach((_,k)=>{if(!newAliases.has(k)&&!keys.has(k))ops.push(b=>b.delete(db.collection(F_NAMES).doc(k)));});
+ keys.forEach((n,k)=>ops.push(b=>b.set(db.collection(F_NAMES).doc(k),{name:n,key:k})));
+ newAliases.forEach((v,k)=>{if(!keys.has(k))ops.push(b=>b.set(db.collection(F_NAMES).doc(k),v));});
+ ops.push(b=>b.set(db.collection(F_LIST).doc('all'),{names}));
+ await commitChunks(db,ops);
+ setRoster(names);
 }
 function rosterCard(box){
  box.insertAdjacentHTML('beforeend','<form class="card section"><h3>Danh sách lớp</h3><label>Mỗi dòng một họ tên<textarea rows="12" required></textarea></label><button class="primary">Lưu danh sách</button><p></p></form>');
@@ -141,7 +152,7 @@ function rosterCard(box){
  f.onsubmit=async e=>{e.preventDefault();
   const names=[...new Set(area.value.split('\n').map(s=>s.trim().replace(/\s+/g,' ')).filter(Boolean))];
   try{if(!isRealAdmin())throw Error('Cần đăng nhập admin bằng mật khẩu.');
-   await saveRoster(names);note.textContent='Đã lưu '+new Set([CONFIG.ADMIN,...names]).size+' tên và cập nhật khóa viết tắt. Người dùng có thể đăng nhập bằng 2 thành phần tên hoặc chữ cái đầu.';
+   await saveRoster(names);note.textContent='Đã lưu '+names.length+' tên (kèm chỉ mục viết tắt & 2 thành phần). Tải lại trang để các mục khác cập nhật.';
   }catch(x){note.textContent='Không lưu được: '+(x.code||x.message);}
  };
 }

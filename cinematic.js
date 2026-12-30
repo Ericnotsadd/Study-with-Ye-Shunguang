@@ -7,6 +7,7 @@ const allowed=()=>document.documentElement.classList.contains('fx')&&!matchMedia
 const EXIT_MS=900,CINEMA_EXIT_MS=2200;
 const exitOverlay=el=>{
  if(!el||!el.isConnected||el.classList.contains('cine-exit'))return;
+ clearTimeout(el._exitTimer);
  el.classList.add('cine-exit');
  const cinema=el.classList.contains('cine-cinema'),ms=cinema?CINEMA_EXIT_MS:EXIT_MS;
  if(cinema)fadeLoginSound(ms);
@@ -14,9 +15,10 @@ const exitOverlay=el=>{
  [['.cine-half.top',-100],['.cine-half.bottom',100]].forEach(([part,to])=>el.querySelector(part)?.animate([{transform:'translateY(0)'},{transform:'translateY('+to+'%)'}],{duration:ms,easing:'cubic-bezier(.65,0,.35,1)',fill:'forwards'}));
  el.animate([{opacity:1},{opacity:1,offset:el.querySelector('.cine-half')?.55:0},{opacity:0}],{duration:ms,easing:'ease-in-out',fill:'forwards'}).onfinish=()=>el.remove();
 };
-const close=(immediate=false)=>{
- document.querySelectorAll('.cine').forEach(el=>{
+const close=(immediate=false,selector='.cine')=>{
+ document.querySelectorAll(selector).forEach(el=>{
   if(!immediate){exitOverlay(el);return;}
+  clearTimeout(el._exitTimer);
   if(el.classList.contains('cine-cinema'))endLoginSound();
   el.remove();
  });
@@ -54,7 +56,7 @@ function mount(cls,html,life){
  close(true);
  const el=document.createElement('div');el.className='cine '+cls;el.innerHTML=html;document.body.append(el);
  const ms=cls.startsWith('cine-cinema')?CINEMA_EXIT_MS:EXIT_MS;
- setTimeout(()=>exitOverlay(el),Math.max(500,life-ms));
+ el._exitTimer=setTimeout(()=>exitOverlay(el),Math.max(500,life-ms));
  return el;
 }
 
@@ -117,7 +119,7 @@ finish=function(){
 };
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
 /* rời trang giữa chừng thì gỡ ngay, không che cảnh báo giám sát */
-document.addEventListener('visibilitychange',()=>{if(document.hidden)close(true);});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)close(true,'.cine-epic,.cine-score');});
 
 /* đăng nhập thành công: 2 kịch bản hoàn toàn riêng cho Admin (Tông chủ) và Thí sinh (Môn đồ) */
 /* Đồng bộ chính xác theo file dang-nhap.mp3 mới (16.039s):
@@ -180,9 +182,11 @@ function cinemaLogin(name,admin){
 
  let W=0,H=0,R=0,door=null;
  const resize=()=>{
-  W=el.clientWidth;H=el.clientHeight;R=Math.min(W*.35,H*.27,235);
-  const ratio=Math.min(devicePixelRatio||1,1.5);canvas.width=W*ratio;canvas.height=H*ratio;x.setTransform(ratio,0,0,ratio,0,0);
-  door=sprite(Math.ceil(W/2),H,(d,w,h)=>{
+  const nw=el.clientWidth,nh=el.clientHeight;
+  if(nw<2||nh<2)return;
+  W=nw;H=nh;R=Math.min(W*.35,H*.27,235);
+  const ratio=Math.min(devicePixelRatio||1,1.5);canvas.width=Math.ceil(W*ratio);canvas.height=Math.ceil(H*ratio);x.setTransform(ratio,0,0,ratio,0,0);
+  door=sprite(Math.max(1,Math.ceil(W/2)),Math.max(1,Math.ceil(H)),(d,w,h)=>{
    const g=d.createLinearGradient(0,0,w,h);g.addColorStop(0,C.hill[0]);g.addColorStop(1,C.hill[2]);d.fillStyle=g;d.fillRect(0,0,w,h);
    if(admin){
     /* cửa cung điện sơn son thiếp vàng */
@@ -308,6 +312,7 @@ function cinemaLogin(name,admin){
  }
 
  function gate(t){
+  if(!door||W<2||H<2)return;
   const crack=easeOut(span(t,PRE_HIT,DROP))*.045;
   const open=crack+easeInOut(span(t,DROP+.04,DROP+1.65))*(1-crack);
   if(open>=1)return;
@@ -419,33 +424,49 @@ function cinemaLogin(name,admin){
  }
 
  const start=performance.now();
+ let rafId=0;
+ const onVis=()=>{
+  if(!el.isConnected){document.removeEventListener('visibilitychange',onVis);return;}
+  if(!document.hidden){
+   resize();
+   if(!rafId)rafId=requestAnimationFrame(frame);
+  }
+ };
+ document.addEventListener('visibilitychange',onVis);
  function frame(now){
-  if(!el.isConnected){removeEventListener('resize',resize);return;}
-  const t=Math.max(0,(now-start)/1000),cx=W/2,cy=H/2;
-  const s1=t-PRE_HIT,s2=t-DROP,s3=t-SWELL;
-  const shake=Math.max(
-   s1>0&&s1<.45?(admin?10:5)*Math.pow(1-s1/.45,2):0,
-   s2>0&&s2<.85?(admin?16:8)*Math.pow(1-s2/.85,2):0,
-   s3>0&&s3<.5?(admin?9:4)*Math.pow(1-s3/.5,2):0
-  );
-  const zoom=1+.05*span(t,0,DROP)+.07*span(t,DROP+1.5,LOGIN_LENGTH/1000);
-  x.clearRect(0,0,W,H);x.save();
-  x.translate(cx+shake*Math.sin(t*72),cy+shake*Math.cos(t*58));x.scale(zoom,zoom);x.translate(-cx,-cy);
-  scenery(t);gate(t);gathering(t,cx,cy);strikes(t,cx,cy);festival(t,cx,cy);
-  x.restore();
-  lanterns(t);
+  rafId=0;
+  if(!el.isConnected){removeEventListener('resize',resize);document.removeEventListener('visibilitychange',onVis);return;}
+  if(W<2||H<2)resize();
+  const wallT=Math.max(0,(now-start)/1000);
+  const t=(soundLive&&loginSound&&!loginSound.paused&&!loginSound.ended&&Number.isFinite(loginSound.currentTime))?loginSound.currentTime:wallT;
+  if(W>=2&&H>=2){
+   try{
+    const cx=W/2,cy=H/2;
+    const s1=t-PRE_HIT,s2=t-DROP,s3=t-SWELL;
+    const shake=Math.max(
+     s1>0&&s1<.45?(admin?10:5)*Math.pow(1-s1/.45,2):0,
+     s2>0&&s2<.85?(admin?16:8)*Math.pow(1-s2/.85,2):0,
+     s3>0&&s3<.5?(admin?9:4)*Math.pow(1-s3/.5,2):0
+    );
+    const zoom=1+.05*span(t,0,DROP)+.07*span(t,DROP+1.5,LOGIN_LENGTH/1000);
+    x.clearRect(0,0,W,H);x.save();
+    x.translate(cx+shake*Math.sin(t*72),cy+shake*Math.cos(t*58));x.scale(zoom,zoom);x.translate(-cx,-cy);
+    scenery(t);gate(t);gathering(t,cx,cy);strikes(t,cx,cy);festival(t,cx,cy);
+    x.restore();
+    lanterns(t);
 
-  const flash1=t<PRE_HIT?span(t,PRE_HIT-.04,PRE_HIT)*.55:(1-span(t,PRE_HIT,PRE_HIT+.35))*.55;
-  const flash2=t<DROP?span(t,DROP-.05,DROP)*.92:(1-span(t,DROP,DROP+.55))*.92;
-  const flash3=t<SWELL?0:(1-span(t,SWELL,SWELL+.45))*.42;
-  const flash=Math.max(flash1,flash2,flash3);
-  if(flash>0){x.globalAlpha=Math.min(.95,flash);x.fillStyle=C.light;x.fillRect(0,0,W,H);x.globalAlpha=1;}
-
+    const flash1=t<PRE_HIT?span(t,PRE_HIT-.04,PRE_HIT)*.55:(1-span(t,PRE_HIT,PRE_HIT+.35))*.55;
+    const flash2=t<DROP?span(t,DROP-.05,DROP)*.92:(1-span(t,DROP,DROP+.55))*.92;
+    const flash3=t<SWELL?0:(1-span(t,SWELL,SWELL+.45))*.42;
+    const flash=Math.max(flash1,flash2,flash3);
+    if(flash>0){x.globalAlpha=Math.min(.95,flash);x.fillStyle=C.light;x.fillRect(0,0,W,H);x.globalAlpha=1;}
+   }catch(err){console.warn('Cinema frame skipped:',err);}
+  }
   words(t);
   load.style.width=span(t,0,LOGIN_LENGTH/1000)*100+'%';
-  requestAnimationFrame(frame);
+  if(!document.hidden&&el.isConnected)rafId=requestAnimationFrame(frame);
  }
- requestAnimationFrame(frame);
+ rafId=requestAnimationFrame(frame);
 }
 
 window.ysgLoginCelebrate=(name,admin)=>{

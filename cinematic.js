@@ -53,7 +53,9 @@ function mount(cls,html,life){
  close(true);
  const el=document.createElement('div');el.className='cine '+cls;el.innerHTML=html;document.body.append(el);
  const ms=cls.startsWith('cine-cinema')?CINEMA_EXIT_MS:EXIT_MS;
- setTimeout(()=>exitOverlay(el),Math.max(500,life-ms));
+ el.__exitRemaining=Math.max(500,life-ms);
+ el.__exitDeadline=Date.now()+el.__exitRemaining;
+ el.__exitTimer=setTimeout(()=>exitOverlay(el),el.__exitRemaining);
  return el;
 }
 
@@ -120,8 +122,20 @@ finish=function(){
  if(Number(score)>=SHOW_FROM&&allowed()){setTimeout(()=>{scoreReveal(score);window.sfxJade?.();},300);}
 };
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
-/* Chuyển tab không gỡ/tái tạo cảnh; anim.js giữ timeline animation và
-   tiếp tục từ đúng vị trí khi người dùng quay lại. */
+/* Dừng deadline kết cảnh trong lúc tab ẩn, rồi tiếp tục phần còn lại khi quay lại.
+   Không gỡ lớp phủ hay tạo lại cảnh nên animation không bị cắt. */
+document.addEventListener('visibilitychange',()=>{
+ document.querySelectorAll('.cine').forEach(el=>{
+  if(!el.__exitTimer||el.classList.contains('cine-exit'))return;
+  if(document.hidden){
+   clearTimeout(el.__exitTimer);el.__exitTimer=0;
+   el.__exitRemaining=Math.max(0,el.__exitDeadline-Date.now());
+  }else if(!el.__exitTimer){
+   el.__exitDeadline=Date.now()+el.__exitRemaining;
+   el.__exitTimer=setTimeout(()=>{el.__exitTimer=0;exitOverlay(el);},el.__exitRemaining);
+  }
+ });
+});
 
 /* đăng nhập thành công: vào, giữ, tan. Admin và thí sinh có hình và tiếng khác nhau */
 /* Đăng nhập: cảnh Canvas 2D canh theo dang-nhap.mp3, hình bám theo đồng hồ của nhạc.

@@ -5,7 +5,7 @@
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const enabled=()=>document.documentElement.classList.contains('fx')&&!reduced();
 const volume=()=>Math.max(0,Math.min(1,(window.soundLevel?.('sfx')??55)/100));
-let scene=null, sceneTimer=0, audioCtx=null, master=null, hushTimer=0;
+let scene=null, sceneTimer=0, sceneDeadline=0, sceneRemaining=0, audioCtx=null, master=null, hushTimer=0;
 const ADMIN_MS=9200, GUEST_MS=4700, EXAM_MS=4600, PRACTICE_MS=2900;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function audio(){
@@ -32,7 +32,7 @@ function loginSound(admin){
 }
 function examSound(){if(!audio())return;[0,.42,.78].forEach((t,i)=>boom(t,.24+i*.06,.55));sweep(.9,.75,.28,8000,80);boom(1.05,.78,2);brass(1.12,1.65,.1);bell(587,1.35,.08,1.2);}
 function practiceSound(){if(!audio())return;sweep(0,.48,.15,500,7200);boom(.2,.22,.65);bell(880,.85,.075,1.2);bell(1175,1.1,.06,1.1);}
-function clearScene(){clearTimeout(sceneTimer);if(scene){scene.remove();scene=null;}clearTimeout(hushTimer);window.hushMusic?.(false);}
+function clearScene(){clearTimeout(sceneTimer);sceneTimer=0;sceneRemaining=0;sceneDeadline=0;if(scene){scene.remove();scene=null;}clearTimeout(hushTimer);window.hushMusic?.(false);}
 function makeScene(kind,{name='',admin=false,title=''}={}){
  clearScene();const el=document.createElement('section');el.className='grand-scene grand-'+kind+(kind==='login'&&admin?' admin':'');el.setAttribute('aria-hidden','true');
  const count=kind==='login'?(admin?84:38):kind==='exam'?52:26;
@@ -42,6 +42,7 @@ function makeScene(kind,{name='',admin=false,title=''}={}){
  el.innerHTML=`<div class="gc-vignette"></div><div class="gc-mountain gc-m1"></div><div class="gc-mountain gc-m2"></div><div class="gc-mountain gc-m3"></div><div class="gc-sun"></div><div class="gc-gate"><i></i><i></i></div><div class="gc-sigil"><b></b><i></i><i></i><i></i><i></i></div><div class="gc-particles">${sparks}</div><div class="gc-shock gc-shock-a"></div><div class="gc-shock gc-shock-b"></div><div class="gc-blade"></div><div class="gc-title"><small>${label}</small><strong>${headline}</strong><em>${kind==='login'?(admin?'VÂN QUY SƠN · KHAI ẤN NGỰ LỆNH':'SƠN MÔN ĐÃ MỞ · MỜI NHẬP HỌC'):kind==='exam'?'Đề thi đã mở · Tâm trí quy nhất':'Sẵn sàng bước vào thử thách'}</em><b>${kind==='login'?(admin?'御':'入'):'✦'}</b></div><div class="gc-bottomline"></div><button class="gc-skip" type="button">Bỏ qua hiệu ứng</button>`;
  document.body.append(el);scene=el;el.querySelector('.gc-skip').onclick=e=>{e.stopPropagation();clearScene();};
  const duration=kind==='login'?(admin?ADMIN_MS:GUEST_MS):kind==='exam'?EXAM_MS:PRACTICE_MS;
+ sceneRemaining=duration;sceneDeadline=Date.now()+duration;
  sceneTimer=setTimeout(clearScene,duration);return duration;
 }
 function celebrate(name,admin){if(!enabled())return;const ms=makeScene('login',{name,admin});loginSound(admin);window.hushMusic?.(true,ms);}
@@ -53,5 +54,15 @@ const oldStart=window.start;if(typeof oldStart==='function'){window.start=async 
 const oldStop=window.stop;if(typeof oldStop==='function')window.stop=function(){clearScene();return oldStop();};
 const oldFinish=window.finish;if(typeof oldFinish==='function')window.finish=function(){clearScene();return oldFinish();};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&scene)clearScene();});
+document.addEventListener('visibilitychange',()=>{
+ if(!scene)return;
+ if(document.hidden){
+  clearTimeout(sceneTimer);sceneTimer=0;
+  sceneRemaining=Math.max(0,sceneDeadline-Date.now());
+ }else if(!sceneTimer){
+  sceneDeadline=Date.now()+sceneRemaining;
+  sceneTimer=setTimeout(clearScene,sceneRemaining);
+ }
+});
 window.grandCinemaPreview=(kind='admin')=>{if(!enabled())return;const admin=kind==='admin';makeScene(kind==='exam'?'exam':kind==='practice'?'practice':'login',{name:admin?'Nguyễn Tuấn Dũng':'Môn đồ',admin,title:'Khảo thí Yunkui Summit'});if(kind==='admin'||kind==='guest')loginSound(admin);else if(kind==='exam')examSound();else practiceSound();};
 })();

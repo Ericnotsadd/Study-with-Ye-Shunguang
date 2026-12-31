@@ -37,7 +37,7 @@
 }
 
 /* khung ảnh: vẽ bên ngoài avatar nên không làm xô lệch bố cục */
-.avaf{position:relative;display:inline-grid;flex:none;vertical-align:middle;border-radius:50%}
+.avaf{position:relative;display:inline-grid;flex:none;width:max-content;height:max-content;vertical-align:middle;border-radius:50%}
 .avaf>.ava{margin:0}
 .avaf::before{content:"";position:absolute;inset:-12%;border-radius:50%;pointer-events:none;z-index:1;
  -webkit-mask:radial-gradient(closest-side,transparent 82%,#000 84%,#000 98%,transparent 100%);mask:radial-gradient(closest-side,transparent 82%,#000 84%,#000 98%,transparent 100%)}

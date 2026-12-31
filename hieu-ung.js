@@ -16,6 +16,11 @@ let spoken=0;
 const say=(line,from)=>'<span>'+line.split(' ').map(word=>'<em style="animation-delay:'+(from+spoken++*.45).toFixed(2)+'s">'+word+'</em>').join(' ')+'</span>';
 const words=say('Ta tin vào ngươi....',2.4);
 pearl.innerHTML='<div class="yk-orb"><i></i><img src="assets/ngoc.png" alt=""><b></b></div><u></u><u></u><u></u><u></u><u></u><p>'+words+say('Tông môn cần ngươi...',3.4)+'</p>';
+/* ảnh ngọc không tải được (thiếu file, sai tên, bị chặn) thì vẽ quả cầu bằng CSS để cảnh vẫn chạy đủ */
+const orbImg=pearl.querySelector('img'),orbBox=pearl.querySelector('.yk-orb');
+const noImage=()=>orbBox.classList.add('noimg');
+orbImg.addEventListener('error',noImage);
+if(orbImg.complete&&!orbImg.naturalWidth)noImage();
 document.body.append(pearl);
 const motes=Array.from({length:90},()=>({x:Math.random(),y:Math.random(),s:1+Math.random()*2.5,v:.3+Math.random()}));
 let p=0,rushing=false,last=0;
@@ -45,23 +50,6 @@ setInterval(()=>{
  setRate(fx()?1+p*p*3:1);
  if(!rushing){rushing=true;last=performance.now();requestAnimationFrame(rush);}
 },500);
-
-/* Cài đặt: xem thử cảnh ngọc hiện ra mà không phải chờ gần hết giờ */
-let previewTimer=null;
-function previewPearl(){
- clearTimeout(previewTimer);
- pearl.style.setProperty('--p','.85');pearl.style.setProperty('--spin','2.5s');
- /* ẩn rồi hiện lại để hiệu ứng chạy từ đầu */
- pearl.hidden=true;void pearl.offsetWidth;pearl.hidden=false;
- previewTimer=setTimeout(()=>{if(page!=='quiz')pearl.hidden=true;},11000);
-}
-const pearlProfile=profilePage;
-profilePage=function(box){
- pearlProfile(box);
- const card=box.querySelector('.settings');if(!card)return;
- const b=document.createElement('button');b.type='button';b.className='yk-try';b.textContent='🔮 Xem thử quả cầu thời gian';b.onclick=previewPearl;
- card.querySelector('[data-sound]').before(b);
-};
 
 /* ---------- chuột: vệt mực loang soi nước, bấm nở hoa đào trắng ---------- */
 const [ink,x]=layer('yk-ink');

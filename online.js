@@ -111,11 +111,16 @@ login = function () {
   };
 };
 
-/* Đăng xuất: tài khoản quản trị được đăng xuất; tài khoản ẩn danh của thiết bị được giữ lại */
+/* Đăng xuất: tài khoản quản trị được đăng xuất; tài khoản ẩn danh của thiết bị được giữ lại (lịch sử gắn với nó)
+   nhưng phiên mật khẩu và tư cách thành viên của máy này bị xóa */
 logout = function () {
   try { localStorage.removeItem('sg-name'); } catch (e) {}
   user = ''; page = 'login';
   const auth = fbAuth();
+  if (auth && auth.currentUser && auth.currentUser.isAnonymous) {
+    ['ye_shunguang_sessions', 'ye_shunguang_members'].forEach(c => fbDb().collection(c).doc(uidNow()).delete()
+      .catch(e => console.warn('Không xóa được phiên đăng nhập:', e.code || e.message)));
+  }
   if (auth && auth.currentUser && !auth.currentUser.isAnonymous) auth.signOut().catch(() => {}).finally(() => render());
   else render();
 };
@@ -134,6 +139,9 @@ render = function () { _render0(); document.body.classList.toggle('sg-admin', YS
 /* Đọc dữ liệu: học viên chỉ lấy bài của thiết bị mình; quản trị lấy tất cả */
 const withTimeout = (p, ms, msg) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(Error(msg)), ms))]);
 
+/* bản ghi do máy khách gửi lên nên có thể sai kiểu: bỏ qua để một bản ghi hỏng không làm sập cả trang */
+const validRow = r => typeof r.name === 'string' && !!r.name && typeof r.title === 'string' && r.score >= 0 && r.score <= 10;
+
 async function fetchRows(all) {
   if (typeof firebase === 'undefined') throw Error('Không tải được thư viện Firebase. Trình duyệt hoặc tiện ích có thể đang chặn gstatic.com.');
   await ysInitAuth();
@@ -146,7 +154,7 @@ async function fetchRows(all) {
   if (!all || !YS_ADMIN) q = q.where('uid', '==', uidNow());
   try {
     const snap = await withTimeout(q.get(), 15000, 'Hết thời gian chờ Firestore. Có thể trình duyệt hoặc tiện ích đang chặn firestore.googleapis.com. Tắt chặn cho trang này rồi tải lại.');
-    return snap.docs.map(d => d.data());
+    return snap.docs.map(d => d.data()).filter(validRow);
   } catch (e) {
     if (e.code === 'permission-denied') throw Error('Firestore từ chối đọc dữ liệu. Vào Firestore → Rules, dán quy tắc mới và bấm Publish.');
     throw e;
@@ -221,10 +229,10 @@ function recordHtml(name, score, subject, sub) {
 }
 const allRecords = rows => rows.slice().reverse().map(r => recordHtml(r.name, r.score, r.subject, esc(r.title) + ' · ' + esc(r.mode) + ' · ' + esc(fmtDate(r.date)))).join('') || '<div class="card">Chưa có kết quả.</div>';
 function byExamHtml(rows) {
-  const byExam = {};
+  const byExam = Object.create(null);
   rows.forEach(r => { (byExam[r.title] = byExam[r.title] || []).push(r); });
   return Object.keys(byExam).sort((a, b) => a.localeCompare(b, 'vi')).map(title => {
-    const list = byExam[title], people = {};
+    const list = byExam[title], people = Object.create(null);
     list.forEach(r => {
       const p = people[r.name] = people[r.name] || { n: 0, best: -1, last: '' };
       p.n++;
@@ -260,7 +268,7 @@ async function studentsPanel() {
 function drawStudents() {
   const el = document.querySelector('#online-results');
   if (!el) return;
-  const by = {};
+  const by = Object.create(null);
   ysRows.forEach(r => { (by[r.name] = by[r.name] || []).push(r); });
   ysNames = Object.keys(by).sort((a, b) => a.localeCompare(b, 'vi'));
   if (!ysNames.length) { el.innerHTML = '<div class="card">Chưa có học viên nào làm bài.</div>'; return; }

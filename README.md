@@ -23,7 +23,7 @@ Nếu trang báo "Không đăng nhập được Firebase" thì chưa bật Anony
 1. **Authentication → Sign-in method:** bật **Anonymous** và **Email/Password**.
 2. **Authentication → Users:** tạo tài khoản quản trị với email `nguyendung3263@gmail.com` và mật khẩu riêng. Mật khẩu này chỉ dùng để đăng nhập tên "Nguyễn Tuấn Dũng" trên web.
 3. **Firestore Database:** tạo database (nếu chưa có).
-4. **Firestore → Rules:** xóa quy tắc cũ, dán đoạn dưới đây rồi bấm **Publish**.
+4. **Firestore → Rules:** đoạn dưới đây chỉ là quy tắc cho bộ sưu tập kết quả. Nếu dự án đã có Rules, chỉ thay khối `ye_shunguang_results`, **đừng** xóa các khối khác (diễn đàn, hồ sơ, mật khẩu... sẽ ngừng chạy).
 
 ```
 rules_version = '2';
@@ -33,7 +33,13 @@ service cloud.firestore {
       allow create: if request.auth != null
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.keys().hasOnly(['id','uid','name','title','subject','mode','score','date'])
-        && request.resource.data.score is number;
+        && request.resource.data.name is string && request.resource.data.name.size() <= 40
+        && request.resource.data.title is string && request.resource.data.title.size() <= 200
+        && request.resource.data.subject is string && request.resource.data.subject.size() <= 60
+        && request.resource.data.date is string && request.resource.data.date.size() <= 40
+        && request.resource.data.mode in ['Thi thật', 'Luyện tập']
+        && request.resource.data.score is number
+        && request.resource.data.score >= 0 && request.resource.data.score <= 10;
       allow read: if request.auth != null;
       allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
       allow update: if false;

@@ -20,7 +20,7 @@ function statsOf(name){
  const rows=cache.rows.filter(r=>r.name===name).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
  const at=cache.ranks.findIndex(r=>r.name===name),rank=cache.ranks[at]||{};
  const joined=[rank.joined,...rows.map(r=>r.date)].filter(Boolean).sort()[0];
- const subjects={};
+ const subjects=Object.create(null);
  rows.forEach(r=>{(subjects[r.subject||'Khác']||=[]).push(+r.score||0);});
  /* điểm thang 10 của một bài chính là phần đúng của bài đó */
  const percent=list=>list.length?Math.round(list.reduce((s,v)=>s+v,0)/list.length*10):null;

@@ -52,7 +52,7 @@ function quePage(main){
 
 /* ---------- núi xếp hạng ---------- */
 const MOUNTAIN='<svg viewBox="0 0 800 560" class="yk-mount" role="img" aria-label="Vị trí các bạn trên đường lên núi"><path d="M0 560 190 250 270 320 440 40 560 250 640 190 800 560Z" fill="#6f8d8a"/><path d="M440 40 370 155 410 140 440 175 470 135 510 165Z" fill="#fff"/><path d="M0 560 130 430 260 500 420 380 590 480 700 420 800 560Z" fill="#3f625c"/><path class="way" d="M90 535 C300 520 520 500 540 440 S250 400 280 340 S520 300 500 240 S370 190 420 140 S450 80 440 48" fill="none" stroke="#f6e3b4" stroke-width="7" stroke-linecap="round" stroke-dasharray="2 14"/><text x="456" y="40" font-size="26">⛩️</text><g class="people"></g></svg>';
-const rankList=async()=>(await (await col(F_RANK)).get()).docs.map(d=>d.data()).sort((a,b)=>b.a-a.a);
+const rankList=async()=>(await (await col(F_RANK)).get()).docs.map(d=>d.data()).filter(r=>typeof r.name==='string'&&r.name).sort((a,b)=>b.a-a.a);
 /* list đã xếp từ cao xuống thấp; focus là người được tô đỏ */
 function drawMountain(box,list,focus){
  const top=Math.max(1,...list.map(r=>r.a));

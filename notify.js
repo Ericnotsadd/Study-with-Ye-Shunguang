@@ -58,7 +58,15 @@ async function watchBell(){
  try{const d=await db();if(who!==bellUser)return;
   const read=s=>s.docs.map(x=>x.data()),warn=e=>console.warn('Chuông:',e.code||e.message);
   bellStops.push(d.collection(F_NEWS).orderBy('date','desc').limit(10).onSnapshot(s=>{bellNews=read(s);drawBell();},warn));
-  bellStops.push(d.collection(F_MENTION).where('date','>=',new Date(Date.now()-7*864e5).toISOString()).orderBy('date','desc').limit(150).onSnapshot(s=>{bellTags=read(s).filter(m=>m.to===who||m.to==='*');drawBell();},warn));
+  /* chỉ hỏi những lượt gửi cho mình hoặc cả lớp. Truy vấn này cần một chỉ mục ghép (to, date);
+     chưa tạo chỉ mục thì tạm dùng truy vấn cũ để chuông vẫn chạy */
+  const since=new Date(Date.now()-7*864e5).toISOString();
+  const listen=(query,fail)=>bellStops.push(query.where('date','>=',since).orderBy('date','desc').limit(150).onSnapshot(s=>{bellTags=read(s).filter(m=>m.to===who||m.to==='*');drawBell();},fail));
+  listen(d.collection(F_MENTION).where('to','in',[who,'*']),e=>{
+   if(e.code!=='failed-precondition'||who!==bellUser){warn(e);return;}
+   console.warn('Chuông: nên tạo chỉ mục này:',e.message);
+   listen(d.collection(F_MENTION),warn);
+  });
  }catch(e){bellUser='';}
 }
 const bellRender=render;

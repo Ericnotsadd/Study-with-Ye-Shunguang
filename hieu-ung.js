@@ -46,6 +46,23 @@ setInterval(()=>{
  if(!rushing){rushing=true;last=performance.now();requestAnimationFrame(rush);}
 },500);
 
+/* Cài đặt: xem thử cảnh ngọc hiện ra mà không phải chờ gần hết giờ */
+let previewTimer=null;
+function previewPearl(){
+ clearTimeout(previewTimer);
+ pearl.style.setProperty('--p','.85');pearl.style.setProperty('--spin','2.5s');
+ /* ẩn rồi hiện lại để hiệu ứng chạy từ đầu */
+ pearl.hidden=true;void pearl.offsetWidth;pearl.hidden=false;
+ previewTimer=setTimeout(()=>{if(page!=='quiz')pearl.hidden=true;},11000);
+}
+const pearlProfile=profilePage;
+profilePage=function(box){
+ pearlProfile(box);
+ const card=box.querySelector('.settings');if(!card)return;
+ const b=document.createElement('button');b.type='button';b.className='yk-try';b.textContent='🔮 Xem thử quả cầu thời gian';b.onclick=previewPearl;
+ card.querySelector('[data-sound]').before(b);
+};
+
 /* ---------- chuột: vệt mực loang soi nước, bấm nở hoa đào trắng ---------- */
 const [ink,x]=layer('yk-ink');
 let drops=[],blooms=[],running=false;

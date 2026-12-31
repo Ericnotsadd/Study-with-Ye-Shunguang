@@ -45,8 +45,8 @@ setInterval(()=>{
  const on=page==='quiz'&&active&&active.end;
  if(!on){if(rushing){rushing=false;pearl.hidden=true;sx.clearRect(0,0,sky.width,sky.height);setRate(1);}return;}
  p=Math.max(0,Math.min(1,1-(active.end-Date.now())/(active.exam.minutes*60000)));
- /* ngọc chỉ hiện khi sắp hết giờ: còn 5 phút, đề ngắn thì còn một phần ba thời gian */
- pearl.hidden=active.end-Date.now()>Math.min(300000,active.exam.minutes*20000);pearl.style.setProperty('--p',p.toFixed(3));pearl.style.setProperty('--spin',(8-7*p).toFixed(2)+'s');
+ /* ngọc hiện từ đầu bài thi; chờ cảnh niêm phong đề tan hẳn để không diễn khuất phía sau */
+ pearl.hidden=!!document.querySelector('.cine');pearl.style.setProperty('--p',p.toFixed(3));pearl.style.setProperty('--spin',(8-7*p).toFixed(2)+'s');
  setRate(fx()?1+p*p*3:1);
  if(!rushing){rushing=true;last=performance.now();requestAnimationFrame(rush);}
 },500);

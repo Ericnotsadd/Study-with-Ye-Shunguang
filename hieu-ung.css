@@ -48,3 +48,8 @@
 .yk-now-sky>div{display:flex;flex-direction:column;align-items:flex-start;gap:3px}
 .yk-now-sky strong{font-size:20px}
 .yk-now-place{padding:3px 10px;border-radius:14px;font-size:12px}
+
+/* lời nhắn tự ẩn sau đoạn mở đầu để không che đề suốt giờ thi */
+#yk-pearl p{animation:yk-hush 1s ease 12s forwards}
+.fx #yk-pearl p{animation:yk-say .6s ease 2.2s both,yk-hush 1s ease 12s forwards}
+@keyframes yk-hush{to{opacity:0;visibility:hidden}}

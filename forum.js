@@ -10,7 +10,18 @@ async function trimPosts(){
 const F_PROFILE='ye_shunguang_profiles',F_POST='ye_shunguang_posts',F_CHAT='ye_shunguang_chats';
 let avatars={},forumTab='posts',chatWith='',unsub=null;
 const safeImg=u=>typeof u==='string'&&u.startsWith('data:image/')?esc(u):'';
-const avatar=n=>safeImg(avatars[n])?'<img class="ava" src="'+safeImg(avatars[n])+'" alt="">':'<span class="ava">'+esc(n.split(' ').pop()[0]||'?')+'</span>';
+const face=n=>safeImg(avatars[n])?'<img class="ava" src="'+safeImg(avatars[n])+'" alt="">':'<span class="ava">'+esc(n.split(' ').pop()[0]||'?')+'</span>';
+/* khung ảnh và huy hiệu trưng bày của từng người, chọn trong Cài đặt → Hồ sơ */
+let looks={};
+const FRAMES=[['','Không khung'],['gold','Kim hoàn'],['jade','Ngọc bích'],['sakura','Hoa đào'],['fire','Liệt hỏa'],['ice','Băng tinh'],['stars','Tinh tú'],['tongsu','Tông Sư']];
+function framed(n,look){
+ const img=safeImg(look?.frameImg),id=look?.frame;
+ if(id==='own'&&img)return '<span class="avaf">'+face(n)+'<img class="avaf-own" src="'+img+'" alt=""></span>';
+ /* khung Tông Sư chỉ dành cho admin */
+ if(!id||!FRAMES.some(f=>f[0]===id)||(id==='tongsu'&&n!==CONFIG.ADMIN))return face(n);
+ return '<span class="avaf fr-'+id+'">'+face(n)+'</span>';
+}
+const avatar=n=>framed(n,looks[n]);
 const isRealAdmin=()=>firebase.auth().currentUser?.email===CONFIG.ADMIN_EMAIL;
 const roomId=()=>chatWith?[user,chatWith].sort().join('__'):'all';
 
@@ -31,7 +42,7 @@ function shrink(file,size,max){
  });
 }
 async function db(){await ysInitAuth();const d=fbDb();if(!d||!uidNow())throw Error('Chưa kết nối được Firebase.');return d;}
-async function loadAvatars(){const s=await (await db()).collection(F_PROFILE).get();avatars={};s.forEach(d=>avatars[d.id]=d.data().avatar);}
+async function loadAvatars(){const s=await (await db()).collection(F_PROFILE).get();avatars={};looks={};s.forEach(d=>{const p=d.data();avatars[d.id]=p.avatar;looks[d.id]={frame:p.frame,frameImg:p.frameImg,show:p.show};});}
 const fail=(el,e)=>{if(el)el.innerHTML='<p class="error">Không thực hiện được: '+esc(e.code||e.message)+'</p>';};
 
 function profilePage(box){
@@ -40,7 +51,7 @@ function profilePage(box){
  box.querySelector('input').onchange=async e=>{
   const f=e.target.files[0];if(!f)return;
   try{msg.textContent='Đang lưu…';const a=await shrink(f,160,40000);
-   await (await db()).collection(F_PROFILE).doc(user).set({avatar:a,uid:uidNow()});
+   await (await db()).collection(F_PROFILE).doc(user).set({avatar:a,uid:uidNow()},{merge:true});
    avatars[user]=a;if(page==='profile')profilePage(box);
   }catch(err){fail(msg,err);}
  };

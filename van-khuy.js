@@ -51,19 +51,30 @@ function quePage(main){
 }
 
 /* ---------- núi xếp hạng ---------- */
+const MOUNTAIN='<svg viewBox="0 0 800 560" class="yk-mount" role="img" aria-label="Vị trí các bạn trên đường lên núi"><path d="M0 560 190 250 270 320 440 40 560 250 640 190 800 560Z" fill="#6f8d8a"/><path d="M440 40 370 155 410 140 440 175 470 135 510 165Z" fill="#fff"/><path d="M0 560 130 430 260 500 420 380 590 480 700 420 800 560Z" fill="#3f625c"/><path class="way" d="M90 535 C300 520 520 500 540 440 S250 400 280 340 S520 300 500 240 S370 190 420 140 S450 80 440 48" fill="none" stroke="#f6e3b4" stroke-width="7" stroke-linecap="round" stroke-dasharray="2 14"/><text x="456" y="40" font-size="26">⛩️</text><g class="people"></g></svg>';
+const rankList=async()=>(await (await col(F_RANK)).get()).docs.map(d=>d.data()).sort((a,b)=>b.a-a.a);
+/* list đã xếp từ cao xuống thấp; focus là người được tô đỏ */
+function drawMountain(box,list,focus){
+ const top=Math.max(1,...list.map(r=>r.a));
+ box.insertAdjacentHTML('beforeend',MOUNTAIN);
+ const svg=box.lastElementChild,way=svg.querySelector('.way'),length=way.getTotalLength(),people=svg.querySelector('.people');
+ /* vẽ người thấp trước để người dẫn đầu nằm trên cùng; tên chỉ ghi cho 8 người đầu và người đang xem */
+ people.innerHTML=[...list.keys()].reverse().map(i=>{const r=list[i],pt=way.getPointAtLength(length*Math.max(0,r.a)/top),me=r.name===focus,side=i%2?-1:1;
+  return '<g transform="translate('+pt.x.toFixed(0)+' '+pt.y.toFixed(0)+')"><title>'+esc(r.name)+': vị trí '+(i+1)+'</title><circle r="'+(me?13:10)+'" fill="'+(me?'#c8161d':'#2f2a3a')+'" stroke="#f2c14e" stroke-width="2.5"/><text y="4" text-anchor="middle" font-size="11" fill="#fff">'+(i+1)+'</text>'+(i<8||me?'<text x="'+side*17+'" y="4" text-anchor="'+(side>0?'start':'end')+'" font-size="13" font-weight="700" fill="#fff" stroke="#1d2b2a" stroke-width="3" paint-order="stroke">'+esc(r.name.split(' ').slice(-2).join(' '))+'</text>':'')+'</g>';}).join('');
+}
+/* bục đỉnh núi: ba người đứng cao nhất, bấm để xem hồ sơ */
+const podium=list=>'<div class="yk-top">'+list.slice(0,3).map((r,i)=>'<button type="button" class="p'+(i+1)+(r.name===CONFIG.ADMIN?' admin':'')+'" data-name="'+esc(r.name)+'"><i>'+['🥇','🥈','🥉'][i]+'</i>'+avatar(r.name)+'<strong>'+esc(r.name)+'</strong><small>'+(r.name===CONFIG.ADMIN?'Tông Sư':['Đỉnh núi','Lưng trời','Sườn mây'][i])+'</small></button>').join('')+'</div>';
 async function mountainPage(main){
- main.innerHTML='<div class="kicker">Bảng xếp hạng</div><h1>Núi Vân Khuy Sơn</h1><p class="muted">Càng luyện tốt, bạn đứng càng gần đỉnh. Núi chỉ cho biết vị trí của mỗi người.</p><section class="card"><p>Đang leo núi…</p></section>';
+ main.innerHTML='<div class="kicker">Bảng xếp hạng</div><h1>Núi Vân Khuy Sơn</h1><p class="muted">Càng luyện tốt, bạn đứng càng gần đỉnh. Bấm vào một người để xem hồ sơ.</p><section class="card"><p>Đang leo núi…</p></section>';
  const box=main.querySelector('section');
  try{
   await syncMe();
-  const list=(await (await col(F_RANK)).get()).docs.map(d=>d.data()).sort((a,b)=>b.a-a.a);
+  const [list]=await Promise.all([rankList(),loadAvatars().catch(()=>{})]);
   if(!box.isConnected)return;
-  const top=Math.max(1,...list.map(r=>r.a));
-  box.innerHTML='<svg viewBox="0 0 800 560" class="yk-mount" role="img" aria-label="Vị trí các bạn trên đường lên núi"><path d="M0 560 190 250 270 320 440 40 560 250 640 190 800 560Z" fill="#6f8d8a"/><path d="M440 40 370 155 410 140 440 175 470 135 510 165Z" fill="#fff"/><path d="M0 560 130 430 260 500 420 380 590 480 700 420 800 560Z" fill="#3f625c"/><path class="way" d="M90 535 C300 520 520 500 540 440 S250 400 280 340 S520 300 500 240 S370 190 420 140 S450 80 440 48" fill="none" stroke="#f6e3b4" stroke-width="7" stroke-linecap="round" stroke-dasharray="2 14"/><text x="456" y="40" font-size="26">⛩️</text><g class="people"></g></svg><ol class="yk-rank">'+list.map(r=>'<li'+(r.name===user?' class="me"':'')+'><span>'+esc(r.name)+'</span></li>').join('')+'</ol>';
-  const way=box.querySelector('.way'),length=way.getTotalLength(),people=box.querySelector('.people');
-  /* vẽ người thấp trước để người dẫn đầu nằm trên cùng; tên chỉ ghi cho 8 người đầu và chính mình */
-  people.innerHTML=[...list.keys()].reverse().map(i=>{const r=list[i],pt=way.getPointAtLength(length*Math.max(0,r.a)/top),me=r.name===user,side=i%2?-1:1;
-   return '<g transform="translate('+pt.x.toFixed(0)+' '+pt.y.toFixed(0)+')"><title>'+esc(r.name)+': vị trí '+(i+1)+'</title><circle r="'+(me?13:10)+'" fill="'+(me?'#c8161d':'#2f2a3a')+'" stroke="#f2c14e" stroke-width="2.5"/><text y="4" text-anchor="middle" font-size="11" fill="#fff">'+(i+1)+'</text>'+(i<8||me?'<text x="'+side*17+'" y="4" text-anchor="'+(side>0?'start':'end')+'" font-size="13" font-weight="700" fill="#fff" stroke="#1d2b2a" stroke-width="3" paint-order="stroke">'+esc(r.name.split(' ').slice(-2).join(' '))+'</text>':'')+'</g>';}).join('');
+  box.innerHTML='<h2>Top đỉnh núi</h2>'+podium(list);
+  drawMountain(box,list,user);
+  box.insertAdjacentHTML('beforeend','<ol class="yk-rank">'+list.map(r=>'<li'+(r.name===user?' class="me"':'')+'><button type="button" data-name="'+esc(r.name)+'">'+esc(r.name)+'</button></li>').join('')+'</ol>');
+  box.querySelectorAll('[data-name]').forEach(b=>b.onclick=()=>window.openProfile?.(b.dataset.name));
  }catch(e){box.innerHTML='<p class="error">Chưa tải được núi: '+esc(e.code||e.message)+'</p>';}
 }
 
@@ -231,6 +242,9 @@ async function end(message){
  try{const d=await syncMe(streak);if(run===shown)box.querySelector('.yk-a').textContent='Kết quả A = '+fix(d.a)+' (chuỗi cao nhất '+d.streak+', TB Toán/Lí/Hóa '+d.averages.map(fix).join(' / ')+')';}
  catch(e){if(run===shown)box.querySelector('.yk-a').textContent='Chưa lưu được kết quả A: '+(e.code||e.message);}
 }
+
+/* trang hồ sơ (ho-so.js) dùng chung */
+window.yk={BADGES,syncMe,rankList,drawMountain};
 
 /* ---------- gắn vào web ---------- */
 const base=render;

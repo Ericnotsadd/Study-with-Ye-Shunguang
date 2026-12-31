@@ -34,3 +34,13 @@
 .yk-warn button{padding:11px 18px;border-radius:10px;border:0;background:#a43a52;color:#fff;font:inherit;font-weight:700;cursor:pointer}
 /* đĩa nhạc nền vẫn bấm được khi đang đấu */
 body:has(#yk-sd) :is(#vinyl,#vinyl-fx,#song){z-index:64}
+/* top đỉnh núi */
+.yk-top{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:end;margin:8px 0 20px}
+.yk-top button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;border-radius:16px 16px 8px 8px;border:2px solid var(--line);background:var(--paper,#fffaf3);color:var(--ink,#302832);font:inherit;cursor:pointer;min-width:0}
+.yk-top .p1{order:2;min-height:190px;border-color:#f2c14e;box-shadow:0 0 22px #f2c14e77}
+.yk-top .p2{order:1;min-height:160px;border-color:#b9c3cf}.yk-top .p3{order:3;min-height:140px;border-color:#c98a58}
+.yk-top i{font-style:normal;font-size:30px}.yk-top .ava{width:56px;height:56px;font-size:22px}
+.yk-top strong{text-align:center;line-height:1.3;overflow-wrap:anywhere}.yk-top small{color:var(--muted)}
+.yk-top button.admin{background:linear-gradient(160deg,#c8161d,#6d060b);color:#ffe9b0;border-color:#f2c14e}.yk-top button.admin small{color:#ffe9b0}
+.yk-rank button{background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;text-align:left}
+.yk-rank button:hover{text-decoration:underline}

@@ -86,6 +86,11 @@ function scoreReveal(score){
  el.onclick=()=>exitOverlay(el);el.querySelector('button').focus({preventScroll:true});
 }
 
+/* Sudden Death mượn đúng nghi thức của thi thật; trả về số mili giây cảnh che màn hình */
+window.ysgSealCeremony=(title,note)=>{
+ if(!allowed())return 0;
+ epic('seal','Lệnh bài khai khảo',title,note);window.sfxSeal?.();return LENGTH-EXIT_MS;
+};
 let hushDelay=null;
 const cineStart=start;
 start=async function(mode){

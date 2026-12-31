@@ -1,6 +1,6 @@
 .hero .yk-sd-go{background:#1c0505;color:#ffb347;border:1px solid #ff6a2a;font-weight:700;box-shadow:0 0 14px #ff4d0088}
-#yk-sd{position:fixed;inset:0;z-index:90;display:flex;overflow:auto;padding:20px;background:rgba(70,0,0,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#fff3e4}
-#yk-sd canvas{position:fixed;left:0;bottom:0;width:100%;height:55%;pointer-events:none}
+#yk-sd{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;overflow:auto;padding:20px;background:rgba(70,0,0,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#fff3e4}
+#yk-sd canvas{position:fixed;left:0;bottom:0;width:100%;height:72%;pointer-events:none}
 .yk-sd-box{position:relative;margin:auto;width:min(720px,100%);padding:24px;border-radius:18px;background:rgba(24,4,4,.88);border:2px solid #ff6a2a;box-shadow:0 0 40px #ff3b0077}
 .yk-sd-box header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;color:#ffb347;font-size:20px}
 .yk-sd-box .yk-q{font-size:19px;white-space:pre-wrap}.yk-sd-box img{max-width:100%}
@@ -28,3 +28,12 @@
 .fx .yk-wish{animation:yk-swing 4s ease-in-out infinite alternate}.fx .yk-wish:nth-child(even){animation-delay:-2s}
 .yk-wish button{position:absolute;right:4px;top:4px;background:transparent;border:0;color:#fff3d0;cursor:pointer;font-size:18px}
 @keyframes yk-swing{from{rotate:-2.5deg}to{rotate:2.5deg}}
+
+.yk-song{position:relative;display:flex;align-items:center;gap:12px;width:min(720px,100%);margin:0 auto 12px;padding:8px 10px 8px 16px;border-radius:999px;border:1px solid #ff8a4c;background:rgba(24,4,4,.9);color:#ffd9b0;font-size:14px}
+.yk-song i{font-style:normal;font-size:20px;color:#ffb347}.yk-song.on i{animation:yk-note 1s ease-in-out infinite alternate}
+.yk-song span{flex:1;min-width:0;line-height:1.35}
+.yk-song button{flex:none;padding:6px 14px;border-radius:999px;border:1px solid #ff8a4c;background:#3a0b07;color:#fff3e4;font:inherit;cursor:pointer}
+.yk-warn{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:20px;background:rgba(10,0,0,.82)}
+.yk-warn>div{max-width:420px;padding:22px;border-radius:14px;background:#fffaf3;color:#302832;border:2px solid #a43a52}
+.yk-warn button{padding:11px 18px;border-radius:10px;border:0;background:#a43a52;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+@keyframes yk-note{to{transform:translateY(-4px) rotate(10deg)}}

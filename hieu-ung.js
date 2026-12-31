@@ -46,6 +46,25 @@ let drops=[],blooms=[],running=false;
 const mouseOn=()=>fx()&&page!=='quiz';
 function start(){if(!running){running=true;requestAnimationFrame(draw);}}
 function petalPath(r){x.beginPath();x.moveTo(0,0);x.bezierCurveTo(-r*.75,-r*.35,-r*.6,-r*1.1,-r*.12,-r);x.quadraticCurveTo(0,-r*.85,r*.12,-r);x.bezierCurveTo(r*.6,-r*1.1,r*.75,-r*.35,0,0);}
+/* kiếm khí: vòng vàng ửng đỏ, hình thoi xoay và vệt sáng ngang nở ra quanh bông hoa */
+function qi(b,age){
+ const out=ms=>1-Math.pow(1-Math.min(1,age/ms),3);
+ const wet=dark()?'190,220,230':'45,62,78';
+ x.save();x.translate(b.x,b.y);
+ /* quầng mực loang làm nền để hoa trắng và ánh vàng tách khỏi trang */
+ let p=out(700);
+ if(age<700){const g=x.createRadialGradient(0,0,0,0,0,16+44*p);g.addColorStop(0,'rgba('+wet+','+.22*(1-p)+')');g.addColorStop(1,'rgba('+wet+',0)');x.fillStyle=g;x.beginPath();x.arc(0,0,16+44*p,0,7);x.fill();}
+ /* hai vòng: vàng kim đi trước, gợn nước theo sau */
+ if(age<650){p=out(650);x.globalAlpha=1-p*p;x.strokeStyle='#f2c14e';x.lineWidth=4.5*(1-p)+.8;x.shadowColor='#c8161d';x.shadowBlur=14;x.beginPath();x.arc(0,0,8+58*p,0,7);x.stroke();x.shadowBlur=0;}
+ if(age>90&&age<900){p=1-Math.pow(1-(age-90)/810,3);x.globalAlpha=(1-p)*.7;x.strokeStyle=dark()?'#aaf0eb':'#5aaabe';x.lineWidth=1.2;x.beginPath();x.ellipse(0,0,14+70*p,(14+70*p)*.45,0,0,7);x.stroke();}
+ /* hình thoi xoay, ôm lấy cánh hoa */
+ if(age<700){p=out(700);const r=8+46*p;x.globalAlpha=1-p;x.strokeStyle='#ffe7ad';x.lineWidth=1.6;x.save();x.rotate(Math.PI/4+Math.PI*p);x.strokeRect(-r*.7,-r*.7,r*1.4,r*1.4);x.restore();}
+ /* vệt kiếm ngang, ngắn lại để không cắt ngang trang */
+ if(age<460){p=out(460);const w=20+150*p,g=x.createLinearGradient(-w,0,w,0);g.addColorStop(0,'rgba(242,193,78,0)');g.addColorStop(.5,'rgba(255,248,225,.95)');g.addColorStop(1,'rgba(242,193,78,0)');x.globalAlpha=1-p;x.fillStyle=g;x.fillRect(-w,-1,w*2,2);}
+ /* tia linh khí bắn ra giữa các cánh */
+ if(age<800){p=out(800);x.globalAlpha=1-p;x.fillStyle='#f2c14e';for(let i=0;i<10;i++){const t=b.rot+i*Math.PI/5,d=18+48*p;x.beginPath();x.arc(Math.cos(t)*d,Math.sin(t)*d+14*p*p,2.4*(1-p)+.5,0,7);x.fill();}}
+ x.restore();
+}
 function draw(now){
  x.clearRect(0,0,ink.width,ink.height);
  if(!mouseOn()){drops=[];blooms=[];}
@@ -62,6 +81,7 @@ function draw(now){
  }
  for(const b of blooms){
   const a=(now-b.t)/1200,open=1-Math.pow(1-Math.min(1,a*2.2),3);
+  qi(b,now-b.t);
   x.save();x.translate(b.x,b.y);x.rotate(b.rot+a*.5);x.globalAlpha=Math.min(1,(1-a)*1.8);
   for(let i=0;i<5;i++){x.save();x.rotate(i*Math.PI*.4);petalPath(20*open);x.fillStyle='#fffdfb';x.fill();x.strokeStyle='#4a3c46';x.lineWidth=1.4;x.stroke();x.restore();}
   x.strokeStyle='#c2566f';x.lineWidth=.9;

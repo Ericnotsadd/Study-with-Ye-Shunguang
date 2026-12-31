@@ -52,18 +52,18 @@ function quePage(main){
 
 /* ---------- núi xếp hạng ---------- */
 async function mountainPage(main){
- main.innerHTML='<div class="kicker">Bảng xếp hạng</div><h1>Núi Vân Khuy Sơn</h1><p class="muted">A = chuỗi đúng dài nhất ở Sudden Death + (TB Toán + TB Lí + TB Hóa) / 3. A càng cao, bạn đứng càng gần đỉnh.</p><section class="card"><p>Đang leo núi…</p></section>';
+ main.innerHTML='<div class="kicker">Bảng xếp hạng</div><h1>Núi Vân Khuy Sơn</h1><p class="muted">Càng luyện tốt, bạn đứng càng gần đỉnh. Núi chỉ cho biết vị trí của mỗi người.</p><section class="card"><p>Đang leo núi…</p></section>';
  const box=main.querySelector('section');
  try{
   await syncMe();
   const list=(await (await col(F_RANK)).get()).docs.map(d=>d.data()).sort((a,b)=>b.a-a.a);
   if(!box.isConnected)return;
   const top=Math.max(1,...list.map(r=>r.a));
-  box.innerHTML='<svg viewBox="0 0 800 560" class="yk-mount" role="img" aria-label="Vị trí các bạn trên đường lên núi"><path d="M0 560 190 250 270 320 440 40 560 250 640 190 800 560Z" fill="#6f8d8a"/><path d="M440 40 370 155 410 140 440 175 470 135 510 165Z" fill="#fff"/><path d="M0 560 130 430 260 500 420 380 590 480 700 420 800 560Z" fill="#3f625c"/><path class="way" d="M90 535 C300 520 520 500 540 440 S250 400 280 340 S520 300 500 240 S370 190 420 140 S450 80 440 48" fill="none" stroke="#f6e3b4" stroke-width="7" stroke-linecap="round" stroke-dasharray="2 14"/><text x="456" y="40" font-size="26">⛩️</text><g class="people"></g></svg><ol class="yk-rank">'+list.map(r=>'<li'+(r.name===user?' class="me"':'')+'><span>'+esc(r.name)+'</span><b>A = '+fix(r.a)+'</b><small>chuỗi '+(+r.streak||0)+'</small></li>').join('')+'</ol>';
+  box.innerHTML='<svg viewBox="0 0 800 560" class="yk-mount" role="img" aria-label="Vị trí các bạn trên đường lên núi"><path d="M0 560 190 250 270 320 440 40 560 250 640 190 800 560Z" fill="#6f8d8a"/><path d="M440 40 370 155 410 140 440 175 470 135 510 165Z" fill="#fff"/><path d="M0 560 130 430 260 500 420 380 590 480 700 420 800 560Z" fill="#3f625c"/><path class="way" d="M90 535 C300 520 520 500 540 440 S250 400 280 340 S520 300 500 240 S370 190 420 140 S450 80 440 48" fill="none" stroke="#f6e3b4" stroke-width="7" stroke-linecap="round" stroke-dasharray="2 14"/><text x="456" y="40" font-size="26">⛩️</text><g class="people"></g></svg><ol class="yk-rank">'+list.map(r=>'<li'+(r.name===user?' class="me"':'')+'><span>'+esc(r.name)+'</span></li>').join('')+'</ol>';
   const way=box.querySelector('.way'),length=way.getTotalLength(),people=box.querySelector('.people');
   /* vẽ người thấp trước để người dẫn đầu nằm trên cùng; tên chỉ ghi cho 8 người đầu và chính mình */
   people.innerHTML=[...list.keys()].reverse().map(i=>{const r=list[i],pt=way.getPointAtLength(length*Math.max(0,r.a)/top),me=r.name===user,side=i%2?-1:1;
-   return '<g transform="translate('+pt.x.toFixed(0)+' '+pt.y.toFixed(0)+')"><title>'+esc(r.name)+': A = '+fix(r.a)+'</title><circle r="'+(me?13:10)+'" fill="'+(me?'#c8161d':'#2f2a3a')+'" stroke="#f2c14e" stroke-width="2.5"/><text y="4" text-anchor="middle" font-size="11" fill="#fff">'+(i+1)+'</text>'+(i<8||me?'<text x="'+side*17+'" y="4" text-anchor="'+(side>0?'start':'end')+'" font-size="13" font-weight="700" fill="#fff" stroke="#1d2b2a" stroke-width="3" paint-order="stroke">'+esc(r.name.split(' ').slice(-2).join(' '))+'</text>':'')+'</g>';}).join('');
+   return '<g transform="translate('+pt.x.toFixed(0)+' '+pt.y.toFixed(0)+')"><title>'+esc(r.name)+': vị trí '+(i+1)+'</title><circle r="'+(me?13:10)+'" fill="'+(me?'#c8161d':'#2f2a3a')+'" stroke="#f2c14e" stroke-width="2.5"/><text y="4" text-anchor="middle" font-size="11" fill="#fff">'+(i+1)+'</text>'+(i<8||me?'<text x="'+side*17+'" y="4" text-anchor="'+(side>0?'start':'end')+'" font-size="13" font-weight="700" fill="#fff" stroke="#1d2b2a" stroke-width="3" paint-order="stroke">'+esc(r.name.split(' ').slice(-2).join(' '))+'</text>':'')+'</g>';}).join('');
  }catch(e){box.innerHTML='<p class="error">Chưa tải được núi: '+esc(e.code||e.message)+'</p>';}
 }
 
@@ -111,48 +111,123 @@ async function wishPage(main){
 }
 
 /* ---------- Sudden Death ---------- */
-let run=null,ac=null,beat=null,step=0;
-function music(){
- const vol=(window.soundLevel?.('sfx')??50)/100;const C=window.AudioContext||window.webkitAudioContext;
- if(!C||!vol)return;
- ac=ac||new C();ac.resume();
- const hit=(freq,len,gain,type,drop)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(freq,t);if(drop)o.frequency.exponentialRampToValueAtTime(drop,t+len);g.gain.setValueAtTime(gain*vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len);};
- const tick=()=>{
-  const bass=[73,73,87,73,98,73,87,69][step%8];
-  if(step%2===0)hit(150,.18,.5,'sine',40);
-  hit(bass,.14,.14,'sawtooth');
-  if(step%4===2)hit(900,.05,.08,'square',200);
-  if(step%16>=12)hit(bass*8,.09,.05,'triangle');
-  step++;
-  /* chuỗi càng dài nhạc càng gấp */
-  beat=setTimeout(tick,Math.max(105,190-(run?run.streak*4:0)));
- };
- clearTimeout(beat);tick();
+const SD_SONG='assets/sudden-death.m4a',SD_TITLE='Slipknot - Psychosocial (Instrumental version)';
+let run=null,song=null;
+const musicOn=()=>store.get('sg-sd-music',true);
+function songAudio(){
+ if(!song){song=new Audio(SD_SONG);song.loop=true;song.preload='none';
+  song.addEventListener('error',()=>{const t=run?.el.querySelector('.yk-song span');if(t)t.textContent='Chưa tải được '+SD_SONG;});}
+ return song;
+}
+/* độ lớn theo thanh "Nhạc nền" trong Cài đặt; phải gọi ngay trong cú bấm để điện thoại cho phát */
+function playSong(){
+ const a=songAudio(),v=(window.soundLevel?.('music')??50)/100;
+ a.volume=Math.min(1,v*.8);a.muted=v===0;
+ if(musicOn())a.play().catch(e=>console.warn('Chưa phát được nhạc Sudden Death:',e.name));
+}
+function stopSong(){if(song){song.pause();song.currentTime=0;}}
+function songBar(){
+ const bar=run.el.querySelector('.yk-song'),button=bar.querySelector('button');
+ const paint=()=>{const on=musicOn();bar.classList.toggle('on',on);button.textContent=on?'Tắt nhạc':'Bật nhạc';button.setAttribute('aria-pressed',on);};
+ button.onclick=()=>{store.set('sg-sd-music',!musicOn());if(musicOn())playSong();else song?.pause();paint();};
+ paint();
 }
 /* mỗi mệnh đề đúng sai là một câu riêng */
 const pool=()=>exams.flatMap(e=>e.qs.flatMap(q=>q.type==='[TF]'?q.statements.map(s=>({q,title:e.title,extra:s.text,right:s.correct})):[{q,title:e.title}]));
+/* lửa mô phỏng theo điểm ảnh: nhiệt sinh ở đáy, bốc lên, lệch ngang và nguội dần; chuỗi càng dài lửa càng cao */
 function flames(canvas){
- const c=canvas.getContext('2d'),list=[];
- const frame=()=>{
-  if(!canvas.isConnected)return;requestAnimationFrame(frame);
-  const W=canvas.width=canvas.clientWidth,H=canvas.height=canvas.clientHeight;
-  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
-  while(list.length<170)list.push({x:Math.random()*W,y:H+Math.random()*40,v:1.5+Math.random()*3.5,r:14+Math.random()*34,life:1});
+ const c=canvas.getContext('2d'),sparks=[];
+ const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ /* bảng màu: trong suốt, đỏ sẫm, đỏ cam, cam, vàng, gần trắng */
+ const STOPS=[[0,60,0,0,0],[.16,110,8,0,110],[.34,200,30,0,205],[.55,255,92,0,235],[.75,255,168,20,245],[.9,255,222,100,250],[1,255,246,205,255]];
+ const palette=Array.from({length:256},(_,i)=>{const v=i/255,k=Math.max(1,STOPS.findIndex(s=>s[0]>=v)),a=STOPS[k-1],b=STOPS[k],p=(v-a[0])/(b[0]-a[0]);return [1,2,3,4].map(n=>a[n]+(b[n]-a[n])*p);});
+ const low=document.createElement('canvas'),l=low.getContext('2d'),GH=110;
+ let GW=0,W=0,H=0,cells,image,heat=0,last=0;
+ const frame=now=>{
+  if(!canvas.isConnected)return;if(!still||!last)requestAnimationFrame(frame);
+  if(now-last<33)return;last=now;
+  if(W!==canvas.clientWidth||H!==canvas.clientHeight){
+   W=canvas.width=canvas.clientWidth;H=canvas.height=canvas.clientHeight;
+   GW=Math.max(80,Math.min(320,Math.round(W/5)));low.width=GW;low.height=GH;cells=new Float32Array(GW*(GH+2));image=l.createImageData(GW,GH);
+   for(let i=0;i<GH;i++)burn(now);
+  }
+  burn(now);
+  for(let i=0;i<GW*GH;i++){const rgba=palette[Math.max(0,Math.min(255,cells[i]*255|0))],p=i*4;image.data[p]=rgba[0];image.data[p+1]=rgba[1];image.data[p+2]=rgba[2];image.data[p+3]=rgba[3];}
+  l.putImageData(image,0,0);
+  c.clearRect(0,0,W,H);c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(low,0,0,W,H);
   c.globalCompositeOperation='lighter';
-  for(let i=list.length-1;i>=0;i--){const f=list[i];f.y-=f.v;f.x+=Math.sin(f.y/30+f.r)*1.2;f.life-=.016;f.r*=.982;
-   if(f.life<=0){list.splice(i,1);continue;}
-   const g=c.createRadialGradient(f.x,f.y,0,f.x,f.y,f.r);g.addColorStop(0,'rgba(255,'+Math.round(60+f.life*170)+',30,'+f.life*.45+')');g.addColorStop(1,'rgba(180,20,0,0)');c.fillStyle=g;c.fillRect(f.x-f.r,f.y-f.r,f.r*2,f.r*2);}
+  const want=Math.round((W<700?35:80)*(1+heat));
+  while(sparks.length<want)sparks.push({x:Math.random()*W,y:H*(.65+Math.random()*.35),v:1.5+Math.random()*4,r:.7+Math.random()*1.8,life:Math.random(),d:Math.random()*9});
+  for(let i=sparks.length-1;i>=0;i--){const s=sparks[i];s.y-=s.v*(1+heat);s.x+=Math.sin(now/300+s.d)*1.4;s.life-=.014;
+   if(s.life<=0||s.y<0){sparks.splice(i,1);continue;}
+   c.fillStyle='rgba(255,'+Math.round(130+110*s.life)+',60,'+Math.min(1,s.life*1.6)+')';c.beginPath();c.arc(s.x,s.y,s.r,0,7);c.fill();}
+  c.globalCompositeOperation='source-over';
  };
- frame();
+ function burn(now){
+  heat+=(Math.min(1,(run?.streak||0)/20)-heat)*.03;
+  /* hai hàng ẩn dưới đáy là lò lửa, mạnh yếu theo từng cụm trôi ngang */
+  for(let x=0;x<GW;x++){const v=.78+.22*Math.sin(x*.11+now/420)*Math.sin(x*.047-now/610)+(Math.random()-.5)*.7;cells[GW*GH+x]=cells[GW*(GH+1)+x]=v;}
+  const cool=(2.5-heat)/GH;
+  for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){
+   const shift=(Math.random()*3|0)-1,below=(y+1)*GW,from=Math.max(0,Math.min(GW-1,x+shift));
+   const v=(cells[below+from]*2+cells[below+x]+cells[(y+2)*GW+from])/4;
+   cells[y*GW+x]=v-Math.random()*cool*1.6;
+  }
+ }
+ requestAnimationFrame(frame);
+}
+/* luật như thi thật: toàn màn hình, rời màn hình lần 2 hoặc không quay lại trong 5 giây thì hủy */
+const SD_MAX=2,SD_RETURN=5;
+function full(){const d=document.documentElement;if(d.requestFullscreen&&!document.fullscreenElement)d.requestFullscreen().catch(()=>{});}
+function guard(){
+ const me=run;
+ me.left=0;me.last=0;me.returnBy=0;me.timer=null;me.armed=false;
+ const warn=()=>me.el.querySelector('.yk-warn');
+ const check=()=>{
+  if(!me.returnBy||run!==me)return;
+  if(Date.now()>=me.returnBy){cancelSD('Bạn đã không quay lại trong '+SD_RETURN+' giây.');return;}
+  const n=warn()?.querySelector('b');if(n)n.textContent=Math.ceil((me.returnBy-Date.now())/1000);
+ };
+ const leave=()=>{
+  if(run!==me||!me.armed||me.over)return;
+  if(Date.now()-me.last<1500)return;me.last=Date.now();
+  if(++me.left>=SD_MAX){cancelSD('Bạn đã rời màn hình thi '+me.left+' lần.');return;}
+  me.returnBy=Date.now()+SD_RETURN*1000;me.timer=setInterval(check,250);
+  me.el.querySelector('.yk-sd-box').inert=true;
+  me.el.insertAdjacentHTML('beforeend','<div class="yk-warn" role="alert"><div><strong>Đã ghi nhận rời màn hình thi</strong><p>Bấm Tiếp tục trong <b>'+SD_RETURN+'</b> giây, nếu không lượt này bị hủy. Vi phạm thêm 1 lần nữa cũng bị hủy.</p><button type="button">Tiếp tục</button></div></div>');
+  warn().querySelector('button').onclick=()=>{check();if(run!==me||!me.returnBy)return;clearInterval(me.timer);me.returnBy=0;me.last=0;warn().remove();me.el.querySelector('.yk-sd-box').inert=false;full();};
+ };
+ const seen=()=>{if(document.hidden)leave();else check();};
+ const screenOff=()=>{if(!document.fullscreenElement&&!document.hidden)leave();};
+ document.addEventListener('visibilitychange',seen);document.addEventListener('fullscreenchange',screenOff);
+ me.unguard=()=>{clearInterval(me.timer);me.returnBy=0;warn()?.remove();document.removeEventListener('visibilitychange',seen);document.removeEventListener('fullscreenchange',screenOff);};
+}
+function finishRun(){run.over=true;run.unguard();stopSong();if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});}
+/* vi phạm: không tính chuỗi, không lưu gì */
+function cancelSD(why){
+ finishRun();
+ const box=run.el.querySelector('.yk-sd-box');box.inert=false;
+ box.innerHTML='<header><b>LƯỢT ĐẤU BỊ HỦY</b></header><p class="yk-q">'+esc(why)+' Chuỗi của lượt này không được tính và không được lưu.</p><div class="yk-answers"><button type="button" class="leave">Thoát</button></div>';
+ box.querySelector('.leave').onclick=closeSD;
 }
 function startSD(){
  const list=pool();if(!list.length){alert('Chưa có câu hỏi nào.');return;}
+ if(!confirm('Sudden Death theo luật thi thật: câu hỏi lấy ngẫu nhiên từ tất cả đề, sai một câu là dừng. Rời tab hoặc thoát toàn màn hình đến lần thứ 2, hoặc không bấm Tiếp tục trong 5 giây, thì lượt bị hủy. Bắt đầu?'))return;
+ full();
  for(let i=list.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[list[i],list[j]]=[list[j],list[i]];}
  const el=document.createElement('div');el.id='yk-sd';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Sudden Death');
- el.innerHTML='<canvas aria-hidden="true"></canvas><div class="yk-sd-box"></div>';document.body.append(el);document.body.style.overflow='hidden';
- run={el,list,i:0,streak:0};window.holdMusic?.(true);flames(el.querySelector('canvas'));music();ask();
+ el.innerHTML='<canvas aria-hidden="true"></canvas><div class="yk-song"><i aria-hidden="true">♫</i><span>'+esc(SD_TITLE)+'</span><button type="button"></button></div><div class="yk-sd-box"></div>';document.body.append(el);document.body.style.overflow='hidden';
+ run={el,list,i:0,streak:0};window.holdMusic?.(true);flames(el.querySelector('canvas'));songBar();playSong();guard();ask();
+ /* giám sát và câu trả lời mở ra sau khi nghi thức niêm phong khép lại */
+ const me=run,wait=window.ysgSealCeremony?.('Sudden Death','TỬ CHIẾN · ĐÃ NIÊM PHONG')||0;
+ const box=el.querySelector('.yk-sd-box');box.inert=wait>0;
+ setTimeout(()=>{if(run!==me||me.over)return;me.armed=true;if(!me.returnBy){box.inert=false;box.querySelector('input')?.focus();}},wait);
 }
-function closeSD(){clearTimeout(beat);run?.el.remove();run=null;document.body.style.overflow='';window.holdMusic?.(false);render();}
+function closeSD(){
+ if(run){run.unguard();run.el.remove();}run=null;stopSong();
+ if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+ document.body.style.overflow='';window.holdMusic?.(false);render();
+}
 function ask(){
  const {q,extra,title}=run.list[run.i],box=run.el.querySelector('.yk-sd-box');
  const answers=q.type==='[MC]'?q.options.map((o,i)=>'<button type="button" data-v="'+i+'">'+String.fromCharCode(65+i)+'. '+esc(o)+'</button>').join(''):q.type==='[TF]'?'<button type="button" data-v="1">Đúng</button><button type="button" data-v="0">Sai</button>':'<form><input autocomplete="off" required aria-label="Đáp án của bạn"><button>Trả lời</button></form>';
@@ -168,7 +243,7 @@ function judge(ok){
  if(run.i>=run.list.length)end('Bạn đã vượt qua toàn bộ câu hỏi!');else ask();
 }
 async function end(message){
- clearTimeout(beat);const streak=run.streak,box=run.el.querySelector('.yk-sd-box'),shown=run;
+ finishRun();const streak=run.streak,box=run.el.querySelector('.yk-sd-box'),shown=run;
  const why=run.list[run.i]?.q.explain;
  box.innerHTML='<header><b>KẾT THÚC</b></header><p class="yk-q">'+esc(message)+'</p>'+(why?'<p>'+esc(why)+'</p>':'')+'<p class="yk-big">Chuỗi đúng: '+streak+'</p><p class="yk-a">Đang tính kết quả A…</p><div class="yk-answers"><button type="button" class="again">Chơi lại</button><button type="button" class="leave">Thoát</button></div>';
  if(typeof renderMathInElement==='function')renderMathInElement(box,MATH);

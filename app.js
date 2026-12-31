@@ -111,7 +111,8 @@ function clearReturn(){clearInterval(returnTimer);returnTimer=null;returnBy=0;ro
 function resumeExam(){if(checkReturn())return;clearReturn();lastDeparture=0;enterFullscreen();}
 function enterFullscreen(){const el=document.documentElement;if(el.requestFullscreen&&!document.fullscreenElement)el.requestFullscreen().catch(()=>{});}
 function recordDeparture(reason){
- if(active?.mode!=='exam')return;
+ /* cảnh mở đầu chưa tan thì bài chưa bắt đầu, rời tab không bị tính */
+ if(active?.mode!=='exam'||active.intro)return;
  /* một thao tác có thể phát cả hai sự kiện, chỉ tính một lần */
  if(Date.now()-lastDeparture<1500)return;
  lastDeparture=Date.now();

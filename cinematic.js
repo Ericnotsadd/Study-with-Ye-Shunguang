@@ -109,9 +109,16 @@ start=async function(mode){
  /* nhạc nền tắt suốt bài thi, kể cả khi đã tắt hiệu ứng */
  hushDelay=setTimeout(()=>window.hushMusic?.(true,550),allowed()?2600:0);
  if(!allowed())return;
- /* bù lại thời gian chạy hiệu ứng để không mất giờ làm bài */
- if(active.end)active.end+=LENGTH;
- epic('seal','Lệnh bài khai khảo',active.exam.title,'THI THẬT · ĐÃ NIÊM PHONG');window.sfxSeal?.();
+ const scene=epic('seal','Lệnh bài khai khảo',active.exam.title,'THI THẬT · ĐÃ NIÊM PHONG');window.sfxSeal?.();
+ /* giữ đồng hồ và giám sát đến khi giao diện làm bài hiện ra hẳn */
+ const run=active;run.intro=true;clearInterval(timer);timer=null;
+ const wait=setInterval(()=>{
+  if(active!==run){clearInterval(wait);return;}
+  if(scene.isConnected||document.hidden)return;
+  clearInterval(wait);run.intro=false;wasHidden=false;
+  run.end=Date.now()+run.exam.minutes*60000;timer=setInterval(tick,500);tick();
+  enterFullscreen();
+ },100);
 };
 /* nộp, dừng hoặc bị hủy bài đều đi qua stop(): mở lại nhạc */
 const cineStop=stop;
@@ -132,7 +139,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
    Không gỡ lớp phủ hay tạo lại cảnh nên animation không bị cắt. */
 document.addEventListener('visibilitychange',()=>{
  document.querySelectorAll('.cine').forEach(el=>{
-  if(!el.__exitTimer||el.classList.contains('cine-exit'))return;
+  /* xét theo tên lớp, không theo __exitTimer: hẹn giờ đã tạm dừng thì bằng 0 và vẫn phải chạy tiếp */
+  if(el.classList.contains('cine-cinema')||el.classList.contains('cine-exit'))return;
   if(document.hidden){
    clearTimeout(el.__exitTimer);el.__exitTimer=0;
    el.__exitRemaining=Math.max(0,el.__exitDeadline-Date.now());

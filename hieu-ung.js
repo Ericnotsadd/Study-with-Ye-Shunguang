@@ -11,10 +11,15 @@ function layer(id){
 /* ---------- ngọc đếm giờ: chỉ trong chế độ thi ---------- */
 const [sky,sx]=layer('yk-rush');
 const pearl=document.createElement('div');pearl.id='yk-pearl';pearl.hidden=true;pearl.setAttribute('aria-hidden','true');
-pearl.innerHTML='<i></i><img src="assets/ngoc.png" alt=""><b></b>';document.body.append(pearl);
+/* chữ hiện từng tiếng, câu sau nối tiếp câu trước */
+let spoken=0;
+const say=(line,from)=>'<span>'+line.split(' ').map(word=>'<em style="animation-delay:'+(from+spoken++*.45).toFixed(2)+'s">'+word+'</em>').join(' ')+'</span>';
+const words=say('Ta tin vào ngươi....',2.4);
+pearl.innerHTML='<div class="yk-orb"><i></i><img src="assets/ngoc.png" alt=""><b></b></div><u></u><u></u><u></u><u></u><u></u><p>'+words+say('Tông môn cần ngươi...',3.4)+'</p>';
+document.body.append(pearl);
 const motes=Array.from({length:90},()=>({x:Math.random(),y:Math.random(),s:1+Math.random()*2.5,v:.3+Math.random()}));
 let p=0,rushing=false,last=0;
-function setRate(r){document.getAnimations?.().forEach(a=>{if(a.playbackRate!==r)a.updatePlaybackRate?.(r);});}
+function setRate(r){document.getAnimations?.().forEach(a=>{if(!pearl.contains(a.effect?.target)&&a.playbackRate!==r)a.updatePlaybackRate?.(r);});}
 function rush(now){
  if(!rushing)return;
  const k=Math.min(3,(now-last)/16.7||1);last=now;
@@ -35,7 +40,8 @@ setInterval(()=>{
  const on=page==='quiz'&&active&&active.end;
  if(!on){if(rushing){rushing=false;pearl.hidden=true;sx.clearRect(0,0,sky.width,sky.height);setRate(1);}return;}
  p=Math.max(0,Math.min(1,1-(active.end-Date.now())/(active.exam.minutes*60000)));
- pearl.hidden=false;pearl.style.setProperty('--p',p.toFixed(3));pearl.style.setProperty('--spin',(8-7*p).toFixed(2)+'s');
+ /* ngọc chỉ hiện khi sắp hết giờ: còn 5 phút, đề ngắn thì còn một phần ba thời gian */
+ pearl.hidden=active.end-Date.now()>Math.min(300000,active.exam.minutes*20000);pearl.style.setProperty('--p',p.toFixed(3));pearl.style.setProperty('--spin',(8-7*p).toFixed(2)+'s');
  setRate(fx()?1+p*p*3:1);
  if(!rushing){rushing=true;last=performance.now();requestAnimationFrame(rush);}
 },500);

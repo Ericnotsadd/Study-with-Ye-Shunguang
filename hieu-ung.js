@@ -104,44 +104,141 @@ addEventListener('pointerdown',e=>{
  blooms.push({x:e.clientX,y:e.clientY,t:performance.now(),rot:Math.random()*6});start();
 },{passive:true});
 
-/* ---------- thời tiết bên ngoài (Open-Meteo, không cần khóa) ---------- */
+/* ---------- thời tiết bên ngoài (Open-Meteo, không cần khóa) và đồng hồ ở trang chủ ---------- */
 const [wc,w]=layer('yk-weather');
 const chip=document.createElement('button');chip.type='button';chip.id='yk-chip';chip.hidden=true;document.body.append(chip);
-let place={lat:10.82,lon:106.63,name:'TP.HCM'},sky2=null,bits=[],wRun=false,wLast=0;
+let place={lat:10.82,lon:106.63,name:'TP.HCM'},sky2=null,info=null,wind=0,bits=[],bolt=null,star=null,wLast=0;
 try{place=JSON.parse(localStorage.getItem('sg-place'))||place;}catch(e){}
-const KIND=(code,day)=>code>=95?['storm','⛈️','Dông']:(code>=51&&code<=67)||(code>=80&&code<=82)?['rain','🌧️','Mưa']:code>=71&&code<=86?['snow','❄️','Tuyết']:code===45||code===48?['fog','🌫️','Sương mù']:code>=2?['cloud','☁️','Nhiều mây']:day?['sun','☀️','Trời quang']:['night','🌙','Trời quang'];
+const KIND=(code,day)=>code>=95?['storm','⛈️','Dông']:(code>=51&&code<=67)||(code>=80&&code<=82)?['rain','🌧️','Mưa']:code>=71&&code<=86?['snow','❄️','Tuyết']:code===45||code===48?['fog','🌫️','Sương mù']:code>=2?['cloud','☁️','Nhiều mây']:day?['sun','☀️','Trời quang']:['night','🌙','Đêm quang'];
+const still=matchMedia('(prefers-reduced-motion:reduce)');
+/* hình mềm vẽ sẵn một lần: đốm sáng và đám mây */
+function puff(w0,h0,color,blobs){const c=document.createElement('canvas');c.width=w0;c.height=h0;const g=c.getContext('2d');
+ blobs.forEach(([px,py,r])=>{const s=g.createRadialGradient(px*w0,py*h0,0,px*w0,py*h0,r*h0);s.addColorStop(0,'rgba('+color+',.9)');s.addColorStop(.55,'rgba('+color+',.45)');s.addColorStop(1,'rgba('+color+',0)');g.fillStyle=s;g.fillRect(0,0,w0,h0);});return c;}
+const SHAPE=[[.3,.62,.34],[.45,.45,.42],[.6,.55,.38],[.73,.66,.27],[.2,.7,.22],[.52,.68,.3]];
+const cloudDay=puff(420,200,'150,165,195',SHAPE),cloudNight=puff(420,200,'200,210,235',SHAPE),dot=puff(64,64,'255,255,255',[[.5,.5,.5]]),warm=puff(64,64,'255,196,80',[[.5,.5,.5]]);
+function seed(){
+ const small=innerWidth<760,n={rain:150,storm:200,snow:110,fog:8,cloud:7,sun:26,night:110}[sky2]||0;
+ bits=Array.from({length:Math.round(n*(small?.55:1))},(_,i)=>({x:Math.random(),y:Math.random(),v:.4+Math.random(),s:Math.random(),z:i%3}));
+}
 async function weather(){
  try{
-  const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+place.lat+'&longitude='+place.lon+'&current=temperature_2m,weather_code,is_day');
+  const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+place.lat+'&longitude='+place.lon+'&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,is_day,wind_speed_10m');
   if(!r.ok)throw Error(r.status);
   const c=(await r.json()).current,[kind,icon,label]=KIND(c.weather_code,c.is_day);
-  sky2=kind;document.documentElement.dataset.weather=kind;
-  chip.textContent=icon+' '+Math.round(c.temperature_2m)+'° · '+place.name;chip.title=label+'. Bấm để dùng vị trí của bạn.';chip.hidden=!user;
-  const count={rain:110,storm:150,snow:70,fog:9,cloud:6,sun:14,night:60}[kind];
-  bits=Array.from({length:count},()=>({x:Math.random(),y:Math.random(),v:.4+Math.random(),s:Math.random()}));
-  if(!wRun){wRun=true;requestAnimationFrame(sweep);}
+  info={icon,label,temp:Math.round(c.temperature_2m),feel:Math.round(c.apparent_temperature),wet:c.relative_humidity_2m,wind:Math.round(c.wind_speed_10m)};
+  wind=Math.min(1,(c.wind_speed_10m||0)/40);
+  if(kind!==sky2){sky2=kind;seed();}
+  document.documentElement.dataset.weather=kind;
+  chip.textContent=icon+' '+info.temp+'° · '+place.name;chip.title=label+'. Bấm để dùng vị trí của bạn.';
+  paintWeather();
  }catch(e){console.warn('Chưa lấy được thời tiết:',e.message);}
+}
+function locate(){
+ navigator.geolocation?.getCurrentPosition(pos=>{
+  place={lat:+pos.coords.latitude.toFixed(1),lon:+pos.coords.longitude.toFixed(1),name:'Gần bạn'};
+  try{localStorage.setItem('sg-place',JSON.stringify(place));}catch(e){}weather();
+ },()=>{chip.title='Chưa được phép lấy vị trí, đang dùng '+place.name+'.';const n=root.querySelector('.yk-now-place');if(n)n.textContent='Chưa được phép lấy vị trí';});
+}
+chip.onclick=locate;
+
+/* thẻ giờ ngày ngay dưới phần chào ở trang chủ */
+function paintWeather(){
+ const box=root.querySelector('.yk-now-sky');if(!box)return;
+ box.innerHTML=info?'<span class="yk-now-icon" aria-hidden="true">'+info.icon+'</span><div><strong>'+info.temp+'°C · '+info.label+'</strong><small>Cảm giác '+info.feel+'° · Ẩm '+info.wet+'% · Gió '+info.wind+' km/h</small><button type="button" class="yk-now-place" title="Dùng vị trí của bạn">📍 '+esc(place.name)+'</button></div>':'<small>Đang xem trời…</small>';
+ box.querySelector('button')?.addEventListener('click',locate);
+}
+function paintClock(){
+ const card=root.querySelector('#yk-now');if(!card)return;
+ const d=new Date(),h=d.getHours(),two=n=>String(n).padStart(2,'0');
+ card.querySelector('.yk-now-hello').textContent=h<5?'Khuya rồi, nhớ nghỉ ngơi':h<11?'Chào buổi sáng':h<13?'Chào buổi trưa':h<18?'Chào buổi chiều':'Chào buổi tối';
+ card.querySelector('time').innerHTML=two(h)+':'+two(d.getMinutes())+'<i>'+two(d.getSeconds())+'</i>';
+ card.querySelector('.yk-now-date').textContent=['Chủ nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'][d.getDay()]+', ngày '+d.getDate()+' tháng '+(d.getMonth()+1)+' năm '+d.getFullYear();
+}
+function mountClock(){
+ const hero=page==='home'&&user&&root.querySelector('.hero');
+ if(!hero||root.querySelector('#yk-now'))return;
+ hero.insertAdjacentHTML('afterend','<div id="yk-now" class="card"><div><small class="yk-now-hello"></small><time></time><span class="yk-now-date"></span></div><div class="yk-now-sky"></div></div>');
+ paintClock();paintWeather();
+}
+const clockRender=render;
+render=function(){clockRender();mountClock();};
+mountClock();setInterval(paintClock,1000);
+
+/* ---------- vẽ trời ---------- */
+function lightning(W,H){
+ const main=[[W*(.15+Math.random()*.7),0]];
+ while(main.at(-1)[1]<H*.62){const [px,py]=main.at(-1);main.push([px+(Math.random()-.5)*90,py+25+Math.random()*45]);}
+ const k=2+(Math.random()*(main.length-4)|0),fork=[main[k]];
+ const side=Math.random()<.5?-1:1;for(let i=0;i<4;i++){const [px,py]=fork.at(-1);fork.push([px+side*(20+Math.random()*40),py+20+Math.random()*30]);}
+ return [main,fork];
+}
+function paintSky(now,k){
+ const W=wc.width,H=wc.height,night=dark();
+ if(sky2==='rain'||sky2==='storm'){
+  const lean=.12+wind*.45;w.lineCap='round';
+  for(const b of bits){const depth=[.55,.8,1.15][b.z];
+   b.y+=(.018+b.v*.01)*depth*k;b.x-=(.018+b.v*.01)*depth*lean*H/W*k;if(b.x<0)b.x+=1;
+   const px=b.x*W,py=b.y*H,len=(12+b.s*14)*depth;
+   w.strokeStyle=(night?'rgba(190,220,255,':'rgba(60,100,155,')+(.18+b.z*.13)+')';w.lineWidth=.7+b.z*.45;w.beginPath();w.moveTo(px,py);w.lineTo(px-len*lean,py+len);w.stroke();
+   /* giọt gần chạm đáy thì tóe thành vòng nước */
+   if(b.y>.97+b.s*.03){if(b.z===2)b.splash={x:px,t:now};b.y=-.05;b.x=Math.random();}
+   if(b.splash){const a=(now-b.splash.t)/320;if(a>=1)b.splash=null;else{w.strokeStyle=(night?'rgba(200,225,255,':'rgba(60,100,155,')+(1-a)*.5+')';w.lineWidth=1;w.beginPath();w.ellipse(b.splash.x,H-6,2+a*14,1+a*4,0,Math.PI,0);w.stroke();}}
+  }
+ }
+ if(sky2==='storm'){
+  if(!bolt||now-bolt.t>bolt.gap)bolt={t:now,gap:9000+Math.random()*6000,paths:lightning(W,H)};
+  const age=now-bolt.t;
+  if(age<520){const a=age<90?age/90:1-(age-90)/430;
+   w.fillStyle='rgba(205,218,255,'+a*.14+')';w.fillRect(0,0,W,H);
+   w.save();w.shadowColor='#8fb4ff';w.shadowBlur=22;w.strokeStyle='rgba('+(night?'240,245,255,':'105,125,220,')+a*.9+')';
+   bolt.paths.forEach((p,i)=>{w.lineWidth=i?1.4:3;w.beginPath();p.forEach(([px,py],j)=>j?w.lineTo(px,py):w.moveTo(px,py));w.stroke();});w.restore();}
+ }
+ if(sky2==='snow'){
+  for(const b of bits){const r=2+b.z*1.8+b.s*1.5;
+   b.y+=(.0012+b.z*.0011)*b.v*k;b.x+=(Math.sin(now/1100+b.s*9)*.0006-wind*.001)*k;if(b.y>1.02){b.y=-.02;b.x=Math.random();}if(b.x<0)b.x+=1;
+   w.globalAlpha=.45+b.z*.25;
+   if(!night){w.fillStyle='#9fb6d6';w.beginPath();w.arc(b.x*W,b.y*H,r*.8,0,7);w.fill();}
+   w.drawImage(dot,b.x*W-r*1.5,b.y*H-r*1.5,r*3,r*3);}
+  w.globalAlpha=1;
+ }
+ if(sky2==='cloud'||sky2==='storm'||sky2==='rain'){
+  const img=night?cloudNight:cloudDay,list=sky2==='cloud'?bits:[0,1,2,3].map(i=>({x:i/3,y:i%2*.3,v:1,s:i/4,z:2}));
+  list.forEach((b,i)=>{const size=(.7+b.s*.8)*Math.min(520,W*.55),x0=(((b.x*1.5+now*(.000006+b.z*.000004)*(1+wind*2))%1.5)-.25)*W;
+   w.globalAlpha=sky2==='cloud'?.3+b.z*.08:.38;w.drawImage(img,x0-size/2,(b.y*.26-.09)*H+(i%2)*14,size,size*.48);});
+  w.globalAlpha=1;
+ }
+ if(sky2==='fog'){
+  const img=night?cloudNight:cloudDay;
+  bits.forEach((b,i)=>{const size=W*(.6+b.s*.5),x0=(((b.x*1.8+now*(i%2?.00001:-.000007))%1.8+1.8)%1.8-.4)*W;
+   w.globalAlpha=.2+.1*Math.sin(now/2600+i);w.drawImage(img,x0-size/2,H*(.28+b.y*.62),size,size*.3);});
+  w.globalAlpha=1;
+ }
+ if(sky2==='sun'){
+  const sx0=W*.94,sy=-20,g=w.createRadialGradient(sx0,sy,0,sx0,sy,Math.max(W,H)*.6);g.addColorStop(0,'rgba(255,214,110,.42)');g.addColorStop(.25,'rgba(255,190,70,.16)');g.addColorStop(1,'rgba(255,190,70,0)');w.fillStyle=g;w.fillRect(0,0,W,H);
+  w.save();w.translate(sx0,sy);
+  for(let i=0;i<9;i++){const a=Math.PI*.5+i*.19+Math.sin(now/4200+i*2)*.05,far=Math.max(W,H),beam=w.createLinearGradient(0,0,Math.cos(a)*far,Math.sin(a)*far);
+   beam.addColorStop(0,'rgba(255,208,100,'+(.13+.06*Math.sin(now/1700+i*1.7))+')');beam.addColorStop(1,'rgba(255,208,100,0)');w.fillStyle=beam;w.beginPath();w.moveTo(0,0);w.arc(0,0,far,a,a+.07);w.fill();}
+  w.restore();
+  for(const b of bits){b.y-=b.v*.0007*k;if(b.y<-.02)b.y=1.02;const r=4+b.s*10;w.globalAlpha=.25+.45*Math.sin(now/900+b.s*19)**2;w.drawImage(warm,(b.x+Math.sin(now/2400+b.s*9)*.015)*W-r,b.y*H-r,r*2,r*2);}
+  w.globalAlpha=1;
+ }
+ if(sky2==='night'){
+  const mx=W*.9,my=H*.14,halo=w.createRadialGradient(mx,my,10,mx,my,130);halo.addColorStop(0,'rgba(190,200,255,.35)');halo.addColorStop(1,'rgba(190,200,255,0)');w.fillStyle=halo;w.fillRect(mx-130,my-130,260,260);
+  w.fillStyle=night?'#fdf6d8':'#b9b2e6';w.beginPath();w.arc(mx,my,24,Math.PI*.35,Math.PI*1.65);w.quadraticCurveTo(mx-6,my,mx+24*Math.cos(Math.PI*.35),my+24*Math.sin(Math.PI*.35));w.fill();
+  for(const b of bits){const a=.2+.7*Math.sin(now/(600+b.z*300)+b.s*20)**2,r=.8+b.z*.6;w.fillStyle='rgba('+(night?'255,250,225,':'105,95,180,')+a+')';w.beginPath();w.arc(b.x*W,b.y*H*.65,r,0,7);w.fill();
+   if(b.s>.93){w.fillRect(b.x*W-r*4,b.y*H*.65-.5,r*8,1);w.fillRect(b.x*W-.5,b.y*H*.65-r*4,1,r*8);}}
+  if(!star||now-star.t>star.gap)star={t:now,gap:5000+Math.random()*7000,x:.15+Math.random()*.6,y:.05+Math.random()*.25};
+  const p=(now-star.t)/900;
+  if(p<1){const x1=star.x*W+p*260,y1=star.y*H+p*120,g=w.createLinearGradient(x1-110,y1-50,x1,y1);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(1,(night?'rgba(255,255,255,':'rgba(110,100,200,')+Math.sin(p*Math.PI)+')');w.strokeStyle=g;w.lineWidth=2;w.beginPath();w.moveTo(x1-110,y1-50);w.lineTo(x1,y1);w.stroke();}
+ }
 }
 function sweep(now){
  requestAnimationFrame(sweep);
- if(now-wLast<33)return;const k=Math.min(3,(now-wLast)/33);wLast=now;
- w.clearRect(0,0,wc.width,wc.height);chip.hidden=!user||page==='quiz';
- if(!fx()||page==='quiz'||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
- const W=wc.width,H=wc.height;
- for(const b of bits){
-  if(sky2==='rain'||sky2==='storm'){b.y+=b.v*.028*k;b.x-=.002*k;if(b.y>1){b.y=-.05;b.x=Math.random();}w.strokeStyle=dark()?'rgba(180,215,255,.4)':'rgba(70,110,160,.35)';w.lineWidth=1.2;w.beginPath();w.moveTo(b.x*W,b.y*H);w.lineTo(b.x*W-4,b.y*H+14+b.s*10);w.stroke();}
-  else if(sky2==='snow'){b.y+=b.v*.003*k;b.x+=Math.sin(now/900+b.s*9)*.0006;if(b.y>1)b.y=0;w.fillStyle='rgba(255,255,255,.85)';w.beginPath();w.arc(b.x*W,b.y*H,1.5+b.s*2.5,0,7);w.fill();}
-  else if(sky2==='fog'||sky2==='cloud'){b.x+=b.v*.0006*k;if(b.x>1.3)b.x=-.3;const R=140+b.s*180,Y=(sky2==='cloud'?b.y*.35:b.y)*H,g=w.createRadialGradient(b.x*W,Y,0,b.x*W,Y,R);g.addColorStop(0,'rgba(215,220,232,.22)');g.addColorStop(1,'rgba(215,220,232,0)');w.fillStyle=g;w.fillRect(b.x*W-R,Y-R,R*2,R*2);}
-  else if(sky2==='sun'){b.y-=b.v*.001*k;if(b.y<0)b.y=1;w.fillStyle='rgba(255,190,60,'+(.2+.25*Math.sin(now/500+b.s*9)**2)+')';w.beginPath();w.arc(b.x*W,b.y*H,2+b.s*3,0,7);w.fill();}
-  else{w.fillStyle='rgba('+(dark()?'255,250,220,':'120,110,190,')+(.2+.6*Math.sin(now/700+b.s*20)**2)+')';w.fillRect(b.x*W,b.y*H*.5,2,2);}
- }
- if(sky2==='sun'){const g=w.createRadialGradient(W,0,0,W,0,W*.5);g.addColorStop(0,'rgba(255,200,80,.2)');g.addColorStop(1,'rgba(255,200,80,0)');w.fillStyle=g;w.fillRect(0,0,W,H);}
- /* chớp một lần, dịu, cách nhau 14 giây */
- if(sky2==='storm'){const t=now%14000;if(t<600){w.fillStyle='rgba(220,230,255,'+.16*Math.sin(t/600*Math.PI)+')';w.fillRect(0,0,W,H);}}
+ if(now-wLast<30)return;const k=Math.min(3,(now-wLast)/33);wLast=now;
+ w.clearRect(0,0,wc.width,wc.height);
+ chip.hidden=!user||!info||page==='quiz'||page==='home';
+ if(sky2&&user&&fx()&&page!=='quiz'&&!still.matches&&!document.hidden)paintSky(now,k);
 }
-chip.onclick=()=>navigator.geolocation?.getCurrentPosition(pos=>{
- place={lat:+pos.coords.latitude.toFixed(1),lon:+pos.coords.longitude.toFixed(1),name:'Gần bạn'};
- try{localStorage.setItem('sg-place',JSON.stringify(place));}catch(e){}weather();
-},()=>{chip.title='Chưa được phép lấy vị trí, đang dùng '+place.name+'.';});
+requestAnimationFrame(sweep);
 weather();setInterval(weather,20*60000);
 })();

@@ -9,3 +9,13 @@
 #yk-chip{position:fixed;left:274px;bottom:14px;z-index:26;padding:7px 12px;border-radius:20px;border:1px solid var(--line);background:var(--paper,#fffaf3);color:var(--ink,#302832);font-size:13px;cursor:pointer}
 #yk-chip[hidden]{display:none}
 @media(max-width:760px){#yk-pearl{width:84px;height:84px;left:8px;bottom:8px}#yk-chip{left:8px;bottom:8px}}
+#yk-now{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:18px 32px;margin-top:20px;border:2px solid var(--gold,#e8cb85)}
+#yk-now>div:first-child{display:flex;flex-direction:column}
+.yk-now-hello{letter-spacing:.14em;text-transform:uppercase;font-weight:700}
+#yk-now time{font:700 clamp(44px,9vw,64px)/1.15 'Playfair Display',Georgia,serif;font-variant-numeric:lining-nums tabular-nums;color:var(--rose,#a43a52)}
+#yk-now time i{font-style:normal;font-size:.4em;margin-left:8px;opacity:.6}
+.yk-now-sky{display:flex;align-items:center;gap:14px}
+.yk-now-icon{font-size:52px;line-height:1;filter:drop-shadow(0 4px 10px #0003)}
+.yk-now-sky>div{display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+.yk-now-sky strong{font-size:20px}
+.yk-now-place{padding:3px 10px;border-radius:14px;font-size:12px}

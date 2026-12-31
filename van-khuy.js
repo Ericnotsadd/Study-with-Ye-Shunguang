@@ -111,27 +111,6 @@ async function wishPage(main){
 }
 
 /* ---------- Sudden Death ---------- */
-const SD_SONG='assets/sudden-death.m4a',SD_TITLE='Slipknot - Psychosocial (Instrumental version)';
-let run=null,song=null;
-const musicOn=()=>store.get('sg-sd-music',true);
-function songAudio(){
- if(!song){song=new Audio(SD_SONG);song.loop=true;song.preload='none';
-  song.addEventListener('error',()=>{const t=run?.el.querySelector('.yk-song span');if(t)t.textContent='Chưa tải được '+SD_SONG;});}
- return song;
-}
-/* độ lớn theo thanh "Nhạc nền" trong Cài đặt; phải gọi ngay trong cú bấm để điện thoại cho phát */
-function playSong(){
- const a=songAudio(),v=(window.soundLevel?.('music')??50)/100;
- a.volume=Math.min(1,v*.8);a.muted=v===0;
- if(musicOn())a.play().catch(e=>console.warn('Chưa phát được nhạc Sudden Death:',e.name));
-}
-function stopSong(){if(song){song.pause();song.currentTime=0;}}
-function songBar(){
- const bar=run.el.querySelector('.yk-song'),button=bar.querySelector('button');
- const paint=()=>{const on=musicOn();bar.classList.toggle('on',on);button.textContent=on?'Tắt nhạc':'Bật nhạc';button.setAttribute('aria-pressed',on);};
- button.onclick=()=>{store.set('sg-sd-music',!musicOn());if(musicOn())playSong();else song?.pause();paint();};
- paint();
-}
 /* mỗi mệnh đề đúng sai là một câu riêng */
 const pool=()=>exams.flatMap(e=>e.qs.flatMap(q=>q.type==='[TF]'?q.statements.map(s=>({q,title:e.title,extra:s.text,right:s.correct})):[{q,title:e.title}]));
 /* lửa mô phỏng theo điểm ảnh: nhiệt sinh ở đáy, bốc lên, lệch ngang và nguội dần; chuỗi càng dài lửa càng cao */
@@ -202,7 +181,7 @@ function guard(){
  document.addEventListener('visibilitychange',seen);document.addEventListener('fullscreenchange',screenOff);
  me.unguard=()=>{clearInterval(me.timer);me.returnBy=0;warn()?.remove();document.removeEventListener('visibilitychange',seen);document.removeEventListener('fullscreenchange',screenOff);};
 }
-function finishRun(){run.over=true;run.unguard();stopSong();if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});}
+function finishRun(){run.over=true;run.unguard();if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});}
 /* vi phạm: không tính chuỗi, không lưu gì */
 function cancelSD(why){
  finishRun();
@@ -216,17 +195,17 @@ function startSD(){
  full();
  for(let i=list.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[list[i],list[j]]=[list[j],list[i]];}
  const el=document.createElement('div');el.id='yk-sd';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Sudden Death');
- el.innerHTML='<canvas aria-hidden="true"></canvas><div class="yk-song"><i aria-hidden="true">♫</i><span>'+esc(SD_TITLE)+'</span><button type="button"></button></div><div class="yk-sd-box"></div>';document.body.append(el);document.body.style.overflow='hidden';
- run={el,list,i:0,streak:0};window.holdMusic?.(true);flames(el.querySelector('canvas'));songBar();playSong();guard();ask();
+ el.innerHTML='<canvas aria-hidden="true"></canvas><div class="yk-sd-box"></div>';document.body.append(el);document.body.style.overflow='hidden';
+ run={el,list,i:0,streak:0};flames(el.querySelector('canvas'));guard();ask();
  /* giám sát và câu trả lời mở ra sau khi nghi thức niêm phong khép lại */
  const me=run,wait=window.ysgSealCeremony?.('Sudden Death','TỬ CHIẾN · ĐÃ NIÊM PHONG')||0;
  const box=el.querySelector('.yk-sd-box');box.inert=wait>0;
  setTimeout(()=>{if(run!==me||me.over)return;me.armed=true;if(!me.returnBy){box.inert=false;box.querySelector('input')?.focus();}},wait);
 }
 function closeSD(){
- if(run){run.unguard();run.el.remove();}run=null;stopSong();
+ if(run){run.unguard();run.el.remove();}run=null;
  if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
- document.body.style.overflow='';window.holdMusic?.(false);render();
+ document.body.style.overflow='';render();
 }
 function ask(){
  const {q,extra,title}=run.list[run.i],box=run.el.querySelector('.yk-sd-box');

@@ -10,33 +10,6 @@ function meCard(){
 const meRender=render;
 render=function(){meRender();meCard();};
 
-/* vệt con trỏ: chỉ cho chuột, tan sau 0,4 giây, theo nút "Hiệu ứng" */
-(()=>{
- if(!matchMedia('(pointer:fine)').matches)return;
- const LIFE=400,c=document.createElement('canvas');c.id='fx-trail';c.setAttribute('aria-hidden','true');document.body.append(c);
- const x=c.getContext('2d');let points=[],running=false;
- const size=()=>{c.width=c.clientWidth;c.height=c.clientHeight;};size();new ResizeObserver(size).observe(c);
- const on=()=>document.documentElement.classList.contains('fx')&&page!=='quiz';
- function draw(){
-  const now=performance.now(),dark=document.documentElement.dataset.theme==='dark';
-  x.clearRect(0,0,c.width,c.height);
-  if(!on())points=[];
-  points=points.filter(p=>now-p.t<LIFE);
-  x.lineCap='round';
-  for(let i=1;i<points.length;i++){
-   const a=points[i-1],b=points[i],k=1-(now-b.t)/LIFE;
-   x.strokeStyle=(dark?'rgba(150,245,225,':'rgba(214,132,0,')+(k*(dark?.4:.75))+')';x.lineWidth=.5+k*(dark?1.2:2.2);
-   x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);x.stroke();
-  }
-  running=points.length>0;
-  if(running)requestAnimationFrame(draw);
- }
- addEventListener('pointermove',e=>{
-  if(e.pointerType!=='mouse'||!on())return;
-  const p={x:e.clientX,y:e.clientY,t:performance.now()};points.push(p);
-  if(!running){running=true;requestAnimationFrame(draw);}
- },{passive:true});
-})();
 if(user&&page!=='quiz')render();
 
 /* số ở hàng thống kê trang chủ đếm từ 0 mỗi lần chuyển về trang chủ */

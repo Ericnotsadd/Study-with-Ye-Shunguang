@@ -1,0 +1,48 @@
+/* Giao diện điện thoại. Nạp sau cùng để ghi đè các tệp trước. */
+.quiz-end{justify-content:space-between}
+#dock-bg{display:none}
+@media(max-width:760px){
+ body{padding-bottom:calc(62px + env(safe-area-inset-bottom))}
+ /* gom các nút nổi vào một thanh dưới đáy để không che đề */
+ #dock-bg{display:block;position:fixed;left:0;right:0;bottom:0;height:calc(60px + env(safe-area-inset-bottom));z-index:19;background:var(--paper);border-top:2px solid var(--gold);box-shadow:0 -4px 14px #0002}
+ body #theme-toggle,body.has-chat #theme-toggle{left:10px;right:auto;bottom:calc(8px + env(safe-area-inset-bottom));height:44px;box-shadow:none}
+ body #chat-bubble{right:10px;bottom:calc(8px + env(safe-area-inset-bottom));width:44px;height:44px;font-size:20px;box-shadow:none}
+ body #report-dock,body.has-chat #report-dock{right:66px;bottom:calc(8px + env(safe-area-inset-bottom))}
+ body #report-btn{width:44px;height:44px;box-shadow:none}
+ body #report-dock p,body.in-quiz #report-dock p{display:none}
+ body #vinyl,body #vinyl-fx{right:122px;bottom:calc(8px + env(safe-area-inset-bottom))}
+ body #song{right:144px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:calc(100vw - 154px)}
+ body #chat-panel,body #report-panel,body.has-chat #report-panel,body.in-quiz #report-panel{right:12px;bottom:calc(68px + env(safe-area-inset-bottom));max-height:calc(100dvh - 90px)}
+ #bell{position:absolute}
+ body.in-quiz .main{padding-bottom:20px}
+ /* banner gọn hơn để thấy nội dung sớm */
+ .tet-banner{padding:10px 24px;margin-bottom:14px}
+ .tet-banner h2{font-size:21px;margin:0}
+ .tet-banner p,.tet-banner span{font-size:12px}
+ .hero{padding-bottom:0;min-height:0}
+ .fx .hero::after,.fx .fx-enter .hero::after,.hero::after{position:static;display:block;width:auto;height:auto;margin:14px -22px 0 -16px;aspect-ratio:var(--hero-ratio,1.7778);background-position:center;background-size:cover;animation:none;transform:none;-webkit-mask-image:linear-gradient(180deg,transparent,#000 12%);mask-image:linear-gradient(180deg,transparent,#000 12%)}
+ :root[data-theme="dark"] .hero::after{aspect-ratio:var(--hero-ratio-dark,1.7778)}
+ h1{font-size:24px}
+ .card{padding:16px}
+ /* nút và ô nhập đủ lớn để bấm; chữ 16px để iPhone không tự phóng to */
+ input,select,textarea,#exam-text{font-size:16px}
+ .option{min-height:48px}
+ .quiz .actions>button{flex:1;min-height:46px}
+}
+@media(max-width:760px){
+ .hero{padding-left:16px;padding-right:22px}
+ .students{grid-template-columns:minmax(0,1fr)!important}
+ .students-list{display:flex;gap:8px;overflow-x:auto;padding:10px}
+ .students-list button{flex:none;width:auto!important;margin:0!important;white-space:nowrap}
+ .students .grid{grid-template-columns:minmax(0,1fr)}
+}
+/* danh sách số câu khi làm bài */
+.qnav{margin:14px 0;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
+.qnav summary{display:flex;justify-content:space-between;gap:10px;padding:12px 16px;cursor:pointer;font-weight:600}
+.qnav summary::after{content:"▾"}
+.qnav[open] summary::after{content:"▴"}
+.qnav summary span{margin-left:auto;font-weight:400;color:var(--muted)}
+.qnav-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:8px;padding:0 12px 12px;max-height:40vh;overflow-y:auto}
+.qnav-grid button{min-height:44px;padding:0}
+.qnav-grid button.done{background:var(--rose);border-color:var(--rose);color:var(--paper)}
+.qnav-grid button.current{outline:3px solid var(--gold,#d9a520);outline-offset:-1px}

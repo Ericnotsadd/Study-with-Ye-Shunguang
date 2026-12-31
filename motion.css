@@ -1,0 +1,19 @@
+/* Dấu ngoặc kép mở đầu và kết thúc diễn đàn, theo màu chủ đề */
+.main[data-page="forum"]>h1::before,.main[data-page="forum"]::after{display:block;font:700 clamp(90px,14vw,160px)/.8 Georgia,"Times New Roman",serif;color:var(--rose);pointer-events:none}
+.main[data-page="forum"]>h1::before{content:"\201C";height:.55em;margin-bottom:8px}
+.main[data-page="forum"]::after{content:"\201D";text-align:right;height:.55em;margin-top:20px}
+[data-theme="dark"] .main[data-page="forum"]>h1::before,[data-theme="dark"] .main[data-page="forum"]::after{color:var(--gold,#f2c14e)}
+
+/* tương tác: chỉ chạy khi bật "Hiệu ứng" */
+.fx .card{transition:translate .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s,border-color .3s}
+@media(hover:hover){
+ .fx .main:not(.quiz) .card:hover{translate:0 -3px;box-shadow:0 14px 30px #3028322b;border-color:var(--rose)}
+ .fx .msg:hover .ava,.fx .post:hover>div .ava{scale:1.12;rotate:-6deg}
+ .fx .results tbody tr:hover{background:#c8161d14}
+}
+.fx .ava{transition:scale .25s,rotate .25s}
+.fx .results tbody tr{transition:background-color .2s}
+.fx :is(input,textarea,select){transition:box-shadow .25s,border-color .25s}
+.fx :is(input,textarea,select):focus{box-shadow:0 0 0 4px #c8161d2e;border-color:var(--rose)}
+.fx .post [data-e].primary{animation:fx-react .45s ease-out}
+@keyframes fx-react{50%{scale:1.3}}

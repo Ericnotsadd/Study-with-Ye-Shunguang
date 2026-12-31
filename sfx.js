@@ -129,11 +129,6 @@ function deploy(){
 /* hiệu ứng nhìn: vòng kiếm khí nở từ chỗ bấm, trang mở ra từ giữa */
 function burst(x,y,unfold){
  if(!enabled())return;
- const layer=(css,frames,ms)=>{const d=document.createElement('div');d.setAttribute('aria-hidden','true');d.style.cssText='position:fixed;pointer-events:none;z-index:2147483000;'+css;document.body.append(d);d.animate(frames,{duration:ms,easing:'cubic-bezier(.2,.8,.2,1)',fill:'forwards'}).onfinish=()=>d.remove();};
- const at='left:'+(x-30)+'px;top:'+(y-30)+'px;width:60px;height:60px;';
- layer(at+'border:3px solid #f2c14e;border-radius:50%;box-shadow:0 0 18px #c8161d',[{transform:'scale(.2)',opacity:1},{transform:'scale(4)',opacity:0}],520);
- layer(at+'border:2px solid #fff3d0;transform:rotate(45deg)',[{transform:'rotate(45deg) scale(.2)',opacity:1},{transform:'rotate(225deg) scale(2.6)',opacity:0}],600);
- layer('left:0;width:100%;top:'+y+'px;height:2px;background:linear-gradient(90deg,transparent,#f2c14e,#fff,#f2c14e,transparent)',[{transform:'scaleX(0)',opacity:1},{transform:'scaleX(1.2)',opacity:0}],420);
   if(unfold)setTimeout(()=>root.querySelector('.main')?.animate([{clipPath:'inset(48% 0 48% 0)'},{clipPath:'inset(0% 0 0% 0)'}],{duration:480,easing:'cubic-bezier(.2,.8,.2,1)'}),40);
 }
 /* lướt chuột qua mục: tiếng dây ngân, mỗi mục một nốt ngũ cung */

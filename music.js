@@ -45,7 +45,11 @@ disc.onclick=()=>{off=!audio.paused;if(off)audio.pause();else play();try{localSt
 /* trình duyệt chặn tự phát, nên chờ lần chạm đầu tiên vào trang */
 function stopWaiting(){removeEventListener('click',first,true);removeEventListener('keydown',first,true);}
 /* chỉ thôi chờ khi nhạc đã phát: phím như Shift, Ctrl không được trình duyệt tính là tương tác */
+let held=false,wasOn=false;
+/* Sudden Death có nhạc riêng nên tạm dừng nhạc nền */
+window.holdMusic=h=>{if(h){wasOn=!audio.paused;held=true;audio.pause();}else{held=false;if(wasOn)play();}};
 function first(e){
+ if(held)return;
  if(off){stopWaiting();return;}
  if(!audio.paused||disc.contains(e.target))return;
  play().then(ok=>{if(ok)stopWaiting();});

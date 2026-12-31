@@ -1,0 +1,33 @@
+@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&family=Noto+Serif:wght@700;800&display=swap');
+/* Chế độ sáng dùng nguyên bảng màu trong style.css (v10); file này lo phông chữ, bố cục và chế độ tối */
+body{font-family:'Be Vietnam Pro',"Segoe UI",sans-serif}
+h1,h2,h3,.brand{font-family:'Noto Serif',Georgia,serif;letter-spacing:-.01em}
+h1{font-size:clamp(26px,3.2vw,40px);line-height:1.25}h2{font-size:23px}h3{font-size:18px}
+.main{max-width:1100px}
+.side>small{margin-top:auto;padding:14px}
+/* bảng tin */
+.board{background:var(--paper);border:1px solid var(--line);border-top:4px solid var(--rose);border-radius:15px;padding:22px clamp(18px,3vw,34px) 12px}
+.board ul{list-style:none;margin:0;padding:0;max-height:380px;overflow-y:auto}
+.board li{padding:14px 0;border-top:1px solid var(--line)}.board li p{margin:8px 0 0;max-width:70ch}
+form.card label{display:block;margin-bottom:12px}
+/* banner: chữ bên trái, hình ở khung riêng bên phải */
+.hero{position:relative;overflow:hidden;background:var(--dark);padding-right:calc(40% + 20px)}
+.hero::after{content:"";position:absolute;top:0;bottom:0;right:0;width:40%;background:var(--hero-image,url('assets/background-4.png')) center 20%/cover no-repeat}
+.hero h1{white-space:nowrap;overflow:hidden;width:100%}
+@media(max-width:760px){.side>small{margin-top:0}.hero{padding-right:22px;padding-bottom:200px}.hero::after{top:auto;width:100%;height:180px}.hero h1{white-space:normal}}
+#theme-toggle{position:fixed;right:14px;bottom:14px;z-index:20;box-shadow:0 4px 14px #0003}
+/* chế độ tối */
+:root[data-theme="dark"]{--paper:#282029;--line:#47394a;--ink:#f3eaf0;--muted:#bcaeb8;color-scheme:dark}
+[data-theme="dark"] body{background:#1a151c}
+[data-theme="dark"] body::before{background:linear-gradient(rgba(26,21,28,.9),rgba(26,21,28,.9)),url('assets/background-main.png') center/cover no-repeat}
+[data-theme="dark"] :is(input,select,textarea,.option){background:var(--paper);color:var(--ink)}
+[data-theme="dark"] :is(.option:has(input:checked),.tag){background:#53303d;color:#f7dfe5}
+[data-theme="dark"] .departure-warning{background:var(--paper);color:var(--ink)}
+[data-theme="dark"] .error{color:#f08ba0}
+/* chuông và gắn thẻ */
+#bell{position:fixed;top:12px;right:14px;z-index:25;width:44px;height:44px;padding:0;border-radius:50%;box-shadow:0 4px 14px #0003}
+#bell b{position:absolute;top:-4px;right:-4px;min-width:20px;border-radius:10px;background:#c4122f;color:#fff;font-size:12px;line-height:20px}
+#bell-panel{position:fixed;top:64px;right:14px;z-index:25;width:min(360px,calc(100vw - 28px));max-height:70vh;overflow-y:auto}
+#bell-panel button{display:block;width:100%;text-align:left;margin-top:8px}#bell-panel span{display:block;overflow-wrap:anywhere}
+#bell[hidden],#bell-panel[hidden],#bell b[hidden]{display:none}
+#tag-tips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}

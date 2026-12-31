@@ -1,8 +1,4 @@
-/* Dấu ngoặc kép mở đầu và kết thúc diễn đàn, theo màu chủ đề */
-.main[data-page="forum"]>h1::before,.main[data-page="forum"]::after{display:block;font:700 clamp(90px,14vw,160px)/.8 Georgia,"Times New Roman",serif;color:var(--rose);pointer-events:none}
-.main[data-page="forum"]>h1::before{content:"\201C";height:.55em;margin-bottom:8px}
-.main[data-page="forum"]::after{content:"\201D";text-align:right;height:.55em;margin-top:20px}
-[data-theme="dark"] .main[data-page="forum"]>h1::before,[data-theme="dark"] .main[data-page="forum"]::after{color:var(--gold,#f2c14e)}
+/* Không thêm dấu ngoặc trang trí lớn ở đầu hoặc cuối diễn đàn. */
 
 /* tương tác: chỉ chạy khi bật "Hiệu ứng" */
 .fx .card{transition:translate .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s,border-color .3s}

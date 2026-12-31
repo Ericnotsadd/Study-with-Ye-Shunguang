@@ -6,6 +6,26 @@ let fxPage='',fxBar=0,fxSide=false,fxQuestion='';
 /* giữ lớp fx-enter đủ lâu để cả nội dung tải sau cũng được chạy hiệu ứng */
 const FX_ENTER=3200;
 
+/* Giữ nguyên tiến trình Web Animation khi chuyển sang tab khác.
+   Trình duyệt có thể tự làm rAF/CSS hiện thời treo; khi quay lại, chỉ
+   tiếp tục các animation đang chạy thay vì tạo lại hoặc cắt cảnh. */
+const fxPausedAnimations=new Set();
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){
+  document.getAnimations?.().forEach(animation=>{
+   if(animation.playState==='running'){
+    fxPausedAnimations.add(animation);
+    animation.pause();
+   }
+  });
+ }else{
+  fxPausedAnimations.forEach(animation=>{
+   if(animation.playState==='paused')animation.play();
+  });
+  fxPausedAnimations.clear();
+ }
+});
+
 function fxToggle(){
  fxOn=!fxOn;try{localStorage.setItem(FX_KEY,fxOn?'on':'off');}catch(e){}
  document.documentElement.classList.toggle('fx',fxOn);

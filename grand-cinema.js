@@ -52,6 +52,6 @@ const oldLogin=window.login;if(typeof oldLogin==='function'){window.login=functi
 const oldStart=window.start;if(typeof oldStart==='function'){window.start=async function(mode){const before=typeof active!=='undefined'?active:null;await oldStart(mode);if(typeof active==='undefined'||!active||active===before)return;if(!enabled())return;const duration=mode==='exam'?EXAM_MS:PRACTICE_MS;if(mode==='exam'){if(active.end)active.end+=duration;makeScene('exam',{title:active.exam?.title||'Bài thi'});examSound();window.hushMusic?.(true,duration);}else{makeScene('practice');practiceSound();}};}
 const oldStop=window.stop;if(typeof oldStop==='function')window.stop=function(){clearScene();return oldStop();};
 const oldFinish=window.finish;if(typeof oldFinish==='function')window.finish=function(){clearScene();return oldFinish();};
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&scene)clearScene();});document.addEventListener('visibilitychange',()=>{if(document.hidden)clearScene();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&scene)clearScene();});
 window.grandCinemaPreview=(kind='admin')=>{if(!enabled())return;const admin=kind==='admin';makeScene(kind==='exam'?'exam':kind==='practice'?'practice':'login',{name:admin?'Nguyễn Tuấn Dũng':'Môn đồ',admin,title:'Khảo thí Yunkui Summit'});if(kind==='admin'||kind==='guest')loginSound(admin);else if(kind==='exam')examSound();else practiceSound();};
 })();

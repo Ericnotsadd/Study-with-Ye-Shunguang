@@ -120,8 +120,8 @@ finish=function(){
  if(Number(score)>=SHOW_FROM&&allowed()){setTimeout(()=>{scoreReveal(score);window.sfxJade?.();},300);}
 };
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
-/* rời trang giữa chừng thì gỡ ngay, không che cảnh báo giám sát */
-document.addEventListener('visibilitychange',()=>{if(document.hidden)close(true);});
+/* Chuyển tab không gỡ/tái tạo cảnh; anim.js giữ timeline animation và
+   tiếp tục từ đúng vị trí khi người dùng quay lại. */
 
 /* đăng nhập thành công: vào, giữ, tan. Admin và thí sinh có hình và tiếng khác nhau */
 /* Đăng nhập: cảnh Canvas 2D canh theo dang-nhap.mp3, hình bám theo đồng hồ của nhạc.

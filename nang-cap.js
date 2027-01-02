@@ -25,17 +25,42 @@ function ncGoal(){
  box.querySelector('.nc-goal')?.remove();
  box.insertAdjacentHTML('afterbegin','<div class="nc-goal"><strong>🔥 '+streak+' ngày liên tiếp</strong><span>Mục tiêu tuần: '+Math.min(week,5)+'/5 bài</span><progress max="5" value="'+week+'" aria-label="Mục tiêu tuần"></progress></div>');
 }
+/* ba lớp tách nhau khi rê chuột: núi mây 4px (ngược chiều), chữ 7px, nhân vật 12px, thêm vệt ánh kim quét chéo */
+const NC_SCENE='<span class="p3-bg" aria-hidden="true"><svg viewBox="0 0 800 300" preserveAspectRatio="xMidYMax slice">'
+ +'<path d="M0 300 90 190 150 230 270 110 360 220 440 160 560 260 660 150 800 250V300Z" fill="#ffe2a0" opacity=".09"/>'
+ +'<path d="M0 300 140 230 220 270 340 190 470 280 590 215 800 300Z" fill="#ffe2a0" opacity=".13"/>'
+ +'<g fill="none" stroke="#ffe2a0" stroke-width="2" stroke-linecap="round" opacity=".28" transform="translate(0 55)"><path d="M470 95h70c16 0 16-22 0-22-4-18-34-18-40-2-14-7-30 8-14 16M500 109h80"/><path d="M360 48h60c13 0 13-18 0-18-4-15-28-15-33-2-12-6-25 7-12 13M330 62h64"/><path d="M190 150h48c10 0 10-14 0-14-3-12-22-12-26-1-9-5-19 5-9 10"/></g>'
+ +'</svg></span><span class="p3-sheen" aria-hidden="true"></span>';
+function ncParallax(hero){
+ hero.insertAdjacentHTML('afterbegin',NC_SCENE);
+ hero.classList.add('p3');
+ let frame=0,last=null;
+ const apply=()=>{
+  frame=0;if(!last||!hero.isConnected)return;
+  const r=hero.getBoundingClientRect(),clamp=v=>Math.max(-1,Math.min(1,v));
+  const x=clamp((last.x-r.left)/r.width*2-1),y=clamp((last.y-r.top)/r.height*2-1);
+  hero.style.setProperty('--mx',x.toFixed(3));hero.style.setProperty('--my',y.toFixed(3));
+  /* vệt sáng nằm theo vị trí chuột, độ nghiêng đổi theo góc so với tâm khung */
+  hero.style.setProperty('--sheen',(50+x*38).toFixed(1)+'%');
+  hero.style.setProperty('--angle',(115+y*x*22).toFixed(1)+'deg');
+ };
+ /* nghe cả vùng sát quanh khung để chuyển động không giật khi chuột vừa chạm viền */
+ const move=e=>{
+  if(!hero.isConnected){removeEventListener('pointermove',move);return;}
+  if(e.pointerType!=='mouse')return;
+  const r=hero.getBoundingClientRect(),m=60;
+  const near=e.clientX>r.left-m&&e.clientX<r.right+m&&e.clientY>r.top-m&&e.clientY<r.bottom+m;
+  if(!near||ncStill()||window.fxFull?.()===false){last=null;hero.classList.remove('p3-on');['--mx','--my'].forEach(v=>hero.style.removeProperty(v));return;}
+  last={x:e.clientX,y:e.clientY};hero.classList.add('p3-on');
+  if(!frame)frame=requestAnimationFrame(apply);
+ };
+ addEventListener('pointermove',move,{passive:true});
+}
 function ncDecorate(){
  const hero=root.querySelector('.hero');
  if(hero&&!hero.querySelector('.nc-petals')){
   hero.insertAdjacentHTML('beforeend','<span class="nc-petals" aria-hidden="true">'+Array.from({length:10},(_,i)=>'<i style="left:'+(55+i*4.5)+'%;animation-delay:-'+(i*1.7%9).toFixed(1)+'s"></i>').join('')+'</span>');
-  hero.onpointermove=e=>{
-   if(e.pointerType!=='mouse'||ncStill())return;
-   const r=hero.getBoundingClientRect();
-   hero.style.setProperty('--px',((e.clientX-r.left)/r.width-.5)*12+'px');
-   hero.style.setProperty('--py',((e.clientY-r.top)/r.height-.5)*8+'px');
-  };
-  hero.onpointerleave=()=>{hero.style.removeProperty('--px');hero.style.removeProperty('--py');};
+  ncParallax(hero);
   const p=[...hero.querySelectorAll('p')].find(x=>x.textContent.includes('Brave'));
   if(p){
    const help=document.createElement('details');help.className='nc-help';

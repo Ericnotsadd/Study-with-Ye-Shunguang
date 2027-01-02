@@ -23,3 +23,17 @@ textarea::placeholder{color:var(--muted);opacity:.55}
 @keyframes fall{to{transform:translate(60px,110vh) rotate(360deg)}}
 @media(max-width:760px){.lantern{display:none}}
 @media(prefers-reduced-motion:reduce){.lantern{animation:none}}
+/* ---------- đèn lồng giấy và đốm sáng trôi dọc hai rìa trang chủ ---------- */
+.edge-lamps{position:absolute;inset:0}
+.edge-lamps[hidden]{display:none}
+.edge-lamp{position:absolute;top:100%;width:var(--w);height:calc(var(--w) * 1.25);opacity:0;will-change:transform}
+.edge-lamp.l{left:calc(var(--edge-left,0px) + var(--x))}
+.edge-lamp.r{right:calc(var(--x) + 8px)}
+.edge-lamp.paper{border-radius:46% 46% 38% 38%;background:radial-gradient(circle at 50% 68%,#fff3b0,#ffab45 45%,#d9432b 100%);box-shadow:0 0 18px 5px #ff9a3c55}
+.edge-lamp.paper::after{content:"";position:absolute;left:28%;right:28%;bottom:-4px;height:4px;border-radius:0 0 4px 4px;background:#c8912e}
+.edge-lamp.glim{height:var(--w);border-radius:50%;background:radial-gradient(circle,#fff8d8 0 18%,#ffd45c99 40%,transparent 70%)}
+.fx .edge-lamp{animation:edge-rise var(--t) linear var(--d) infinite}
+@keyframes edge-rise{0%{transform:translate(0,0) rotate(-4deg);opacity:0}8%{opacity:var(--o)}50%{transform:translate(14px,-56vh) rotate(4deg)}88%{opacity:var(--o)}100%{transform:translate(-4px,-112vh) rotate(-3deg);opacity:0}}
+html:is([data-fxl="0"],[data-fxl="1"]) .edge-lamps,html:not(.fx) .edge-lamps,.zen .edge-lamps,body:has(#yk-sd,.cine) .edge-lamps{display:none}
+@media(max-width:760px){.edge-lamp{scale:.6}.edge-lamp:nth-child(n+5){display:none}.edge-lamp.r{right:2px}.edge-lamp.l{left:2px}}
+@media(prefers-reduced-motion:reduce){.edge-lamps{display:none}}

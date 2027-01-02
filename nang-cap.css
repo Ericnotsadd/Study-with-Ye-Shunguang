@@ -27,8 +27,8 @@
 .nc-help{margin:10px 0;max-width:46ch}
 .nc-help summary{cursor:pointer;font-size:14px}
 
-.hero::after{translate:var(--px,0) var(--py,0)}
-.nc-petals{position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:inherit;z-index:1;translate:calc(var(--px,0px) * -.7) calc(var(--py,0px) * -.7)}
+.hero::after{translate:calc(var(--mx,0) * 12px) calc(var(--my,0) * 8px) 0;transition:translate .35s ease-out}
+.nc-petals{position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:inherit;z-index:1;translate:calc(var(--mx,0) * -6px) calc(var(--my,0) * -4px) 0}
 .nc-petals i{position:absolute;top:-14px;width:9px;height:12px;border-radius:80% 0;background:#ffb7c9;opacity:0}
 .nc-petals i:nth-child(even){background:#ffd45c}
 .fx .nc-petals i{animation:nc-fall 9s linear infinite}
@@ -72,3 +72,16 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #yk-now time b{display:inline-block;width:.6em;text-align:center;font-weight:inherit}
 .tu-count{font-variant-numeric:lining-nums tabular-nums}
 .nc-sound{font-weight:600}
+
+/* ---------- khung chào nhiều lớp ---------- */
+.hero.p3::before{display:none}
+.hero.p3>:not(.p3-bg,.p3-sheen,.nc-petals){position:relative;z-index:2}
+.hero.p3>:is(.kicker,h1,p,details){translate:calc(var(--mx,0) * 7px) calc(var(--my,0) * 5px) 0;transition:translate .3s ease-out}
+.p3-bg{position:absolute;inset:-10px;z-index:0;pointer-events:none;translate:calc(var(--mx,0) * -4px) calc(var(--my,0) * -4px) 0;transition:translate .45s ease-out}
+.p3-bg svg{display:block;width:100%;height:100%}
+.p3-sheen{position:absolute;inset:0;z-index:3;pointer-events:none;border-radius:inherit;opacity:0;mix-blend-mode:screen;transition:opacity .45s;
+ background:linear-gradient(var(--angle,115deg),transparent calc(var(--sheen,50%) - 18%),#ffcf6a1f calc(var(--sheen,50%) - 7%),#fff3c466 var(--sheen,50%),#ffcf6a1f calc(var(--sheen,50%) + 7%),transparent calc(var(--sheen,50%) + 18%))}
+.hero.p3-on .p3-sheen{opacity:1}
+/* ảnh nhân vật chờm ra ngoài một chút để khi dịch không lộ mép */
+@media(min-width:761px){.hero.p3::after{top:-14px;bottom:-14px;right:-14px;width:calc(40% + 14px)}}
+@media(max-width:760px){.p3-sheen{display:none}}

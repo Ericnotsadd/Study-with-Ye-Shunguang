@@ -99,6 +99,13 @@ window.ysgSealCeremony=(title,note)=>{
  if(!allowed())return 0;
  epic('seal','Lệnh bài khai khảo',title,note);window.sfxSeal?.();return LENGTH-EXIT_MS;
 };
+/* Sudden Death: trống dồn và chớp đỏ, ngắn hơn hẳn thi thật */
+window.ysgSuddenCeremony=()=>{
+ if(!allowed())return 0;
+ const life=2400,el=mount('cine-sudden','<div><strong>SUDDEN DEATH</strong><small>Sai một câu là dừng</small></div>',life);
+ el.setAttribute('role','status');window.sfxSudden?.();
+ return life-EXIT_MS;
+};
 let hushDelay=null;
 const cineStart=start;
 start=async function(mode){

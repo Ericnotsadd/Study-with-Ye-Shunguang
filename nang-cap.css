@@ -34,3 +34,41 @@
 .fx .nc-petals i{animation:nc-fall 9s linear infinite}
 @keyframes nc-fall{10%,80%{opacity:.85}100%{translate:-40px 420px;rotate:340deg;opacity:0}}
 @media(prefers-reduced-motion:reduce){.fx .nc-petals i,.hero .yk-sd-go:hover{animation:none}}
+
+/* ---------- không cho quét khối chữ của giao diện ---------- */
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* vẫn chọn được: ô nhập, đề và bài giải, diễn đàn, chat, bảng tin, lời ước, báo lỗi */
+:is(input,textarea,[contenteditable],.quiz h2,.quiz .option,.quiz .statement,.quiz .review,.yk-q,.yk-sd-box .yk-q+p:not(.yk-big,.yk-a),.post,.msg,.board li,.yk-wish p,.report-list,#bell-panel button span){-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+:is(.post,.msg) :is(button,.ava,.pin-label,.social>.actions),.quiz .review>:is(strong,small){-webkit-user-select:none;user-select:none}
+
+/* ---------- cụm nút góc phải dưới: cùng tâm, cách đều 16px ---------- */
+@media(min-width:761px){
+ body.has-chat #report-dock{right:92px;bottom:23px}
+ body #vinyl,body #vinyl-fx{right:156px;bottom:25px}
+ body #song{right:178px;max-width:calc(100vw - 192px)}
+ body #theme-toggle{right:18px}
+ body.has-chat #theme-toggle{bottom:94px}
+}
+/* cửa sổ hẹp: nút Sáng/Tối chỉ còn biểu tượng */
+@media(min-width:761px) and (max-width:1280px){
+ body #theme-toggle{width:48px;height:48px;padding:0;font-size:0;right:23px}
+ #theme-toggle::before{content:"🌙";font-size:20px}
+ :root[data-theme="dark"] #theme-toggle::before{content:"☀️"}
+}
+
+/* ---------- Sudden Death: viền đỏ trầm đập chậm, khác hẳn Làm bài ngay ---------- */
+.fx .hero .yk-sd-go:not(:hover,:focus-visible){animation:sd-pulse 2.6s ease-in-out infinite}
+@keyframes sd-pulse{0%,100%{border-color:#7a1c10;box-shadow:0 0 6px #7a100855}14%,42%{border-color:#ff3b1f;box-shadow:0 0 18px 2px #c4120c99}28%{border-color:#a32614;box-shadow:0 0 10px #a3100899}}
+@media(prefers-reduced-motion:reduce){.fx .hero .yk-sd-go{animation:none!important}}
+.cine-sudden{display:grid;place-items:center;padding:20px;text-align:center;background:radial-gradient(circle,#5a0703f5,#0d0000 75%)}
+.cine-sudden div{animation:sd-hit .38s cubic-bezier(.2,1.6,.4,1) 4}
+.cine-sudden strong{display:block;font:700 clamp(38px,10vw,92px)/1.2 'Playfair Display',Georgia,serif;color:#ffd0a0;text-shadow:0 0 30px #ff2a00}
+.cine-sudden small{display:block;margin-top:10px;letter-spacing:.3em;text-transform:uppercase;font-weight:700;color:#ff8a5c}
+@keyframes sd-hit{from{scale:1.14;filter:brightness(1.8)}}
+
+/* ---------- thẻ thời tiết, đồng hồ, đếm ngược ---------- */
+#yk-now .yk-now-place{background:#fff;color:#5c1420;border:1.5px solid #a43a52;font-weight:700}
+:root[data-theme="dark"] #yk-now .yk-now-place{background:#ffffff26;color:#fff6da;border-color:#f2d58a}
+#yk-now time b{display:inline-block;width:.6em;text-align:center;font-weight:inherit}
+.tu-count{font-variant-numeric:lining-nums tabular-nums}
+.nc-sound{font-weight:600}

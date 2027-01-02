@@ -99,6 +99,12 @@ const cinema=(chord,bells,flyers,p)=>()=>{
 const loginAdmin=cinema([110,164.8,220],[440,554,659,880,1109,1319],9,1);
 const loginGuest=cinema([130.8,196,261.6],[523.25,783.99,1046.5,1318.5],4,.75);
 window.sfxLogin=admin=>(admin?loginAdmin:loginGuest)();
+/* Sudden Death: trống dồn nhanh dần rồi nện một tiếng, dài chừng 1.5s */
+window.sfxSudden=()=>{
+ if(!enabled()||!audio())return;duck(2000);
+ [0,.24,.45,.63,.78,.9,1,1.08].forEach((w,i)=>boom(100+i*9,.22+i*.04,.22,w));
+ boom(160,.75,1,1.2);sweep(4000,70,.7,.3,1.2,.8);
+};
 window.sfxSeal=ceremony([98,146.8,233.1],[392,466,587,784],[784,932,1175,1568],1,()=>{[1.1,1.3,1.75,1.95].forEach(w=>boom(125,.38,.3,w));sweep(900,10000,.25,.25,2.3);});
 window.sfxWarmup=ceremony([146.8,220,293.7],[587,740,880,1175],[1175,1480,1760,2349],.85,()=>{[1.25,1.5,1.62,2].forEach(w=>boom(140,.22,.25,w));});
 window.sfxJade=()=>{

@@ -46,3 +46,28 @@ body:has(#yk-sd) :is(#vinyl,#vinyl-fx,#song){z-index:64}
 .yk-rank button:hover{text-decoration:underline}
 #yk-sd .yk-song{position:fixed;top:10px;left:50%;translate:-50% 0;z-index:3;width:max-content;max-width:calc(100% - 20px);padding:7px 14px;border-radius:20px;border:1px dashed #ff8a4c;background:#240504ee;color:#ffcf66;font-size:13px;cursor:pointer}
 #yk-sd{padding-top:62px}
+
+/* cảnh trên núi */
+.yk-mount{background:linear-gradient(#9fcbea,#fbe3cd 70%,#f6d6c4);user-select:none}
+.yk-mount .night{display:none}
+:root[data-theme="dark"] .yk-mount{background:linear-gradient(#0d1438,#34285c 65%,#5a3a66)}
+:root[data-theme="dark"] .yk-mount .night{display:inline}
+:root[data-theme="dark"] .yk-mount .day{display:none}
+.yk-mount .sign{font:700 13px 'Be Vietnam Pro',system-ui,sans-serif;fill:#fff3d0}
+.fx .yk-mount .cloud{animation:yk-float 14s ease-in-out infinite alternate}
+.fx .yk-mount .cloud.b{animation-duration:19s;animation-direction:alternate-reverse}
+.fx .yk-mount .crane{animation:yk-fly 26s linear infinite}
+.fx .yk-mount .crane.b{animation-delay:-11s;animation-duration:33s}
+.fx .yk-mount .water{animation:yk-flow 1.2s linear infinite}
+.fx .yk-mount .glow{animation:yk-glow 2.4s ease-in-out infinite alternate}
+.fx .yk-mount .petals circle{animation:yk-petal 9s linear infinite}
+@keyframes yk-float{from{translate:-22px 0}to{translate:26px 0}}
+@keyframes yk-fly{from{translate:-140px 20px}to{translate:920px -50px}}
+@keyframes yk-flow{to{stroke-dashoffset:-32}}
+@keyframes yk-glow{from{opacity:.55}}
+@keyframes yk-petal{from{translate:0 0;opacity:1}to{translate:-50px 170px;opacity:0}}
+@media(prefers-reduced-motion:reduce){.fx .yk-mount *{animation:none!important}}
+.yk-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:14px}
+.yk-stats div{padding:12px 14px;border:1px solid var(--line);border-radius:14px}
+.yk-stats small{display:block;color:var(--muted)}
+.yk-stats b{display:block;font-size:20px;overflow-wrap:anywhere}

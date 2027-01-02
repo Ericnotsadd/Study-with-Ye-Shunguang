@@ -39,7 +39,7 @@ function ncDecorate(){
   const p=[...hero.querySelectorAll('p')].find(x=>x.textContent.includes('Brave'));
   if(p){
    const help=document.createElement('details');help.className='nc-help';
-   help.innerHTML='<summary>⚠️ Mẹo để web chạy mượt</summary><p>Tắt Brave Shields hoặc AdGuard cho riêng trang này, và bật hiệu ứng chuyển động của hệ điều hành.</p>';
+   help.innerHTML='<summary>⚠️ Mẹo để web chạy mượt</summary><p>Tắt Brave Shields hoặc AdGuard cho riêng trang này, và bật hiệu ứng chuyển động của hệ điều hành.</p><p>⌨️ Ctrl K: tìm nhanh đề và trang. Đĩa nhạc ở góc phải: bật/tắt nhạc nền.</p><p class="nc-sound"></p>';
    p.textContent='Chúc bạn vạn sự may mắn!';p.after(help);
   }
  }
@@ -50,8 +50,22 @@ function ncDecorate(){
   b.onclick=()=>{try{localStorage.setItem('sg-parallax',ncMove()?'0':'1');}catch(e){}label();};
   label();card.querySelector('[data-sound]').before(b);
  }
- ncBars();ncGoal();
+ ncBars();ncGoal();ncSoundPaint();
 }
+/* trạng thái âm thanh: ghi ở mục Mẹo và ở chú thích khi rê vào đĩa nhạc */
+function ncSound(){
+ const music=document.querySelector('#vinyl')?.classList.contains('on')&&window.soundLevel('music')>0;
+ const sfx=document.documentElement.classList.contains('fx')&&window.soundLevel('sfx')>0;
+ return 'Nhạc nền: '+(music?'đang bật':'đang tắt')+' · Hiệu ứng âm thanh: '+(sfx?'đang bật':'đang tắt');
+}
+function ncSoundPaint(){
+ const line=document.querySelector('.nc-help .nc-sound');
+ if(line){const text='🔊 '+ncSound();if(line.textContent!==text)line.textContent=text;}
+}
+for(const type of ['pointerover','focusin'])document.addEventListener(type,e=>{
+ const disc=e.target.closest?.('#vinyl');if(disc)disc.title=ncSound()+'. Bấm để bật/tắt nhạc nền.';
+});
+setInterval(ncSoundPaint,1000);
 const ncRender=render;render=function(){ncRender();ncDecorate();};
 const ncFill=fillHome;fillHome=function(){ncFill();ncBars();ncGoal();};
 ncDecorate();

@@ -162,7 +162,9 @@ function paintClock(){
  const card=root.querySelector('#yk-now');if(!card)return;
  const d=new Date(),h=d.getHours(),two=n=>String(n).padStart(2,'0');
  card.querySelector('.yk-now-hello').textContent=window.ysGreeting?.(h)??(h<5?'Khuya rồi, nhớ nghỉ ngơi':h<11?'Chào buổi sáng':h<13?'Chào buổi trưa':h<18?'Chào buổi chiều':'Chào buổi tối');
- card.querySelector('time').innerHTML=two(h)+':'+two(d.getMinutes())+'<i>'+two(d.getSeconds())+'</i>';
+ /* mỗi chữ số một ô rộng bằng nhau để giây nhảy không làm đồng hồ giật ngang */
+ const cells=s=>[...s].map(c=>'<b>'+c+'</b>').join('');
+ card.querySelector('time').innerHTML=cells(two(h))+':'+cells(two(d.getMinutes()))+'<i>'+cells(two(d.getSeconds()))+'</i>';
  card.querySelector('.yk-now-date').textContent=['Chủ nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'][d.getDay()]+', ngày '+d.getDate()+' tháng '+(d.getMonth()+1)+' năm '+d.getFullYear();
 }
 function mountClock(){

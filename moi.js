@@ -67,8 +67,8 @@ function mDecorate(){
 }
 const zen=document.createElement('button');zen.type='button';zen.className='m-zen';zen.hidden=true;zen.textContent='🧘 Tập trung';
 zen.onclick=()=>zen.textContent=document.documentElement.classList.toggle('zen')?'↩ Thoát tập trung':'🧘 Tập trung';
-const face=document.createElement('img');face.className='m-hero';face.alt='';face.src='assets/background-5.png';
-document.body.append(zen,face);
+const zenFace=document.createElement('img');zenFace.className='m-hero';zenFace.alt='';zenFace.src='assets/background-5.png';
+document.body.append(zen,zenFace);
 
 document.querySelectorAll('.lantern').forEach(l=>{const own=l.textContent;l.onpointerenter=()=>l.textContent=own==='福'?'Đỗ':'Đạt';l.onpointerleave=()=>l.textContent=own;});
 setInterval(()=>{const s=root.querySelector('.tet-banner span');if(s)s.textContent=WISH[++mWish%4];},6000);

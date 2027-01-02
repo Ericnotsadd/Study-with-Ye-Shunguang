@@ -44,3 +44,5 @@ body:has(#yk-sd) :is(#vinyl,#vinyl-fx,#song){z-index:64}
 .yk-top button.admin{background:linear-gradient(160deg,#c8161d,#6d060b);color:#ffe9b0;border-color:#f2c14e}.yk-top button.admin small{color:#ffe9b0}
 .yk-rank button{background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;text-align:left}
 .yk-rank button:hover{text-decoration:underline}
+#yk-sd .yk-song{position:fixed;top:10px;left:50%;translate:-50% 0;z-index:3;width:max-content;max-width:calc(100% - 20px);padding:7px 14px;border-radius:20px;border:1px dashed #ff8a4c;background:#240504ee;color:#ffcf66;font-size:13px;cursor:pointer}
+#yk-sd{padding-top:62px}

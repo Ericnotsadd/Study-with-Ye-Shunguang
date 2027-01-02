@@ -54,7 +54,7 @@ setInterval(()=>{
 /* ---------- chuột: vệt mực loang soi nước, bấm nở hoa đào trắng ---------- */
 const [ink,x]=layer('yk-ink');
 let drops=[],blooms=[],running=false;
-const mouseOn=()=>fx()&&page!=='quiz';
+const mouseOn=()=>fx()&&window.fxFull?.()!==false&&page!=='quiz';
 function start(){if(!running){running=true;requestAnimationFrame(draw);}}
 function petalPath(r){x.beginPath();x.moveTo(0,0);x.bezierCurveTo(-r*.75,-r*.35,-r*.6,-r*1.1,-r*.12,-r);x.quadraticCurveTo(0,-r*.85,r*.12,-r);x.bezierCurveTo(r*.6,-r*1.1,r*.75,-r*.35,0,0);}
 /* kiếm khí: vòng vàng ửng đỏ, hình thoi xoay và vệt sáng ngang nở ra quanh bông hoa */
@@ -161,7 +161,7 @@ function paintWeather(){
 function paintClock(){
  const card=root.querySelector('#yk-now');if(!card)return;
  const d=new Date(),h=d.getHours(),two=n=>String(n).padStart(2,'0');
- card.querySelector('.yk-now-hello').textContent=h<5?'Khuya rồi, nhớ nghỉ ngơi':h<11?'Chào buổi sáng':h<13?'Chào buổi trưa':h<18?'Chào buổi chiều':'Chào buổi tối';
+ card.querySelector('.yk-now-hello').textContent=window.ysGreeting?.(h)??(h<5?'Khuya rồi, nhớ nghỉ ngơi':h<11?'Chào buổi sáng':h<13?'Chào buổi trưa':h<18?'Chào buổi chiều':'Chào buổi tối');
  card.querySelector('time').innerHTML=two(h)+':'+two(d.getMinutes())+'<i>'+two(d.getSeconds())+'</i>';
  card.querySelector('.yk-now-date').textContent=['Chủ nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'][d.getDay()]+', ngày '+d.getDate()+' tháng '+(d.getMonth()+1)+' năm '+d.getFullYear();
 }
@@ -248,7 +248,7 @@ function sweep(now){
  if(now-wLast<30)return;const k=Math.min(3,(now-wLast)/33);wLast=now;
  w.clearRect(0,0,wc.width,wc.height);
  chip.hidden=!user||!info||page==='quiz'||page==='home';
- if(sky2&&user&&fx()&&page!=='quiz'&&!still.matches&&!document.hidden)paintSky(now,k);
+ if(sky2&&user&&fx()&&window.fxFull?.()!==false&&page!=='quiz'&&!still.matches&&!document.hidden)paintSky(now,k);
 }
 requestAnimationFrame(sweep);
 weather();setInterval(weather,20*60000);

@@ -183,6 +183,17 @@ document.addEventListener('keydown',e=>{
  else if(e.key==='Escape'){closePalette();hidePeek();}
 });
 
+/* ---------- biểu tượng cho từng mục ở menu ---------- */
+const ICONS=[[/Trang chủ|Thư viện/,'🏠'],[/^Toán/,'📐'],[/^Vật lí/,'🧲'],[/^Hóa/,'⚗️'],[/^Sinh/,'🌿'],[/^Tiếng Anh/,'🔤'],[/^Lịch sử\d/,'🏺'],[/^Tin/,'💻'],[/^Khác/,'📚'],[/Lịch sử bài/,'🕘'],[/Thống kê/,'📊'],[/hồ sơ|của ai/,'👤'],[/Gieo quẻ/,'🎋'],[/Núi/,'⛰️'],[/Thành tích/,'🏅'],[/Diễn đàn/,'💬'],[/Thông báo/,'🔔'],[/ước/,'🌸'],[/Cài đặt/,'⚙️'],[/Đăng đề/,'📤'],[/Danh sách/,'📋'],[/Báo lỗi/,'🚩'],[/Đổi tên/,'✏️']];
+function icons(){
+ root.querySelectorAll('.side button:not(.tu-find):not([data-icon])').forEach(b=>{
+  if(b.parentElement.matches('.nhom'))return;
+  const text=b.textContent.trim(),hit=ICONS.find(([re])=>re.test(text));
+  if(hit||b.closest('.subjects'))b.dataset.icon=hit?hit[1]:'📘';
+ });
+}
+new MutationObserver(icons).observe(root,{childList:true,subtree:true});
+
 /* ---------- gắn vào web ---------- */
 function decorate(){
  const side=root.querySelector('.side');
@@ -193,7 +204,7 @@ function decorate(){
  }
  if(page==='quiz'){closePalette();hidePeek();}
  if(page==='profile'){const main=root.querySelector('.main');if(main){levelPicker(main);mocEditor(main);}}
- paintCount();
+ icons();paintCount();
 }
 const baseRender=render;render=function(){hidePeek();baseRender();decorate();};
 const baseProfile=profilePage;profilePage=function(box){baseProfile(box);levelPicker(box);mocEditor(box);};

@@ -50,3 +50,24 @@ html[data-fxl="1"] :is(.petal,.nc-petals),html[data-fxl="0"] :is(.petal,.nc-peta
 html[data-fxl="1"] .hero::after{translate:none!important}
 /* tắt hẳn: mọi chuyển động CSS dừng ngay ở trạng thái cuối */
 html[data-fxl="0"] *,html[data-fxl="0"] *::before,html[data-fxl="0"] *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+
+/* logo viên ngọc */
+.brand .mark{width:48px;height:48px;border:0;border-radius:50%;color:transparent;text-shadow:none;background:url(assets/ngoc.png) center/contain no-repeat;filter:drop-shadow(0 0 7px #f2c14ecc)}
+
+/* menu: biểu tượng và từng nhóm một khung riêng */
+.side button[data-icon]{display:flex;align-items:center;justify-content:flex-start;gap:10px}
+.side button[data-icon]::before{content:attr(data-icon);position:static;width:22px;height:auto;margin:0;flex:none;border-radius:0;background:none;box-shadow:none;text-align:center;font-size:16px;line-height:1}
+.side button.active[data-icon]{padding-left:10px}
+.side .subjects button[data-icon] em{margin-left:auto}
+@media(min-width:761px){
+ .side{padding-inline:16px}
+ .side .nhom{border:1px solid #c8161d33;border-radius:16px;background:#fffaf3b3;padding:6px;box-shadow:0 3px 12px #5c0d1214}
+ .side .nhom>button{align-items:center;padding:6px 10px;font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;opacity:1;color:#9a1a22;border:0;border-radius:10px}
+ .side .nhom>div>div{gap:2px}
+ .side .nhom:not(.dong)>div>div{border-top:1px solid #c8161d26;padding-top:4px;margin-top:2px}
+ .side .nhom .subjects{border:0;padding:0;margin:0;gap:2px}
+ .side .nhom button[data-icon]{padding-block:8px}
+ :root[data-theme="dark"] .side .nhom{border-color:#5fe0c440;background:#ffffff0d;box-shadow:none}
+ :root[data-theme="dark"] .side .nhom>button{color:#f2d58a}
+ :root[data-theme="dark"] .side .nhom:not(.dong)>div>div{border-color:#5fe0c433}
+}

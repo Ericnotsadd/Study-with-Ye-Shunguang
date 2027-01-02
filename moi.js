@@ -2,8 +2,7 @@
 const mGet=k=>{try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}};
 const mSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}};
 const mKey=()=>'sg-draft:'+user;
-const WISH=['Bình tĩnh đọc đề','Chắc tay từng câu','Câu khó để sau, câu dễ làm trước','Soát lại rồi hãy nộp'];
-let mWish=0,mEgg=0;
+let mEgg=0;
 
 function mSeason(){
  const m=new Date().getMonth()+1;
@@ -53,8 +52,6 @@ function mDecorate(){
  mMenu();mBadges();mResume();
  const now=document.getElementById('yk-now'),h=new Date().getHours();
  if(now){const mood=h>=5&&h<11?'sang':h>=11&&h<19?'chieu':'dem';if(now.dataset.mood!==mood)now.dataset.mood=mood;}
- const banner=root.querySelector('.tet-banner');
- if(banner&&!banner.querySelector('.m-seal')){banner.insertAdjacentHTML('beforeend','<i class="m-seal" aria-hidden="true">Đại<br>Cát</i>');banner.querySelector('span').textContent=WISH[mWish%4];}
  const quiz=page==='quiz';
  if(!quiz&&document.documentElement.classList.contains('zen'))document.documentElement.classList.remove('zen');
  zen.hidden=!quiz;
@@ -71,7 +68,6 @@ const zenFace=document.createElement('img');zenFace.className='m-hero';zenFace.a
 document.body.append(zen,zenFace);
 
 document.querySelectorAll('.lantern').forEach(l=>{const own=l.textContent;l.onpointerenter=()=>l.textContent=own==='福'?'Đỗ':'Đạt';l.onpointerleave=()=>l.textContent=own;});
-setInterval(()=>{const s=root.querySelector('.tet-banner span');if(s)s.textContent=WISH[++mWish%4];},6000);
 setInterval(mSave,2000);
 const mFinish=finish;finish=function(){if(active?.mode!=='exam')mDrop();return mFinish.apply(this,arguments);};
 let mWait=0;

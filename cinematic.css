@@ -74,7 +74,7 @@
 
 /* ── đăng nhập điện ảnh Canvas 2D (mốc nổ 4.44s khớp dang-nhap.mp3) ── */
 .cine-cinema{--a:#f4d37d;--b:#fff7dc;--glow:#ff5436;background:#07030a;font-family:'Be Vietnam Pro',system-ui,sans-serif}
-.cine-cinema.guest{--a:#8ef2df;--b:#f0fffc;--glow:#27c8b2;background:#020a0e}
+.cine-cinema.guest{--a:#f1c978;--b:#fff0c9;--glow:#c2512f;background:#100d18}
 .cm-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .cm-vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 46%,rgba(0,0,0,.68) 100%)}
 
@@ -86,10 +86,10 @@
 .cm-name{display:block;font:700 clamp(36px,9.2vw,88px)/1.22 'Playfair Display',Georgia,serif;filter:drop-shadow(0 6px 22px rgba(0,0,0,.85)) drop-shadow(0 0 24px var(--glow))}
 .cm-word{display:inline-block;white-space:nowrap;margin:0 .12em}
 .cm-char{display:inline-block;background:linear-gradient(175deg,#fffdf0 0%,var(--a) 52%,#b87e1c 100%);-webkit-background-clip:text;background-clip:text;color:transparent;opacity:0;will-change:transform,opacity,filter}
-.cine-cinema.guest .cm-char{background:linear-gradient(175deg,#f4fffd 0%,#8ef2df 52%,#1d8a7a 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.cine-cinema.guest .cm-char{background:linear-gradient(175deg,#fffaf0 0%,#f1c978 52%,#b8752c 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
 .cm-sub{display:block;margin-top:14px;font-style:normal;font-size:clamp(13px,3.4vw,18px);font-weight:500;letter-spacing:.08em;color:rgba(255,245,224,.92);text-shadow:0 2px 10px #000,0 0 18px rgba(0,0,0,.9);opacity:0}
 .cm-seal{display:inline-flex;align-items:center;justify-content:center;margin-top:22px;padding:8px 20px;text-decoration:none;font:700 clamp(12px,3.2vw,15px)/1 'Playfair Display',Georgia,serif;letter-spacing:.24em;color:#fff3ea;background:linear-gradient(135deg,#b81f1a,#7d100d);border:2px solid #ffd5be;border-radius:6px;box-shadow:0 0 26px rgba(255,84,54,.6),inset 0 0 12px rgba(255,213,190,.25);transform:rotate(-4deg) scale(2.4);opacity:0}
-.cine-cinema.guest .cm-seal{background:linear-gradient(135deg,#106a64,#073836);border-color:#a6fff0;box-shadow:0 0 26px rgba(39,200,178,.55),inset 0 0 12px rgba(166,255,240,.22)}
+.cine-cinema.guest .cm-seal{background:linear-gradient(135deg,#8c352e,#4a1d2a);border-color:#f4c76d;box-shadow:0 0 26px rgba(216,141,74,.55),inset 0 0 12px rgba(244,199,109,.25)}
 
 .cm-bar{position:absolute;left:0;right:0;height:7.5vh;min-height:30px;max-height:70px;background:#000;pointer-events:none;z-index:2;animation:cm-bar-top .6s cubic-bezier(.22,1,.36,1) backwards}
 .cm-bar.top{top:0}.cm-bar.bottom{bottom:0;animation-name:cm-bar-bottom}
@@ -115,4 +115,4 @@
 @media(max-width:580px){.cm-bar{min-height:22px;height:5vh}.cm-skip{bottom:calc(5vh + 8px)}}
 @media(prefers-reduced-motion:reduce){.cine,.cine *{animation-duration:.01ms!important;animation-delay:0ms!important;transition-duration:.01ms!important}}
 
-.cine-cinema.guest .cm-phase{bottom:auto;top:18%}
+.cine-cinema.guest .cm-phase{bottom:auto;top:9.5%}

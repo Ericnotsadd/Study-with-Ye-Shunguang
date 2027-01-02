@@ -223,26 +223,11 @@ function adminScene(x,size,small){
   py=lerp(H*1.35,py,enter);
   return [lerp(px,cx+Math.sin(t*4)*W*.12*(1-leave),leave),lerp(py,-H*.5,leave)];
  }
+ /* thân rồng nằm ở drawDragon.js, đổi rồng chỉ cần thay file đó */
  function dragon(t){
-  if(t<BOOM||t>PEAK+3)return;
-  const unit=Math.max(.6,Math.min(1.25,Math.min(size.W,size.H)/640)),N=small?46:64;
-  for(let i=N;i>=1;i--){
-   const [px,py]=path(t-i*.024),[qx,qy]=path(t-i*.024+.02),a=Math.atan2(qy-py,qx-px),r=unit*(4+19*Math.pow(1-i/N,.7));
-   x.save();x.translate(px,py);x.rotate(a);
-   if(i%3===0){x.fillStyle='#ff5436';x.beginPath();x.moveTo(-r*.6,-r*.7);x.lineTo(-r*1.3,-r*1.9);x.lineTo(r*.6,-r*.8);x.fill();}
-   if(i===12||i===34){x.strokeStyle='#f4d37d';x.lineWidth=5*unit;x.lineCap='round';x.beginPath();x.moveTo(0,r*.5);x.lineTo(-r*.6,r*1.7);x.lineTo(r*.5,r*2.1);x.moveTo(-r*.6,r*1.7);x.lineTo(r*.2,r*2.4);x.stroke();}
-   const g=x.createLinearGradient(0,-r,0,r);g.addColorStop(0,'#fff0b8');g.addColorStop(.5,'#e8a32b');g.addColorStop(1,'#8c3a0c');
-   x.fillStyle=g;x.beginPath();x.arc(0,0,r,0,TAU);x.fill();x.strokeStyle='#7a2b08';x.lineWidth=1.2;x.beginPath();x.arc(-r*.2,0,r*.72,-1.2,1.2);x.stroke();x.restore();
-  }
-  const [hx,hy]=path(t),[nx,ny]=path(t+.03),a=Math.atan2(ny-hy,nx-hx),k=unit*1.5;
-  dot(gold,hx,hy,150*unit,.55);
-  x.save();x.translate(hx,hy);x.rotate(a);x.scale(k,Math.cos(a)<0?-k:k);x.lineCap='round';
-  x.strokeStyle='#ffe9a8';x.lineWidth=2;[[-1,1],[1,1.4]].forEach(([s,f])=>{x.beginPath();x.moveTo(22,s*6);x.bezierCurveTo(30,s*34*f,-10,s*22+Math.sin(t*9+s)*9,-46,s*30*f);x.stroke();});
-  x.fillStyle='#e8a32b';x.strokeStyle='#7a2b08';x.lineWidth=1.2;
-  x.beginPath();x.moveTo(-14,-14);x.quadraticCurveTo(6,-22,16,-9);x.lineTo(34,-7);x.quadraticCurveTo(40,-2,32,1);x.lineTo(6,3);x.lineTo(28,11);x.quadraticCurveTo(10,21,-12,13);x.closePath();x.fill();x.stroke();
-  x.strokeStyle='#fff3d0';x.lineWidth=3.5;x.beginPath();x.moveTo(-4,-15);x.quadraticCurveTo(-18,-34,-38,-31);x.moveTo(-18,-28);x.lineTo(-22,-42);x.stroke();
-  x.fillStyle='#fff';x.beginPath();x.arc(8,-10,4,0,TAU);x.fill();x.fillStyle='#c8161d';x.beginPath();x.arc(9,-10,2.2,0,TAU);x.fill();
-  x.restore();
+  if(t<BOOM||t>PEAK+3||typeof window.drawDragon!=='function')return;
+  const [hx,hy]=path(t);dot(gold,hx,hy,150*Math.max(.6,Math.min(1.25,Math.min(size.W,size.H)/640)),.55);
+  x.save();try{window.drawDragon(x,t,{W:size.W,H:size.H,small,path});}catch(e){console.warn('drawDragon:',e);}x.restore();
  }
  return function draw(t){
   const {W,H}=size,cx=W/2,cy=H/2,R=Math.min(W*.36,H*.27,230),after=span(t,BOOM,BOOM+.3);

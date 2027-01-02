@@ -15,12 +15,6 @@
 }
 @media(max-width:760px){#tu-fold{display:none}}
 
-/* lật lá thẻ đề */
-#tu-flip{position:fixed;inset:0;z-index:80;perspective:1400px;overflow:hidden}
-#tu-flip>div{position:absolute;inset:3vh 3vw;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border-radius:22px;border:3px solid #f2c14e;outline:1px solid #f2c14e88;outline-offset:-14px;background:linear-gradient(135deg,#a8131b,#5d070c);color:#ffe9b0;box-shadow:0 20px 60px #0008;transform:translateX(105%)}
-:root[data-theme="dark"] #tu-flip>div{background:linear-gradient(135deg,#2c2a6e,#123c4a)}
-#tu-flip small{color:inherit;letter-spacing:.4em}#tu-flip strong{font:700 clamp(34px,7vw,64px)/1.2 'Noto Serif',Georgia,serif}#tu-flip i{font-style:normal;font-size:28px}
-
 /* đếm ngược */
 .tu-count{margin-top:4px;font-size:14px;font-weight:600;color:var(--rose)}
 #yk-now .yk-now-hello{text-transform:none;letter-spacing:.02em;font-size:15px}

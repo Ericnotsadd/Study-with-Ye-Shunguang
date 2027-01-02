@@ -92,26 +92,27 @@ function paintFold(){
 html.classList.toggle('side-off',get('sg-side','')==='off');paintFold();
 fold.onclick=()=>{set('sg-side',html.classList.toggle('side-off')?'off':'on');paintFold();hidePeek();};
 
-/* ---------- lật lá thẻ đề khi sang môn ---------- */
-let flipping=false;
+/* ---------- chuyển môn: trang cũ mờ dần, trang mới lướt nhẹ vào, menu đứng yên ---------- */
+let leaving=null;
 const goPlain=goSubject;
 goSubject=function(k){
- const s=subjectList().find(x=>x.key===k);
  hidePeek();
- if(flipping)return;
- if(!s||!level||still.matches||(page==='subject'&&subjectNow===k)){goPlain(k);return;}
- flipping=true;
- const el=document.createElement('div');el.id='tu-flip';el.setAttribute('aria-hidden','true');
- el.innerHTML='<div><small>ĐỀ THI</small><strong>'+esc(s.name)+'</strong><span>'+s.exams.length+' đề</span><i>✦</i></div>';
- document.body.append(el);
- const card=el.firstChild,ease='cubic-bezier(.65,0,.35,1)';
- const done=()=>{el.remove();flipping=false;};
- card.animate([{transform:'translateX(105%) rotateY(-55deg)'},{transform:'translateX(0) rotateY(0)'}],{duration:320,easing:ease,fill:'forwards'}).onfinish=()=>{
-  goPlain(k);
-  setTimeout(()=>{card.animate([{transform:'translateX(0) rotateY(0)'},{transform:'translateX(-105%) rotateY(55deg)'}],{duration:360,easing:ease,fill:'forwards'}).onfinish=done;},140);
+ const main=root.querySelector('.main');
+ if(leaving!==null){leaving=k;return;}
+ if(!main||!level||still.matches||(page==='subject'&&subjectNow===k)){goPlain(k);return;}
+ leaving=k;
+ const out=main.animate([{opacity:1,translate:'0 0'},{opacity:0,translate:'-14px 0'}],{duration:260,easing:'ease-in',fill:'forwards'});
+ let done=false;
+ const enter=()=>{
+  if(done)return;done=true;
+  const to=leaving;leaving=null;out.cancel();goPlain(to);
+  const next=root.querySelector('.main');if(!next)return;
+  next.classList.remove('fx-enter');
+  next.animate([{opacity:0,translate:'22px 0'},{opacity:1,translate:'0 0'}],{duration:650,easing:'cubic-bezier(.25,.6,.3,1)'});
  };
- /* tab bị ẩn giữa chừng thì không để lớp phủ kẹt lại */
- setTimeout(()=>{if(el.isConnected){if(page!=='subject'||subjectNow!==k)goPlain(k);done();}},1800);
+ out.onfinish=enter;
+ /* tab bị ẩn thì animation có thể đứng lại, vẫn phải sang trang */
+ setTimeout(enter,600);
 };
 
 /* ---------- soi đề nhanh ---------- */

@@ -146,7 +146,7 @@ document.addEventListener('pointerover',e=>{
    Dùng pointerup vì iPhone không phát sự kiện click khi chạm vào vùng không có chức năng. */
 function clickBurst(el,x,y){
  /* chỉ mở lại cả trang khi chuyển mục, tránh chớp màn hình lúc đang chọn đáp án hay gõ chữ */
- const unfold=!!(el&&!el.disabled&&page!=='quiz'&&el.matches('.side button:not(#fx-toggle),[data-t],.main .card button.primary'));
+ const unfold=!!(el&&!el.disabled&&page!=='quiz'&&el.matches('.side button:not(#fx-toggle),[data-t],.main .card button.primary')&&!el.closest('.subjects'));
  burst(x,y,unfold);
 }
 const CLICKABLE='button,a,summary,label,select,input,textarea,[onclick]';
